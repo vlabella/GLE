@@ -42,6 +42,7 @@ extern int **gpcode;   /* gpcode is a pointer to an array of pointer to int */
 extern int *gplen;     /* gpcode is a pointer to an array of int */
 extern int ngpcode;
 
+// see mem_limits.h
 //#define TOKEN_LENGTH 500
 //#define TOKEN_WIDTH 500
 #define STRBUF_LENGTH 200

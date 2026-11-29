@@ -62,7 +62,7 @@ using namespace std;
 /*---------------------------------------------------------------------------*/
 /* bin = 10..29  (now 31), binstr = 30..49, fn=FN_BUILTIN_OFFSET...139, userfn=LOCAL_START_INDEX..nnn */
 #define stack_bin(i,p) stack_op(pcode, stk, stkp, &nstk, i + BINARY_OPERATOR_OFFSET, p + curpri)
-#define stack_fn(i)    stack_op(pcode, stk, stkp, &nstk, i + FN_BUILTIN_OFFSET, 10 + curpri)
+#define stack_fn(i)    stack_op(pcode, stk, stkp, &nstk, i , 10 + curpri)
 #define dbg if ((gle_debug & 4)>0)
 
 // #define dbg
@@ -229,18 +229,34 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 				break;
 			}
 			str_to_uppercase(token, uc_token);
-
 			/* NOT a number, is it a built in function? */
 			find_un((char*)uc_token.c_str(), &idx, &ret, &np, &plist);
 			//cout << idx;
-			/* 1,2 = +,- */
+			if (idx > 0 && !isStackFunction(idx) && m_tokens.is_next_token("(")) {
+				//
+				// -- Built in function
+				//
+			    get_params(pcode, np, plist, uc_token);
+			    pcode.addFunction(idx);
+			    unary = 2;
+			    break;
+			}else if (isStackFunction(idx)) {
+				//
+				// -- Stack function + - ABS  -- see fh.h
+				//
+			    stack_fn(idx);
+			    unary = 1;
+			    break;
+			}
+			/* original
+			// 1,2 = +,-
 			if (idx > 3 && m_tokens.is_next_token("(")) {
 				//
 				// -- it is a built in function (do built in functions have default or optional arguments??)
 				//
-				dbg gprint("Found built in function\n");
+
 				get_params(pcode, np, plist, uc_token);
-				pcode.addFunction(builtin_opcode(idx));
+				pcode.addFunction(idx);
 				unary = 2;
 				break;
 			} else if (idx > 0 && idx <= 3) {
@@ -248,6 +264,7 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 				unary = 1;
 				break;
 			}
+			*/
 			/* Is it a user-defined function, identical code too above. */
 			sub = sub_find((char*)uc_token.c_str());
 			if (sub != NULL && m_tokens.is_next_token("(")) {
@@ -351,9 +368,9 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 				break;
 			}
 			if ((first_char == 'd' || first_char == 'D') && token_len == 1 && m_tokens.is_next_token("[")) {
-				// dn or d[n]  data series handled by eval
+				// dn or d[n] data series handled by eval
 				get_array_index(pcode);
-				pcode.addFunction(builtin_opcode(FN_DI));
+				pcode.addFunction(FN_DI);
 				unary = 2;
 				break;
 			}

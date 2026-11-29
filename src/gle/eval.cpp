@@ -626,111 +626,114 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		// to distinguish built-in functions from other opcodes.
 		// FN_BUILTIN_OFFSET is historically 60.
 		//
-		case 61: /* unary plus */
+		case FN_PLUS:                 /* unary plus */
 			break;
-		case 62: /* unary minus */
+		case FN_MINUS:                /* unary minus */
 			setEvalStack(stk, stk->last(), -getEvalStackDouble(stk, stk->last()));
 			break;
-		case 63: /* abs */
+		case FN_ABS:                  /* ABS */
 			setEvalStack(stk, stk->last(), fabs(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 64: /* atan */
+		case FN_NOT:                   /* NOT */
+			setEvalStack(stk, stk->last(), !(getEvalStackDouble(stk, stk->last())));
+			break;
+		case FN_ATAN:                 /* ATAN / ATN */
 			setEvalStack(stk, stk->last(), atan(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 113: /* ACOS 53*/
+		case FN_ACOS:                 /* ACOS */
 			setEvalStack(stk, stk->last(), acos(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 114: /* ASIN 54*/
+		case FN_ASIN:                 /* ASIN */
 			setEvalStack(stk, stk->last(), asin(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 65: /* cos 5*/
+		case FN_COS:                  /* COS */
 			setEvalStack(stk, stk->last(), cos(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 116: /* ACOT 56*/
+		case FN_ACOT:                 /* ACOT */
 			setEvalStack(stk, stk->last(), 1.0/atan(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 117: /* ASEC 57*/
+		case FN_ASEC:                 /* ASEC */
 			setEvalStack(stk, stk->last(), 1.0/acos(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 118: /* ACSC 58*/
+		case FN_ACSC:                 /* ACSC */
 			setEvalStack(stk, stk->last(), 1.0/asin(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 119: /* cot 59*/
+		case FN_COT:                  /* COT */
 			setEvalStack(stk, stk->last(), 1.0/tan(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 120: /* sec 60*/
+		case FN_SEC:                  /* SEC */
 			setEvalStack(stk, stk->last(), 1.0/cos(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 121: /* csc 61*/
+		case FN_CSC:                  /* CSC */
 			setEvalStack(stk, stk->last(), 1.0/sin(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 122: /* cosh 62*/
+		case FN_COSH:                 /* COSH */
 			setEvalStack(stk, stk->last(), cosh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 123: /* sinh 63*/
+		case FN_SINH:                 /* SINH */
 			setEvalStack(stk, stk->last(), sinh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 124: /* tanh 64*/
+		case FN_TANH:                 /* TANH */
 			setEvalStack(stk, stk->last(), tanh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 125: /* coth 65*/
+		case FN_COTH:                 /* COTH */
 			setEvalStack(stk, stk->last(), 1.0/tanh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 126: /* sech 66*/
+		case FN_SECH:                 /* SECH */
 			setEvalStack(stk, stk->last(), 1.0/cosh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 127: /* csch 67*/
+		case FN_CSCH:                 /* CSCH */
 			setEvalStack(stk, stk->last(), 1.0/sinh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 128: /* acosh 68*/
+		case FN_ACOSH:                /* ACOSH */
 			setEvalStack(stk, stk->last(), acosh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 129: /* asinh 69*/
+		case FN_ASINH:                /* ASINH */
 			setEvalStack(stk, stk->last(), asinh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 130: /* atanh 70*/
+		case FN_ATANH:                /* ATANH */
 			setEvalStack(stk, stk->last(), atanh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 131: /* acoth 71*/
+		case FN_ACOTH:                /* ACOTH */
 			setEvalStack(stk, stk->last(), 1.0/atanh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 132: /* asech 72*/
+		case FN_ASECH:                /* ASECH */
 			setEvalStack(stk, stk->last(), 1.0/acosh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 133: /* acsch 73*/
+		case FN_ACSCH:                /* ACSCH */
 			setEvalStack(stk, stk->last(), 1.0/asinh(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 134: /* todeg 74*/
+		case FN_TODEG:                /* TODEG */
 			setEvalStack(stk, stk->last(), getEvalStackDouble(stk, stk->last())*180.0/GLE_PI);
 			break;
-		case 135: /* torad 75*/
+		case FN_TORAD:                /* TORAD */
 			setEvalStack(stk, stk->last(), getEvalStackDouble(stk, stk->last())*GLE_PI/180.0);
 			break;
-		case builtin_opcode(FN_EVAL): /* eval */
+		case FN_EVAL: /* eval */
 			{
 				std::string toEval(getEvalStackStringStd(stk, stk->last()));
 				stk->set(stk->last(), get_global_polish()->evalGeneric(stk, toEval.c_str()));
 			}
 			break;
-		case builtin_opcode(FN_ARG): /* arg */
+		case FN_ARG: /* arg */
 			setEvalStack(stk, stk->last(), eval_get_extra_arg_f((int)getEvalStackDouble(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_ARGS): /* arg$ */
+		case FN_ARGS: /* arg$ */
 			setEvalStack(stk, stk->last(), (char*)eval_get_extra_arg_s((int)getEvalStackDouble(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_NARGS): /* narg */
+		case FN_NARGS: /* narg */
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), g_CmdLine.getNbExtraArgs());
 			break;
-		case builtin_opcode(FN_MIN): /* min */
+		case FN_MIN: /* min */
 			stk->decrementSize(1);
 			if (getEvalStackDouble(stk, stk->last()+1) < getEvalStackDouble(stk, stk->last())) setEvalStack(stk, stk->last(), getEvalStackDouble(stk, stk->last()+1));
 			break;
-		case builtin_opcode(FN_MAX): /* max */
+		case FN_MAX: /* max */
 			stk->decrementSize(1);
 			if (getEvalStackDouble(stk, stk->last()+1) > getEvalStackDouble(stk, stk->last())) setEvalStack(stk, stk->last(), getEvalStackDouble(stk, stk->last()+1));
 			break;
-		case builtin_opcode(FN_CLAMP):
+		case FN_CLAMP:
 			{
 			const double value   = getEvalStackDouble(stk, stk->last() - 2);
 			const double minimum = getEvalStackDouble(stk, stk->last() - 1);
@@ -750,7 +753,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			setEvalStack(stk, stk->last(), result);
 			}
 			break;
-		case builtin_opcode(FN_IS_CLOSE):
+		case FN_IS_CLOSE:
 			{
                 const double a         = getEvalStackDouble(stk, stk->last() - 2);
                 const double b         = getEvalStackDouble(stk, stk->last() - 1);
@@ -767,7 +770,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStackBool(stk, stk->last(), result);
 			}
 			break;
-		case builtin_opcode(FN_IS_CLOSE_ABS):
+		case FN_IS_CLOSE_ABS:
 			{
                 const double a         = getEvalStackDouble(stk, stk->last() - 2);
                 const double b         = getEvalStackDouble(stk, stk->last() - 1);
@@ -782,7 +785,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStackBool(stk, stk->last(), result);
 			}
 			break;
-		case builtin_opcode(FN_LERP):
+		case FN_LERP:
 			{
                 const double a      = getEvalStackDouble(stk, stk->last() - 2);
                 const double b      = getEvalStackDouble(stk, stk->last() - 1);
@@ -792,7 +795,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), result);
 			}
 			break;
-		case builtin_opcode(FN_LINEAR_INTERPOLATE):
+		case FN_LINEAR_INTERPOLATE:
 			{
                 const double value = getEvalStackDouble(stk, stk->last() - 4);
                 const double x1    = getEvalStackDouble(stk, stk->last() - 3);
@@ -810,54 +813,54 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), result);
 			}
 			break;
-		case builtin_opcode(FN_SDIV): /* sdiv */
+		case FN_SDIV: /* sdiv */
 			if (getEvalStackDouble(stk, stk->last()) == 0.0) setEvalStack(stk, stk->last()-1, 0.0);
 			else setEvalStack(stk, stk->last()-1, getEvalStackDouble(stk, stk->last()-1) / getEvalStackDouble(stk, stk->last()));
 			stk->decrementSize(1);
 			break;
-		case builtin_opcode(FN_XBAR): /* bar x position */
+		case FN_XBAR: /* bar x position */
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), graph_bar_pos(getEvalStackDouble(stk, stk->last()), getEvalStackInt(stk, stk->last() + 1), 1));
 			break;
-		case builtin_opcode(FN_XY2ANGLE):
+		case FN_XY2ANGLE:
 			stk->decrementSize(1);
 			xy_polar(getEvalStackDouble(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1), &x1, &y1);
 			setEvalStack(stk, stk->last(), y1);
 			break;
-		case builtin_opcode(FN_ATAN2):
+		case FN_ATAN2:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), myatan2(getEvalStackDouble(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_ISNAME):
+		case FN_ISNAME:
 			setEvalStackBool(stk, stk->last(), getGLERunInstance()->is_name(getEvalStackGLEString(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_FACTORIAL):
+		case FN_FACTORIAL:
 			setEvalStack(stk, stk->last(), boost::math::factorial<double>(getEvalStackDouble(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_DOUBLE_FACTORIAL):
+		case FN_DOUBLE_FACTORIAL:
 			setEvalStack(stk, stk->last(), boost::math::double_factorial<double>(getEvalStackDouble(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_HERMITE):
+		case FN_HERMITE:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), boost::math::hermite(getEvalStackInt(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_LAGUERRE):
+		case FN_LAGUERRE:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), boost::math::laguerre(getEvalStackInt(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_ASSOCIATED_LAGUERRE):
+		case FN_ASSOCIATED_LAGUERRE:
 			stk->decrementSize(2);
 			setEvalStack(stk, stk->last(), boost::math::laguerre(getEvalStackInt(stk, stk->last()), getEvalStackInt(stk, stk->last()+1), getEvalStackDouble(stk, stk->last()+2)));
 			break;
-		case builtin_opcode(FN_LEGENDRE):
+		case FN_LEGENDRE:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), boost::math::legendre_p(getEvalStackInt(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_ASSOCIATED_LEGENDRE):
+		case FN_ASSOCIATED_LEGENDRE:
 			stk->decrementSize(2);
 			setEvalStack(stk, stk->last(), boost::math::legendre_p(getEvalStackInt(stk, stk->last()), getEvalStackInt(stk, stk->last()+1), getEvalStackDouble(stk, stk->last()+2)));
 			break;
-		case builtin_opcode(FN_BESSEL_FIRST):
+		case FN_BESSEL_FIRST:
 		    stk->decrementSize(1);
 		    setEvalStack(
 		        stk,
@@ -868,7 +871,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        )
 		    );
 		    break;
-		case builtin_opcode(FN_BESSEL_MODIFIED_FIRST):
+		case FN_BESSEL_MODIFIED_FIRST:
 		    stk->decrementSize(1);
 		    setEvalStack(
 		        stk,
@@ -879,7 +882,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        )
 		    );
 		    break;
-		case builtin_opcode(FN_BESSEL_MODIFIED_SECOND):
+		case FN_BESSEL_MODIFIED_SECOND:
 		    stk->decrementSize(1);
 		    setEvalStack(
 		        stk,
@@ -890,7 +893,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        )
 		    );
 	    break;
-		case builtin_opcode(FN_BESSEL_SECOND):
+		case FN_BESSEL_SECOND:
 		    stk->decrementSize(1);
 		    setEvalStack(
 		        stk,
@@ -901,7 +904,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        )
 		    );
 	    break;
-		case builtin_opcode(FN_SPHERICAL_BESSEL_FIRST):
+		case FN_SPHERICAL_BESSEL_FIRST:
 			{
 			stk->decrementSize(1);
 			int n = getEvalStackInt(stk, stk->last());
@@ -918,7 +921,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			);
 			}
 	    break;
-		case builtin_opcode(FN_SPHERICAL_BESSEL_SECOND):
+		case FN_SPHERICAL_BESSEL_SECOND:
 			{
 			int n = getEvalStackInt(stk, stk->last());
 			if (n < 0) {
@@ -934,7 +937,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			);
 			}
 	    break;
-		case builtin_opcode(FN_SPHERICAL_HARMONIC):
+		case FN_SPHERICAL_HARMONIC:
 			stk->decrementSize(3);
 			setEvalStack(stk, stk->last(),
 				boost::math::spherical_harmonic_r(
@@ -942,24 +945,24 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 					)
 				);
 			break;
-		case builtin_opcode(FN_ERF):
+		case FN_ERF:
 			setEvalStack(stk, stk->last(), erf(getEvalStackDouble(stk, stk->last())));
 			break;
-		case builtin_opcode(FN_AIRY_FIRST):
+		case FN_AIRY_FIRST:
 			setEvalStack(stk, stk->last(), boost::math::airy_ai( getEvalStackDouble(stk, stk->last()) ) );
 			break;
-		case builtin_opcode(FN_AIRY_SECOND):
+		case FN_AIRY_SECOND:
 			setEvalStack(stk, stk->last(), boost::math::airy_bi( getEvalStackDouble(stk, stk->last()) ) );
 			break;
-		case builtin_opcode(FN_CHEBYSHEV_FIRST):
+		case FN_CHEBYSHEV_FIRST:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), boost::math::chebyshev_t( getEvalStackUnsignedInt(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_CHEBYSHEV_SECOND):
+		case FN_CHEBYSHEV_SECOND:
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), boost::math::chebyshev_u( getEvalStackUnsignedInt(stk, stk->last()), getEvalStackDouble(stk, stk->last()+1)));
 			break;
-		case builtin_opcode(FN_CBRT):
+		case FN_CBRT:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -968,7 +971,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_CEIL):
+		case FN_CEIL:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -977,7 +980,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_ERFC):
+		case FN_ERFC:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -986,7 +989,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_EXPM1):
+		case FN_EXPM1:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -995,7 +998,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_FLOOR):
+		case FN_FLOOR:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -1004,7 +1007,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_GAMMA):
+		case FN_GAMMA:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -1013,7 +1016,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_HYPOT):
+		case FN_HYPOT:
 	    	stk->decrementSize(1);
 	    	setEvalStack(
 		        stk,
@@ -1024,7 +1027,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_LOG1P):
+		case FN_LOG1P:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -1033,7 +1036,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_LOG_GAMMA):
+		case FN_LOG_GAMMA:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -1042,7 +1045,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_ROUND):
+		case FN_ROUND:
 		    setEvalStack(
 		        stk,
 	    	    stk->last(),
@@ -1051,7 +1054,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-		case builtin_opcode(FN_SINC):
+		case FN_SINC:
 	    	setEvalStack(
 	        stk,
 	        stk->last(),
@@ -1060,7 +1063,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	        )
 	    );
 	    break;
-   		case builtin_opcode(FN_CODATA):
+   		case FN_CODATA:
 			setEvalStack(
 				stk,
 				stk->last(),
@@ -1069,7 +1072,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				)
 			);
 			break;
-		case builtin_opcode(FN_CODATA_UNCERTAINTY):
+		case FN_CODATA_UNCERTAINTY:
 			setEvalStack(
 				stk,
 				stk->last(),
@@ -1078,7 +1081,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				)
 			);
 			break;
-		case builtin_opcode(FN_CODATA_UNITS):
+		case FN_CODATA_UNITS:
 			setEvalStack(
 				stk,
 				stk->last(),
@@ -1087,32 +1090,32 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				)
 			);
 			break;
-		case 137: /* pointx */
+		case FN_POINTX:                /* POINTX / PTX */
 			{
 				GLEPoint pt;
 				getGLERunInstance()->name_to_point(getEvalStackGLEString(stk, stk->last()), &pt);
 				setEvalStack(stk, stk->last(), pt.getX());
 			}
 			break;
-		case 138: /* pointy */
+		case FN_POINTY:                /* POINTY / PTY */
 			{
 				GLEPoint pt;
 				getGLERunInstance()->name_to_point(getEvalStackGLEString(stk, stk->last()), &pt);
 				setEvalStack(stk, stk->last(), pt.getY());
 			}
 			break;
-		case 139: /* format$ */
+		case FN_FORMAT:                /* FORMAT$ */
 			stk->decrementSize(1);
 			setEvalStack(stk, stk->last(), format_number_to_string(getEvalStackStringStd(stk, stk->last()+1), getEvalStackDouble(stk, stk->last())));
 			break;
-		case FN_BUILTIN_OFFSET + FN_GETENV: /* getenv */
+		case FN_GETENV:                /* GETENV */
 			{
 				string result;
 				GLEGetEnv(getEvalStackStringStd(stk, stk->last()), result);
 				setEvalStack(stk, stk->last(), result);
 			}
 			break;
-		case 66: /* date$ */
+		case FN_DATE:                  /* DATE$ */
 			{
 				time_t today;
 				time(&today);
@@ -1124,28 +1127,28 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), sbuf);
 			}
 			break;
-		case 111: /* device$ */
+		case FN_DEVICE:                /* DEVICE$ */
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), g_get_type());
 			break;
-		case 115: /* feof(chan) */
+		case FN_EOF:                   /* EOF / FEOF */
 			setEvalStack(stk, stk->last(), f_eof((int) getEvalStackDouble(stk, stk->last())));
 			break;
-		case 67: /* exp */
+		case FN_EXP:                   /* EXP */
 			setEvalStack(stk, stk->last(), exp(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 68: /* fix*/
+		case FN_FIX:                   /* FIX */
 			setEvalStack(stk, stk->last(), floor(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 69: /* height of named object */
+		case FN_HEIGHT:                /* HEIGHT */
 			getGLERunInstance()->name_to_size(getEvalStackGLEString(stk, stk->last()), &x1, &y1);
 			setEvalStack(stk, stk->last(), y1);
 			break;
-		case 70: /* int (??int) */
+		case FN_INT:                   /* INT */
 			setEvalStack(stk, stk->last(), floor(fabs(getEvalStackDouble(stk, stk->last())))
 				*( (getEvalStackDouble(stk, stk->last())>=0)?1:-1 ) );
 			break;
-		case 112: /* CHR$() */
+		case FN_CHR:                   /* CHR$ */
 			{
 				GLERC<GLEString> str(new GLEString());
 				str->setSize(1);
@@ -1153,7 +1156,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), str.get());
 			}
 			break;
-		case 71: /* left$ */
+		case FN_LEFT:                  /* LEFT$ */
 			{
 				int number = getEvalStackInt(stk, stk->last());
 				GLEString* str = getEvalStackGLEString(stk, stk->last() - 1);
@@ -1162,37 +1165,34 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), str->substringWithLength(0, number));
 			}
 			break;
-		case 72: /* len */
+		case FN_LEN:                   /* LEN */
 			setEvalStack(stk, stk->last(), (int)getEvalStackGLEString(stk, stk->last())->length());
 			break;
-		case 73: /* log */
+		case FN_LOG:                   /* LOG */
 			setEvalStack(stk, stk->last(), log(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 74: /* log10 */
+		case FN_LOG10:                 /* LOG10 */
 			setEvalStack(stk, stk->last(), log10(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 75: /* not */
-			setEvalStack(stk, stk->last(), !(getEvalStackDouble(stk, stk->last())));
-			break;
-		case 76: /* num$ */
+		case FN_NUM:                   /* NUM$ */
 			sprintf(sbuf,"%g",getEvalStackDouble(stk, stk->last()));
 			setEvalStack(stk, stk->last(), sbuf);
 			break;
-		case 77: /* num1$ */
+		case FN_NUM1:                  /* NUM1$ */
 			sprintf(sbuf,"%g ",getEvalStackDouble(stk, stk->last()));
 			setEvalStack(stk, stk->last(), sbuf);
 			break;
-		case 78: /* pageheight */
+		case FN_PAGEHEIGHT:            /* PAGEHEIGHT */
 			g_get_usersize(&xx, &yy);
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), yy);
 			break;
-		case 79: /* pagewidth */
+		case FN_PAGEWIDTH:             /* PAGEWIDTH */
 			g_get_usersize(&xx, &yy);
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), xx);
 			break;
-		case 80: /* pos */
+		case FN_POS:                   /* POS */
 			{
 				int from = getEvalStackInt(stk, stk->last());
 				GLERC<GLEString> needle(getEvalStackGLEString(stk, stk->last() - 1));
@@ -1202,7 +1202,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), hayStack->find(needle.get(), hayStack->toStringIndex(from)) + 1);
 			}
 			break;
-		case 81: /* right$ */
+		case FN_RIGHT:                 /* RIGHT$ */
 			{
 				int number = getEvalStackInt(stk, stk->last());
 				GLEString* str = getEvalStackGLEString(stk, stk->last() - 1);
@@ -1211,10 +1211,10 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), str->substringWithLength(str->toStringIndex(-number), number));
 			}
 			break;
-		case 82: /* rnd  or random*/
+		case FN_RND:                   /* RND / RANDOM */
 			setEvalStack(stk, stk->last(), ((double) rand()/(double)RAND_MAX)*getEvalStackDouble(stk, stk->last()));
 			break;
-		case 83: /* seg$ */
+		case FN_SEG:                   /* SEG$ */
 			{
 				int from = getEvalStackInt(stk, stk->last() - 1);
 				int to = getEvalStackInt(stk, stk->last());
@@ -1225,33 +1225,33 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), str->substring(str->toStringIndex(from), str->toStringIndex(to)));
 			}
 			break;
-		case 84: /* sgn */
+		case FN_SGN:                   /* SGN */
 			if (getEvalStackDouble(stk, stk->last())>=0) setEvalStack(stk, stk->last(), 1);
 			else setEvalStack(stk, stk->last(), -1);
 			break;
-		case 85: /* sin */
+		case FN_SIN:                   /* SIN */
 			setEvalStack(stk, stk->last(), sin(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 86: /* sqr */
+		case FN_SQR:                   /* SQR */
 			setEvalStack(stk, stk->last(), getEvalStackDouble(stk, stk->last()) * getEvalStackDouble(stk, stk->last()));
 			break;
-		case 87: /* sqrt */
+		case FN_SQRT:                  /* SQRT */
 			setEvalStack(stk, stk->last(), sqrt(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 88: /* tan */
+		case FN_TAN:                   /* TAN */
 			setEvalStack(stk, stk->last(), tan(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 89: /* tdepth */
+		case FN_TDEPTH:                /* TDEPTH */
 			g_get_xy(&xx,&yy);
 			g_measure(getEvalStackStringStd(stk, stk->last()),&x1,&x2,&y2,&y1);
 			setEvalStack(stk, stk->last(), y1);
 			break;
-		case 90: /* theight */
+		case FN_THEIGHT:               /* THEIGHT */
 			g_get_xy(&xx,&yy);
 			g_measure(getEvalStackStringStd(stk, stk->last()),&x1,&x2,&y2,&y1);
 			setEvalStack(stk, stk->last(), y2);
 			break;
-		case 91: /* time$ */
+		case FN_TIME:                  /* TIME$ */
 			{
 				time_t today;
 				time(&today);
@@ -1260,64 +1260,64 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), sbuf);
 			}
 			break;
-		case builtin_opcode(FN_FILE): /* file$ */
+		case FN_FILE:                  /* FILE$ */
 			{
 				string tmp_s = getGLERunInstance()->getScript()->getLocation()->getMainName();
 				stk->incrementSize(1);
 				setEvalStack(stk, stk->last(), tmp_s.c_str());
 			}
 			break;
-		case builtin_opcode(FN_PATH): /* path$ */
+		case FN_PATH: /* path$ */
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), getGLERunInstance()->getScript()->getLocation()->getDirectory().c_str());
 			break;
-		case FN_BUILTIN_OFFSET + FN_FONT:
+		case FN_FONT:                  /* FONT */
 			setEvalStackBool(stk, stk->last(), check_has_font(getEvalStackStringStd(stk, stk->last())) != 0);
 			break;
-		case 92: /* twidth */
+		case FN_TWIDTH:                /* TWIDTH */
 			g_measure(getEvalStackStringStd(stk, stk->last()),&x1,&x2,&y1,&y2);
 			setEvalStack(stk, stk->last(), x2-x1);
 			break;
-		case 93: /* val */
+		case FN_VAL:                   /* VAL */
 			setEvalStack(stk, stk->last(), string_to_number(getEvalStackStringStd(stk, stk->last())));
 			break;
-		case 94: /* width of named object */
+		case FN_WIDTH:                 /* WIDTH */
 			getGLERunInstance()->name_to_size(getEvalStackGLEString(stk, stk->last()), &x1, &y1);
 			setEvalStack(stk, stk->last(), x1);
 			break;
-		case 95: /* xend */
+		case FN_XEND:                  /* XEND */
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), tex_xend());
 			break;
-		case 96: /* xgraph */
+		case FN_XG:                    /* XG / XGRAPH */
 			setEvalStack(stk, stk->last(), graph_xgraph(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 97: /* xmax */
+		case FN_XMAX:                  /* XMAX */
 			break;
-		case 98: /* xmin */
+		case FN_XMIN:                  /* XMIN */
 			break;
-		case 99: /* xpos */
+		case FN_XPOS:                  /* XPOS */
 			g_get_xy(&xx,&yy);
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), xx);
 			break;
-		case 100: /* yend */
+		case FN_YEND:                  /* YEND */
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), tex_yend());
 			break;
-		case 101: /* ygraph */
+		case FN_YG:                    /* YG / YGRAPH */
 			setEvalStack(stk, stk->last(), graph_ygraph(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 102: /* ymax */
+		case FN_YMAX:                  /* YMAX */
 			break;
-		case 103: /* ymin */
+		case FN_YMIN:                  /* YMIN */
 			break;
-		case 104: /* ypos */
+		case FN_YPOS:                  /* YPOS */
 			g_get_xy(&xx,&yy);
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), yy);
 			break;
-		case 105: /* CVTGRAY(.5) */
+		case FN_CVTGRAY:               /* CVTGRAY */
 			{
 				const double value = getEvalStackDouble(stk, stk->last());
 		        GLERC<GLEColor> color(new GLEColor());
@@ -1325,38 +1325,38 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case 106: /* CVTINT(2) */
+		case FN_CVTINT:                /* CVTINT */
 			setEvalStack(stk, stk->last(), (int) floor(getEvalStackDouble(stk, stk->last())));
 			break;
-		case 108: /* CVTMARKER(m$) */
+		case FN_CVTMARKER:             /* CVTMARKER */
 			both.l[0] = get_marker_string(getEvalStackStringStd(stk, stk->last()), g_get_throws_error());
 			both.l[1] = 0;
 			setEvalStack(stk, stk->last(), both.d);
 			break;
-		case 110: /* CVTFONT(m$) */
+		case FN_CVTFONT:               /* CVTFONT */
 			both.l[0] = pass_font(getEvalStackStringStd(stk, stk->last()));
 			both.l[1] = 0;
 			setEvalStack(stk, stk->last(), both.d);
 			break;
-		case builtin_opcode(FN_JUSTIFY): /* JUSTIFY(m$) */
+		case FN_JUSTIFY: /* JUSTIFY(m$) */
 			both.l[0] = pass_justify(getEvalStackStringStd(stk, stk->last()));
 			both.l[1] = 0;
 			setEvalStack(stk, stk->last(), both.d);
 			break;
-		case 109: /* CVTCOLOR(c$) */
+		case FN_CVTCOLOR:              /* CVTCOLOR */
 			{
 				GLERC<GLEColor> color(pass_color_var(getEvalStackStringStd(stk, stk->last())));
 				setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case 107: /* RGB(.4,.4,.2) */
+		case FN_RGB:                   /* RGB / CVTRGB */
 			{
 				GLERC<GLEColor> color(new GLEColor(getEvalStackDouble(stk, stk->last()-2), getEvalStackDouble(stk, stk->last()-1), getEvalStackDouble(stk, stk->last())));
 				stk->decrementSize(2);
 				setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case 140: /* RGB255(.4,.4,.2) */
+		case FN_RGB255:                /* RGB255 */
 			{
 				GLERC<GLEColor> color(new GLEColor());
 				color->setRGB255(getEvalStackDouble(stk, stk->last()-2), getEvalStackDouble(stk, stk->last()-1), getEvalStackDouble(stk, stk->last()));
@@ -1364,14 +1364,14 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case builtin_opcode(FN_RGBA):
+		case FN_RGBA:                  /* RGBA */
 			{
 				GLERC<GLEColor> color(new GLEColor(getEvalStackDouble(stk, stk->last()-3), getEvalStackDouble(stk, stk->last()-2), getEvalStackDouble(stk, stk->last()-1), getEvalStackDouble(stk, stk->last())));
 				stk->decrementSize(3);
 				setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case builtin_opcode(FN_RGBA255):
+		case FN_RGBA255:              /* RGBA255 */
 			{
 				GLERC<GLEColor> color(new GLEColor());
 				color->setRGBA255(getEvalStackDouble(stk, stk->last()-3), getEvalStackDouble(stk, stk->last()-2), getEvalStackDouble(stk, stk->last()-1), getEvalStackDouble(stk, stk->last()));
@@ -1379,7 +1379,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				setEvalStack(stk, stk->last(), color.get());
 			}
 			break;
-		case builtin_opcode(FN_COLOR_SCALE):
+		case FN_COLOR_SCALE:          /* COLORSCALE */
 		    {
 		        const double value = getEvalStackDouble(stk, stk->last() - 1);
 		        const std::string scale = getEvalStackStringStd(stk, stk->last());
@@ -1396,7 +1396,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        setEvalStack(stk, stk->last(), color.get());
 		    }
 	    break;
-		case builtin_opcode(FN_NDATA): /* Number of datapoints in a dateset */
+		case FN_NDATA: /* Number of datapoints in a dateset */
 	    	{
 	    	// original method - dtasereis is a string
 			i = get_dataset_identifier(getEvalStackStringStd(stk, stk->last()), false);
@@ -1406,7 +1406,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
     		//setEvalStack(stk, stk->last(), static_cast<int>(data->np));
 			}
 			break;
-		case builtin_opcode(FN_DATAXVALUE): /* X value in a dateset */
+		case FN_DATAXVALUE: /* X value in a dateset */
 			stk->decrementSize(1);
 			i = get_dataset_identifier(getEvalStackStringStd(stk, stk->last()), true);
 			j = (int) getEvalStackDouble(stk, stk->last()+1);
@@ -1419,7 +1419,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				}
 			}
 			break;
-		case builtin_opcode(FN_DATAYVALUE): /* Y value in a dateset */
+		case FN_DATAYVALUE: /* Y value in a dateset */
 			stk->decrementSize(1);
 			i = get_dataset_identifier(getEvalStackStringStd(stk, stk->last()), true);
 			j = (int) getEvalStackDouble(stk, stk->last()+1);
@@ -1432,7 +1432,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				}
 			}
 			break;
-		case builtin_opcode(FN_COPY):
+		case FN_COPY:
 			{
 			const int argPos = stk->last();
 			GLERC<GLEDataSet> source(getEvalStackDataSet(stk, argPos));
@@ -1444,7 +1444,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
     		setEvalStack(stk, argPos, result.get());
 			}
 		    break;
-	    case builtin_opcode(FN_CLIP): {
+	    case FN_CLIP: {
 		    const int top = stk->last();
 		    const auto* series = getEvalStackDataSet(stk, top - 2);
 		    const double lo = getEvalStackDouble(stk, top - 1);
@@ -1454,13 +1454,13 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		    setEvalStack(stk, stk->last(), result.get());
 			}
 		    break;
-		case builtin_opcode(FN_DERIVATIVE): {
+		case FN_DERIVATIVE: {
 		    const auto* series = getEvalStackDataSet(stk, stk->last());
 		    auto result = series->differentiateY();
 		    setEvalStack(stk, stk->last(), result.get());
 			}
 		    break;
-		case builtin_opcode(FN_INTEGRAL): {
+		case FN_INTEGRAL: {
 		    const int top = stk->last();
 		    const auto* series = getEvalStackDataSet(stk, top - 2);
 		    const double xFrom = getEvalStackDouble(stk, top - 1);
@@ -1470,19 +1470,19 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		    setEvalStack(stk, stk->last(), result);
 			}
 		    break;
-		case builtin_opcode(FN_INTEGRATE): {
+		case FN_INTEGRATE: {
 		    const auto* series = getEvalStackDataSet(stk, stk->last());
 		    auto result = series->cumulativeIntegral();
 		    setEvalStack(stk, stk->last(), result.get());
 			}
 		    break;
-		case builtin_opcode(FN_NORMALIZE): {
+		case FN_NORMALIZE: {
 		    const auto* series = getEvalStackDataSet(stk, stk->last());
 		    auto result = series->normalizeY();
 		    setEvalStack(stk, stk->last(), result.get());
 			}
 		    break;
-		case builtin_opcode(FN_SLICE): {
+		case FN_SLICE: {
 		    const int top = stk->last();
 		    const auto* series = getEvalStackDataSet(stk, top - 2);
 		    const unsigned int first = getEvalPositiveSeriesInt(
@@ -1500,7 +1500,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		    setEvalStack(stk, stk->last(), result.get());
 			}
 		    break;
-		case builtin_opcode(FN_SMOOTH): {
+		case FN_SMOOTH: {
 		    const int top = stk->last();
 		    const auto* series = getEvalStackDataSet(stk, top - 1);
 		    const unsigned int window = getEvalPositiveSeriesInt(
@@ -1511,11 +1511,11 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		    setEvalStack(stk, stk->last(), result.get());
 		    break;
 		}
-		case builtin_opcode(FN_NDATASETS):
+		case FN_NDATASETS:
 			stk->incrementSize(1);
 			setEvalStack(stk, stk->last(), ndata);
 			break;
-		case builtin_opcode(FN_DI):
+		case FN_DI:
 			{
 				sprintf(sbuf, "D%d", getEvalStackInt(stk, stk->last()));
 				GLEVars* vars = getVarsInstance();
@@ -1536,15 +1536,15 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				}
 			}
 			break;
-		case builtin_opcode(FN_XG3D):
+		case FN_XG3D:
 			setEvalStack(stk, stk->last() - 2, xg3d(getEvalStackDouble(stk, stk->last() - 2), getEvalStackDouble(stk, stk->last() - 1), getEvalStackDouble(stk, stk->last())));
 			stk->decrementSize(2);
 			break;
-		case builtin_opcode(FN_YG3D):
+		case FN_YG3D:
 			setEvalStack(stk, stk->last() - 2, yg3d(getEvalStackDouble(stk, stk->last() - 2), getEvalStackDouble(stk, stk->last() - 1), getEvalStackDouble(stk, stk->last())));
 			stk->decrementSize(2);
 			break;
-		case builtin_opcode(FN_HSV):
+		case FN_HSV:
 		    {
 		        GLERC<GLEColor> color(new GLEColor());
 
@@ -1557,7 +1557,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        setEvalStack(stk, stk->last(), color.get());
 		    }
 	    break;
-	    case builtin_opcode(FN_HSL):
+	    case FN_HSL:
 		    {
 		        GLERC<GLEColor> color(new GLEColor());
 		        color->setHSL(
@@ -1569,7 +1569,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        setEvalStack(stk, stk->last(), color.get());
 		    }
 	    break;
-	    case builtin_opcode(FN_CMYK):
+	    case FN_CMYK:
 		    {
 		        GLERC<GLEColor> color(new GLEColor());
 		        color->setCMYK(
@@ -1582,15 +1582,15 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        setEvalStack(stk, stk->last(), color.get());
 		    }
 	    break;
-	    case builtin_opcode(FN_IS_CAIRO):
+	    case FN_IS_CAIRO:
 		    stk->incrementSize(1);
 		    setEvalStackBool(stk,stk->last(),g_is_render_engine_cairo());
 	    break;
-		case builtin_opcode(FN_IS_GHOSTSCRIPT):
+		case FN_IS_GHOSTSCRIPT:
 		    stk->incrementSize(1);
 		    setEvalStackBool(stk,stk->last(),g_is_render_engine_ghostscript());
 		    break;
-		case builtin_opcode(FN_RENDER_ENGINE):
+		case FN_RENDER_ENGINE:
 		    stk->incrementSize(1);
 		    setEvalStack(
 		        stk,
@@ -1598,7 +1598,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		        g_get_render_engine_name()
 		    );
 		    break;
-		case builtin_opcode(FN_COLOR_INTENSITY):
+		case FN_COLOR_INTENSITY:
 			{
 				GLEColor* color = getEvalStackColor(stk, stk->last());
 				const double red   = color->getRed();
@@ -1614,7 +1614,7 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			}
 			break;
 #ifndef _NDEBUG
-		case builtin_opcode(FN_ZZDEBUG_TEST): // zzdebug_test
+		case FN_ZZDEBUG_TEST: // zzdebug_test
 			// simple for loop that evaluates a function that is passed to it
 			//{
 			//	std::string toEval(getEvalStackStringStd(stk, stk->last()));
@@ -1810,12 +1810,12 @@ void debug_polish(int *pcode,int *zcp)
 		} else if (cde==5) {
 			c++;
 			gprint("# String constant {%s} \n",eval_str(pcode,&c));
-		} else if (cde<29) {
+		} else if (cde<31) {
 			gprint("# Binary operator {%s} \n",binop[cde-10]);
 		} else if (cde<49) {
 			gprint("# Binary string op {%s} \n",binop[cde-30]);
 		} else if (cde<LOCAL_START_INDEX) {
-			gprint("# Built in function (with salt) {%s} \n",keywfn[cde-60].word);
+			gprint("# Built in function (with salt) {%s} \n",find_builtin_function_name(cde));
 		} else {
 			gprint("# User defined function %d \n",cde);
 		}

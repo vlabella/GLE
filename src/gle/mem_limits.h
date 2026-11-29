@@ -59,12 +59,12 @@ and stored in the lvar_name and lvar_val
 else the variable is a global variable
 */
 
-#define NUM_GLOBAL 1000  // Number of global variables (currently unused)
-#define NUM_LOCAL   500  // Maximum number of local variables per subroutine
+//#define NUM_GLOBAL 1000  // Number of global variables (currently unused)
+//#define NUM_LOCAL   500  // Maximum number of local variables per subroutine
 
-#define MAX_GLOBAL (NUM_GLOBAL - 1)
-#define MAX_LOCAL  (NUM_LOCAL - 1)
-#define MAX_INDEX  (NUM_GLOBAL + NUM_LOCAL)
+//#define MAX_GLOBAL (NUM_GLOBAL - 1)
+//#define MAX_LOCAL  (NUM_LOCAL - 1)
+//#define MAX_INDEX  (NUM_GLOBAL + NUM_LOCAL)
 
 // User-defined function opcodes start at this index.
 // Must be greater than the highest built-in function opcode.
@@ -75,7 +75,7 @@ else the variable is a global variable
 
 // old
 // #define NUM_GLOBAL 1000
-// #define NUM_LOCAL  500  // number of local variables each subroutine can have
+#define NUM_LOCAL  500  // number of local variables each subroutine can have
 // #define MAX_GLOBAL NUM_GLOBAL-1 //GLE will warn the user
 // #define MAX_LOCAL  NUM_LOCAL-1  //GLE will warn the user
 //
@@ -95,7 +95,7 @@ else the variable is a global variable
 // these are for graphing routines
 //
 // maximum number of items in each line of the data file
-#define MAX_NUMBER_OF_ITEMS 1000
+// #define MAX_NUMBER_OF_ITEMS 1000 // unused
 
 //
 // maximum element in the postscript line.  This affects speed of
