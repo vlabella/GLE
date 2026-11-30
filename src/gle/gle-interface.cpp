@@ -65,9 +65,10 @@
 #include "keyword.h"
 #include "run.h"
 #include "gle-poppler.h"
-#include "console_colors.h"
+#include "gle-colors.h"
 
 using namespace std;
+using namespace gle::colors;
 
 // TODO make these available through the interface
 extern CmdLineObj g_CmdLine;
@@ -951,7 +952,7 @@ void GLEOutputStream::println() {
 
 void GLEOutputStream::println(const char* str) {
 	cerr << str << endl;
-	cerr << ConsoleColor::RESET;
+	cerr << gle::colors::ansi::RESET;
 }
 
 void GLEOutputStream::printflush(const char* str) {
@@ -959,25 +960,51 @@ void GLEOutputStream::printflush(const char* str) {
 	cerr.flush();
 }
 
-void GLEOutputStream::error(GLEErrorMessage* msg) {
-	const char* file = msg->getFile();
-	const char* abbrev = msg->getLineAbbrev();
-	ostringstream output;
-	output << endl;
-	output << ">> " << ColorInputFile(file) << " (" << ColorLineNumber(msg->getLine()) << ")";
-	if (abbrev[0] != 0) {
-		output << " |" << ColorGLECode(abbrev) << "|" << endl;
-	}
-	if (msg->getColumn() != -1) {
-		char number[50];
-		output << ConsoleColor::BRIGHT_RED << ">> ";
-		sprintf(number, "%d", msg->getLine());
-		int nbspc = strlen(file) + strlen(number) + 4 + msg->getColumn() - msg->getDelta();
-		std::string spaces(nbspc, ' ');
-		output << spaces << "^" << ConsoleColor::RESET;
-	}
-	//output << msg->getErrorMsg();
-	g_message(ColorErrorMessage(output.str()));
+void GLEOutputStream::error(GLEErrorMessage* msg)
+{
+    const char* file = msg->getFile();
+    const char* abbrev = msg->getLineAbbrev();
+
+    ostringstream output;
+
+    output << endl;
+
+    output << ">> "
+           << gle::colors::ansi::colorInputFile(file)
+           << " ("
+           << gle::colors::ansi::colorLineNumber(msg->getLine())
+           << ")";
+
+    if (abbrev[0] != 0) {
+        output << " |"
+               << gle::colors::ansi::colorGLECode(abbrev)
+               << "|"
+               << endl;
+    }
+
+    if (msg->getColumn() != -1) {
+        const std::string lineNumber =
+            std::to_string(msg->getLine());
+
+        const int nbspc =
+            static_cast<int>(strlen(file) + lineNumber.size()) +
+            4 +
+            msg->getColumn() -
+            msg->getDelta();
+
+        const std::string spaces(nbspc, ' ');
+
+        output << gle::colors::ansi::paint(
+            ">> " + spaces + "^",
+            gle::colors::ansi::BRIGHT_RED
+        );
+    }
+
+    g_message(
+        gle::colors::ansi::colorErrorMessage(
+            output.str()
+        )
+    );
 }
 
 GLEDrawObject::GLEDrawObject() {
@@ -1756,7 +1783,7 @@ void GLEObjectDO::render() {
 				}
 			}
 		}
-		pcode.addFunction(sub->getIndex() + LOCAL_START_INDEX);
+		pcode.addFunction(sub->getIndex() + USER_FUNCTION_OFFSET);
 		pcode.setInt(savelen, pcode.size() - savelen - 1);
 		GLERC<GLEArrayImpl> stk(new GLEArrayImpl());
 		evalGeneric(stk.get(), &pc_list, (int*)&pcode[0], &cp);
@@ -1901,267 +1928,6 @@ GLEFillBase* GLEPatternFill::clone() {
 	return result;
 }
 
-
-
-struct GLEColorScalePoint {
-    double position;
-    double red;
-    double green;
-    double blue;
-};
-
-template <std::size_t N>
-void interpolateColorScale(
-    double value,
-    const GLEColorScalePoint (&points)[N],
-    double& red,
-    double& green,
-    double& blue)
-{
-    static_assert(N >= 2, "A color scale requires at least two points");
-
-    value = std::clamp(value, 0.0, 1.0);
-
-    if (value <= points[0].position) {
-        red   = points[0].red;
-        green = points[0].green;
-        blue  = points[0].blue;
-        return;
-    }
-
-    if (value >= points[N - 1].position) {
-        red   = points[N - 1].red;
-        green = points[N - 1].green;
-        blue  = points[N - 1].blue;
-        return;
-    }
-
-    for (std::size_t i = 1; i < N; ++i) {
-        if (value <= points[i].position) {
-            const GLEColorScalePoint& lower = points[i - 1];
-            const GLEColorScalePoint& upper = points[i];
-
-            const double width = upper.position - lower.position;
-            const double fraction =
-                width > 0.0
-                    ? (value - lower.position) / width
-                    : 0.0;
-
-            red = lower.red +
-                fraction * (upper.red - lower.red);
-
-            green = lower.green +
-                fraction * (upper.green - lower.green);
-
-            blue = lower.blue +
-                fraction * (upper.blue - lower.blue);
-
-            return;
-        }
-    }
-
-    // Defensive fallback. The earlier range tests should make this
-    // unreachable.
-    red   = points[N - 1].red;
-    green = points[N - 1].green;
-    blue  = points[N - 1].blue;
-}
-
-std::string normalizeColorScaleName(const std::string& name)
-{
-    std::string normalized;
-    normalized.reserve(name.size());
-
-    for (unsigned char character : name) {
-        if (std::isspace(character) || character == '-') {
-            normalized.push_back('_');
-        } else {
-            normalized.push_back(
-                static_cast<char>(std::toupper(character))
-            );
-        }
-    }
-
-    return normalized;
-}
-
-/*
- * Multi-point scales use normalized RGB components.
- *
- * The sequential scientific scales are represented by sampled control
- * points and interpolated linearly in RGB space.
- */
-
-static const GLEColorScalePoint verdigrisScale[] = {
-    { 0.00, 0.000, 0.100, 0.080 },
-    { 0.25, 0.000, 0.300, 0.250 },
-    { 0.50, 0.150, 0.550, 0.470 },
-    { 0.75, 0.450, 0.750, 0.650 },
-    { 1.00, 0.800, 0.950, 0.850 }
-};
-
-static const GLEColorScalePoint thermalScale[] = {
-    { 0.00, 0.000, 0.000, 0.000 },
-    { 0.25, 0.500, 0.000, 0.500 },
-    { 0.50, 1.000, 0.000, 0.000 },
-    { 0.75, 1.000, 1.000, 0.000 },
-    { 1.00, 1.000, 1.000, 1.000 }
-};
-
-static const GLEColorScalePoint coolScale[] = {
-    { 0.00, 0.000, 1.000, 1.000 },
-    { 1.00, 1.000, 0.000, 1.000 }
-};
-
-static const GLEColorScalePoint rainbowScale[] = {
-    { 0.0000, 0.500, 0.000, 1.000 },
-    { 0.1667, 0.000, 0.000, 1.000 },
-    { 0.3333, 0.000, 1.000, 1.000 },
-    { 0.5000, 0.000, 1.000, 0.000 },
-    { 0.6667, 1.000, 1.000, 0.000 },
-    { 0.8333, 1.000, 0.500, 0.000 },
-    { 1.0000, 1.000, 0.000, 0.000 }
-};
-
-static const GLEColorScalePoint viridisScale[] = {
-    { 0.00, 0.267004, 0.004874, 0.329415 },
-    { 0.10, 0.282623, 0.140926, 0.457517 },
-    { 0.20, 0.253935, 0.265254, 0.529983 },
-    { 0.30, 0.206756, 0.371758, 0.553117 },
-    { 0.40, 0.163625, 0.471133, 0.558148 },
-    { 0.50, 0.127568, 0.566949, 0.550556 },
-    { 0.60, 0.134692, 0.658636, 0.517649 },
-    { 0.70, 0.266941, 0.748751, 0.440573 },
-    { 0.80, 0.477504, 0.821444, 0.318195 },
-    { 0.90, 0.741388, 0.873449, 0.149561 },
-    { 1.00, 0.993248, 0.906157, 0.143936 }
-};
-
-static const GLEColorScalePoint plasmaScale[] = {
-    { 0.00, 0.050383, 0.029803, 0.527975 },
-    { 0.10, 0.254627, 0.013882, 0.615419 },
-    { 0.20, 0.417642, 0.000564, 0.658390 },
-    { 0.30, 0.562738, 0.051545, 0.641509 },
-    { 0.40, 0.692840, 0.165141, 0.564522 },
-    { 0.50, 0.798216, 0.280197, 0.469538 },
-    { 0.60, 0.881443, 0.392529, 0.383229 },
-    { 0.70, 0.949217, 0.517763, 0.295662 },
-    { 0.80, 0.988260, 0.652325, 0.211364 },
-    { 0.90, 0.988648, 0.809579, 0.145357 },
-    { 1.00, 0.940015, 0.975158, 0.131326 }
-};
-
-static const GLEColorScalePoint infernoScale[] = {
-    { 0.00, 0.001462, 0.000466, 0.013866 },
-    { 0.10, 0.087411, 0.044556, 0.224813 },
-    { 0.20, 0.258234, 0.038571, 0.406485 },
-    { 0.30, 0.416331, 0.090203, 0.432943 },
-    { 0.40, 0.578304, 0.148039, 0.404411 },
-    { 0.50, 0.735683, 0.215906, 0.330245 },
-    { 0.60, 0.865006, 0.316822, 0.226055 },
-    { 0.70, 0.954506, 0.468744, 0.099874 },
-    { 0.80, 0.987622, 0.645320, 0.039886 },
-    { 0.90, 0.964394, 0.843848, 0.273391 },
-    { 1.00, 0.988362, 0.998364, 0.644924 }
-};
-
-static const GLEColorScalePoint magmaScale[] = {
-    { 0.00, 0.001462, 0.000466, 0.013866 },
-    { 0.10, 0.078815, 0.054184, 0.211667 },
-    { 0.20, 0.232077, 0.059889, 0.437695 },
-    { 0.30, 0.390384, 0.100379, 0.501864 },
-    { 0.40, 0.550287, 0.161158, 0.505719 },
-    { 0.50, 0.716387, 0.214982, 0.475290 },
-    { 0.60, 0.868793, 0.287728, 0.409303 },
-    { 0.70, 0.967671, 0.439703, 0.359810 },
-    { 0.80, 0.994738, 0.624350, 0.427397 },
-    { 0.90, 0.995680, 0.812706, 0.572645 },
-    { 1.00, 0.987053, 0.991438, 0.749504 }
-};
-
-static const GLEColorScalePoint blueWhiteRedScale[] = {
-    { 0.00, 0.000, 0.000, 1.000 },
-    { 0.50, 1.000, 1.000, 1.000 },
-    { 1.00, 1.000, 0.000, 0.000 }
-};
-
-static const GLEColorScalePoint redWhiteBlueScale[] = {
-    { 0.00, 1.000, 0.000, 0.000 },
-    { 0.50, 1.000, 1.000, 1.000 },
-    { 1.00, 0.000, 0.000, 1.000 }
-};
-
-/*
- * Cividis
- *
- * Source:
- * https://github.com/pnnl/cmaputil
- */
-static const GLEColorScalePoint cividisScale[] = {
-    { 0.00, 0.000000, 0.135112, 0.304751 },
-    { 0.10, 0.032110, 0.201199, 0.440785 },
-    { 0.20, 0.208926, 0.272546, 0.424809 },
-    { 0.30, 0.309601, 0.340399, 0.424790 },
-    { 0.40, 0.401418, 0.411790, 0.440708 },
-    { 0.50, 0.488697, 0.485318, 0.471008 },
-    { 0.60, 0.582087, 0.558670, 0.468118 },
-    { 0.70, 0.683950, 0.638793, 0.444251 },
-    { 0.80, 0.785965, 0.720438, 0.399613 },
-    { 0.90, 0.896818, 0.811030, 0.320982 },
-    { 1.00, 0.995737, 0.909344, 0.217772 }
-};
-
-/*
- * Davos, Devon, and Oslo
- *
- * Source:
- * http://www.fabiocrameri.ch/colourmaps.php
- *
- * References:
- * Crameri, F. (2018). Scientific colour maps. Zenodo.
- * https://doi.org/10.5281/zenodo.1243862
- */
-static const GLEColorScalePoint davosScale[] = {
-    { 0.00, 0.172549, 0.101961, 0.298039 },
-    { 0.10, 0.156863, 0.231373, 0.431373 },
-    { 0.20, 0.164706, 0.368627, 0.592157 },
-    { 0.30, 0.266667, 0.458824, 0.756863 },
-    { 0.40, 0.376471, 0.537255, 0.745098 },
-    { 0.50, 0.490196, 0.611765, 0.709804 },
-    { 0.60, 0.607843, 0.686275, 0.674510 },
-    { 0.70, 0.729412, 0.768627, 0.639216 },
-    { 0.80, 0.843137, 0.850980, 0.631373 },
-    { 0.90, 0.929412, 0.925490, 0.807843 },
-    { 1.00, 1.000000, 1.000000, 1.000000 }
-};
-
-static const GLEColorScalePoint devonScale[] = {
-    { 0.00, 0.168627, 0.101961, 0.298039 },
-    { 0.10, 0.160784, 0.196078, 0.396078 },
-    { 0.20, 0.149020, 0.298039, 0.498039 },
-    { 0.30, 0.180392, 0.384314, 0.623529 },
-    { 0.40, 0.266667, 0.458824, 0.764706 },
-    { 0.50, 0.474510, 0.549020, 0.858824 },
-    { 0.60, 0.650980, 0.635294, 0.925490 },
-    { 0.70, 0.745098, 0.721569, 0.949020 },
-    { 0.80, 0.827451, 0.811765, 0.964706 },
-    { 0.90, 0.913725, 0.905882, 0.980392 },
-    { 1.00, 1.000000, 1.000000, 1.000000 }
-};
-
-static const GLEColorScalePoint osloScale[] = {
-    { 0.00, 0.000000, 0.003922, 0.000000 },
-    { 0.10, 0.043137, 0.098039, 0.152941 },
-    { 0.20, 0.066667, 0.188235, 0.301961 },
-    { 0.30, 0.105882, 0.286275, 0.458824 },
-    { 0.40, 0.180392, 0.384314, 0.627451 },
-    { 0.50, 0.305882, 0.490196, 0.780392 },
-    { 0.60, 0.435294, 0.572549, 0.792157 },
-    { 0.70, 0.564706, 0.650980, 0.788235 },
-    { 0.80, 0.690196, 0.725490, 0.784314 },
-    { 0.90, 0.843137, 0.843137, 0.847059 },
-    { 1.00, 1.000000, 1.000000, 1.000000 }
-};
 
 GLEColor::GLEColor() :
 	m_Name(0)
@@ -2386,79 +2152,25 @@ void GLEColor::setCMYK(double c, double m, double y, double k)
     );
 }
 
-bool GLEColor::setColorScale(
-    double value,
-    const std::string& scale)
+
+bool GLEColor::setColorScale(double value, const std::string& scale)
 {
-    value = std::clamp(value, 0.0, 1.0);
-    const std::string name = normalizeColorScaleName(scale);
-    // Simple single-channel and additive scales.
-    if (name == "GRAY" || name == "GREY") {
-        setRGB(value, value, value);
-        return true;
-    }
-    if (name == "RED") {
-        setRGB(value, 0.0, 0.0);
-        return true;
-    }
-    if (name == "GREEN") {
-        setRGB(0.0, value, 0.0);
-        return true;
-    }
-    if (name == "BLUE") {
-        setRGB(0.0, 0.0, value);
-        return true;
-    }
-    if (name == "CYAN") {
-        setRGB(0.0, value, value);
-        return true;
-    }
-    if (name == "MAGENTA") {
-        setRGB(value, 0.0, value);
-        return true;
-    }
-    if (name == "YELLOW") {
-        setRGB(value, value, 0.0);
-        return true;
-    }
-	// -- Interpolated scales.
-	double red;
-    double green;
-    double blue;
-    if (name == "VERDIGRIS") {
-        interpolateColorScale(value, verdigrisScale, red, green, blue);
-    } else if (name == "THERMAL") {
-        interpolateColorScale(value, thermalScale, red, green, blue);
-    } else if (name == "COOL") {
-        interpolateColorScale(value, coolScale, red, green, blue);
-    } else if (name == "RAINBOW") {
-        interpolateColorScale(value, rainbowScale, red, green, blue);
-    } else if (name == "VIRIDIS") {
-        interpolateColorScale(value, viridisScale, red, green, blue);
-    } else if (name == "PLASMA") {
-        interpolateColorScale(value, plasmaScale, red, green, blue);
-    } else if (name == "INFERNO") {
-        interpolateColorScale(value, infernoScale, red, green, blue);
-    } else if (name == "MAGMA") {
-        interpolateColorScale(value, magmaScale, red, green, blue);
-    } else if (name == "BLUE_WHITE_RED") {
-        interpolateColorScale(value, blueWhiteRedScale, red, green, blue);
-    } else if (name == "RED_WHITE_BLUE") {
-        interpolateColorScale(value, redWhiteBlueScale, red, green, blue);
-    } else if (name == "CIVIDIS") {
-	      interpolateColorScale(value, cividisScale, red, green, blue);
-	} else if (name == "DAVOS") {
-	      interpolateColorScale(value, davosScale, red, green, blue);
-	} else if (name == "DEVON") {
-	      interpolateColorScale(value, devonScale, red, green, blue);
-	} else if (name == "OSLO") {
-	      interpolateColorScale(value, osloScale, red, green, blue);
-    } else {
+    auto color = gle::colors::colorScale(scale, value);
+
+    if (!color) {
         return false;
     }
-    setRGB(red, green, blue);
+
+    setRGBA255(
+        color->red,
+        color->green,
+        color->blue,
+        color->alpha
+    );
+
     return true;
 }
+
 
 void GLEColor::setHexValue(unsigned int v) {
 	unsigned int red   = (v >> 16) & 0xFF;

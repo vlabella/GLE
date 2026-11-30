@@ -49,9 +49,10 @@
 #include <cairo-ps.h>
 #include <cairo-pdf.h>
 #include <cairo-svg.h>
-#include "console_colors.h"
+#include "color.h"
 
 using namespace std;
+using namespace gle::colors::ansi;
 
 /************************************************************************************
  * Fonts in Cairo:
@@ -363,7 +364,11 @@ void GLECairoDevice::closedev(void) {
 		string mainname;
 		string extension(g_device_to_ext(getDeviceType()));
 		GetMainNameExt(m_OutputName.getName(), extension.c_str(), mainname);
-		cout << "[" << ColorOutputFile(mainname) << "][" << ColorOutputFile(extension) << "]";
+		cout << "["
+	     << gle::colors::ansi::colorOutputFile(mainname)
+	     << "]["
+	     << gle::colors::ansi::colorOutputFile(extension)
+	     << "]";
 		g_set_console_output(false);
 	}
 }
@@ -486,7 +491,7 @@ void GLECairoDevice::shadePattern(void) {
 	cairo_t *icr = cairo_create(isurface);
 	GLERC<GLEColor> background(get_fill_background(m_currentFill.get()));
 	if (!background->isTransparent()) {
-		if (background->getHexValueGLE() == (unsigned int)GLE_COLOR_WHITE) {
+		if (background->getHexValueGLE() == gle::colors::GLE_COLOR_WHITE) {
 			cairo_set_source_rgb(icr, 1.0, 1.0, 1.0);
 		} else {
 			cairo_set_source_rgb(icr, background->getRed(), background->getGreen(), background->getBlue());
@@ -495,7 +500,7 @@ void GLECairoDevice::shadePattern(void) {
 		cairo_fill(icr);
 	}
 	GLERC<GLEColor> foreground(get_fill_foreground(m_currentFill.get()));
-	if (foreground->getHexValueGLE() == GLE_COLOR_BLACK) {
+	if (foreground->getHexValueGLE() == gle::colors::GLE_COLOR_BLACK) {
 		cairo_set_source_rgb(icr, 0, 0, 0);
 	} else {
 		cairo_set_source_rgb(icr, foreground->getRed(), foreground->getGreen(), foreground->getBlue());

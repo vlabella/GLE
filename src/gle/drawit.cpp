@@ -57,9 +57,11 @@
 #include "run.h"
 #include <boost/math/constants/constants.hpp>
 #include "gle-constants.h"
-#include "console_colors.h"
+#include "gle-colors.h"
+
 
 using namespace std;
+using namespace gle::colors;
 
 #define dbg if (gle_debug>0)
 extern int gle_debug;
@@ -118,15 +120,15 @@ void output_error(ParserError& err) {
 	g_set_error_column(-1);
 	if (err.hasFlag(TOK_PARSER_ERROR_ATEND)) {
 		// Otherwise, the message would be "unexpected end of file"
-		err.setMessage(ColorErrorMessage("unexpected end of line"));
+		err.setMessage(ansi::colorErrorMessage("unexpected end of line"));
 	}
 	if (err.hasFlag(TOK_PARSER_ERROR_PSTRING)) {
 		if (err.file() == "") {
-			gprint(ColorErrorMessage(string(">> Error: ")+err.msg()+"\n"));
+			gprint(ansi::colorErrorMessage(string(">> Error: ")+err.msg()+"\n"));
 		} else {
 			string err_str;
 			err.toString(err_str);
-			gprint(ColorErrorMessage(string(">> Error: ")+err_str+"\n"));
+			gprint(ansi::colorErrorMessage(string(">> Error: ")+err_str+"\n"));
 		}
 		if (err.getColumn() != -1) {
 			stringstream pos_strm;
@@ -138,18 +140,18 @@ void output_error(ParserError& err) {
 				pos_strm << " ";
 			}
 			pos_strm << "^" << endl;
-			gprint(ColorErrorMessage(pos_strm.str()));
+			gprint(ansi::colorErrorMessage(pos_strm.str()));
 		}
 	} else {
 		if (err.file() == "") {
 			// Error in the GLE file
 			g_set_error_column(err.getColumn());
-			gprint(ColorErrorMessage(string(">> Error: ")+err.msg()+"\n"));
+			gprint(ansi::colorErrorMessage(string(">> Error: ")+err.msg()+"\n"));
 		} else {
 			// Error while reading a data file
 			string err_str;
 			err.toString(err_str);
-			gprint(ColorErrorMessage(string(">> Error: ")+err_str+"\n"));
+			gprint(ansi::colorErrorMessage(string(">> Error: ")+err_str+"\n"));
 		}
 	}
 }
@@ -158,7 +160,7 @@ void output_error_cerr(ParserError& err) {
 	// Used by GLE "as a calculator", i.e., if no GLE file is active
 	if (err.hasFlag(TOK_PARSER_ERROR_ATEND)) {
 		// Otherwise, the message would be "unexpected end of file"
-		err.setMessage(ColorErrorMessage("unexpected end of line"));
+		err.setMessage(ansi::colorErrorMessage("unexpected end of line"));
 	}
 	if (err.hasFlag(TOK_PARSER_ERROR_PSTRING)) {
 		stringstream pos_strm;
@@ -170,10 +172,10 @@ void output_error_cerr(ParserError& err) {
 				pos_strm << " ";
 			}
 			pos_strm << "^" << endl;
-			cerr << ColorErrorMessage(pos_strm.str());
+			cerr << ansi::colorErrorMessage(pos_strm.str());
 		}
 	} else {
-		cerr << ColorErrorMessage(">> Error: ") << ColorErrorMessage(err.msg()) << endl;
+		cerr << ansi::colorErrorMessage(">> Error: ") << ansi::colorErrorMessage(err.msg()) << endl;
 	}
 }
 
@@ -255,7 +257,9 @@ void DrawIt(GLEScript* script, GLEFileLocation* outfile, CmdLineObj* cmdline, bo
 	if (!silent && g_verbosity() > 0) {
 		string version;
 		g_get_version(&version);
-		cout << GLELogoColor << " " << version << "[" <<  ColorInputFile(script->getLocation()->getName())  << "]-C";
+		cout << ansi::gleLogo() << " " << version << "["
+			 << ansi::colorInputFile(script->getLocation()->getName())
+			 << "]-C";
 		cout.flush();
 		g_set_console_output(false);
 	}
@@ -355,7 +359,7 @@ void DrawIt(GLEScript* script, GLEFileLocation* outfile, CmdLineObj* cmdline, bo
 		reset_new_error(true);
 		g_message("");
 		stringstream msg;
-		msg << ErrorMessageColor << "Errors, "<<GLELogoColor<<ErrorMessageColor<<" aborting."<<ConsoleColor::RESET;
+		msg << ansi::colorErrorMessage("Errors, ") << ansi::gleLogo() << ansi::colorErrorMessage(" aborting.");
 		g_throw_parser_error(msg.str());
 	}
 	try {

@@ -61,6 +61,7 @@
 #include "polish.h"
 
 using namespace std;
+using namespace gle::colors;
 
 // -- see font.dat for font id numbers
 constexpr int GLE_DEFAULT_PS_FONT = 1;      // rm
@@ -1276,50 +1277,52 @@ void tex_clear(void);
 void g_clear() {
 	/* Reset all params */
 	// cout << "calling g_clear()" << endl;
-	ngsave = 0;
-	g.fontn = 0.0;
-	g.fontsz = 0.0;		   /* up to here for font caching */
-	g.color = color_or_fill_from_int(GLE_COLOR_BLACK);
-	g.fill = g_get_fill_clear();
-	g.lwidth = 0.0;
-	g.lstyled = 0.0;
-	g.curx = 0.0;
-	g.cury = 0.0;
-	g.endx = 0.0;
-	g.endy = 0.0;
-	g.miterlimit = 0.0;
-	g.lcap = 0;
-	g.ljoin = 0;
-	g.just = 0;
-	g.xinline = 0;
-	g.npath = 0;		     /* up to here for STATE */
-	g.inpath = 0;
-	g.xmin = 0.0;
-	g.xmax = 0.0;
-	g.ymin = 0.0;
-	g.ymax = 0.0;		    /* bounds in USER coordinates */
-	g.startx = 0.0;
-	g.starty = 0.0;
-	g.closex = 0.0;
-	g.closey = 0.0;			/* for closepath */
-	g.arrowsize = 0.0;
-	g.arrowangle = 0.0;
-	g.arrowstyle = GLE_ARRSTY_FILLED;
-	g.arrowtip = GLE_ARRTIP_SHARP;
-	g.pdfimgformat = PDF_IMG_COMPR_ZIP;
-	g.userheight = -1.0;
-	g.userwidth = -1.0;
-	g.pagewidth = -1.0;
-	g.pageheight = -1.0;
-	g.papersize = GLE_PAPER_UNKNOWN;
-	g.topmargin = 0.0; g.bottommargin = 0.0;
-	g.leftmargin = 0.0; g.rightmargin = 0.0;
-	g.fullpage = false;
-	g.landscape = false;
-	g.rotate = false;
-	g.hasbox = false;
-	g.isopen = false;
-	g.texlabels = false;
+    ngsave         = 0;
+    g.fontn        = 0.0;
+    g.fontsz       = 0.0;           /* up to here for font caching */
+    g.color        = color_or_fill_from_int(GLE_COLOR_BLACK);
+    g.fill         = g_get_fill_clear();
+    g.lwidth       = 0.0;
+    g.lstyled      = 0.0;
+    g.curx         = 0.0;
+    g.cury         = 0.0;
+    g.endx         = 0.0;
+    g.endy         = 0.0;
+    g.miterlimit   = 0.0;
+    g.lcap         = 0;
+    g.ljoin        = 0;
+    g.just         = 0;
+    g.xinline      = 0;
+    g.npath        = 0;             /* up to here for STATE */
+    g.inpath       = 0;
+    g.xmin         = 0.0;
+    g.xmax         = 0.0;
+    g.ymin         = 0.0;
+    g.ymax         = 0.0;            /* bounds in USER coordinates */
+    g.startx       = 0.0;
+    g.starty       = 0.0;
+    g.closex       = 0.0;
+    g.closey       = 0.0;            /* for closepath */
+    g.arrowsize    = 0.0;
+    g.arrowangle   = 0.0;
+    g.arrowstyle   = GLE_ARRSTY_FILLED;
+    g.arrowtip     = GLE_ARRTIP_SHARP;
+    g.pdfimgformat = PDF_IMG_COMPR_ZIP;
+    g.userheight   = -1.0;
+    g.userwidth    = -1.0;
+    g.pagewidth    = -1.0;
+    g.pageheight   = -1.0;
+    g.papersize    = GLE_PAPER_UNKNOWN;
+    g.topmargin    = 0.0;
+    g.bottommargin = 0.0;
+    g.leftmargin   = 0.0;
+    g.rightmargin  = 0.0;
+    g.fullpage     = false;
+    g.landscape    = false;
+    g.rotate       = false;
+    g.hasbox       = false;
+    g.isopen       = false;
+    g.texlabels    = false;
 	/* Reset line style */
 	for (unsigned int i = 0; i < sizeof(g.lstyle); i++) {
 		g.lstyle[i] = 0;

@@ -60,7 +60,7 @@ extern int gle_debug;
 using namespace std;
 
 /*---------------------------------------------------------------------------*/
-/* bin = BINARY_OPRATOR_OFFSET ... , ??binstr = 30..49, fn=FN_BUILTIN_OFFSET...139, userfn=LOCAL_START_INDEX..nnn */
+/* bin = BINARY_OPRATOR_OFFSET ... , ??binstr = 30..49, fn=FN_BUILTIN_OFFSET...139, userfn=USER_FUNCTION_OFFSET..nnn */
 #define stack_bin(i,p) stack_op(pcode, stk, stkp, &nstk, i , p + curpri)
 #define stack_fn(i)    stack_op(pcode, stk, stkp, &nstk, i , 10 + curpri)
 #define dbg if ((gle_debug & 4)>0)
@@ -330,7 +330,7 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 				}
 				*
 				#endif
-				pcode.addFunction(sub->getIndex()+LOCAL_START_INDEX);
+				pcode.addFunction(sub->getIndex()+USER_FUNCTION_OFFSET);
 				unary = 2;
 				break;
 			}

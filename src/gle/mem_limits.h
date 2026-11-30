@@ -50,11 +50,11 @@
 These are gleaned from the file var.c
 
 also I had to modify the files sub.c polish.c eval.c to
-include LOCAL_START_INDEX
+include USER_FUNCTION_OFFSET
 
 This is not quite correct anymore
 it seems that all the commands, functions and variables are indexed by one variable
-if the index is > LOCAL_START_INDEX then it is treated as a local variable
+if the index is > USER_FUNCTION_OFFSET then it is treated as a local variable
 and stored in the lvar_name and lvar_val
 else the variable is a global variable
 */
@@ -69,7 +69,7 @@ else the variable is a global variable
 // User-defined function opcodes start at this index.
 // Must be greater than the highest built-in function opcode.
 // See fn.h and FN_BUILTIN_OFFSET.
-#define LOCAL_START_INDEX 10000
+//#define USER_FUNCTION_OFFSET 10000
 
 
 
@@ -83,7 +83,7 @@ else the variable is a global variable
 // local variables start at a higher index (don't change these)
 //
 // #define MAX_INDEX		NUM_GLOBAL+NUM_LOCAL
-// #define LOCAL_START_INDEX	NUM_GLOBAL
+// #define USER_FUNCTION_OFFSET	NUM_GLOBAL // now in polish.h
 
 //
 // for the token arrays

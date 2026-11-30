@@ -55,7 +55,7 @@
 #include "drawit.h"
 #include "gle-interface/gle-interface.h"
 #include "gle-poppler.h"
-#include "console_colors.h"
+#include "gle-colors.h"
 
 using namespace std;
 
@@ -170,7 +170,7 @@ int main(int argc, char **argv) {
 		if (g_CmdLine.getNbMainArgs() == 0 || g_CmdLine.hasOption(GLE_OPT_HELP)) {
 			string version;
 			g_get_version(&version);
-			cout << GLELogoColor << " version " << version << endl;
+			cout << gle::colors::ansi::gleLogo() << " version " << version << endl;
 			cout << "Usage: gle [options] filename.gle" << endl;
 			cout << "More information: gle " << g_CmdLine.getOptionPrefix() << "help" << endl;
 			if (g_CmdLine.hasOption(GLE_OPT_HELP)) {
@@ -295,7 +295,7 @@ void do_show_info() {
 	g_get_version(&version);
 	g_get_build_date(&bdate);
 	GLEInterface* iface = GLEGetInterfacePointer();
-	cout << GLELogoColor <<" version:             " << version << endl;
+	cout << gle::colors::ansi::gleLogo()  <<" version:             " << version << endl;
 	if (!bdate.empty()) {
 		cout << "Build date:              " << bdate << endl;
 	}
@@ -966,7 +966,7 @@ bool GLELoadOneFileManager::process_one_file_tex() {
 
 void GLELoadOneFileManager::do_output_type(const char* type) {
 	if (g_verbosity() > 0) {
-		cout << "[" << ColorOutputFile(type) << "]";
+		cout << "[" << gle::colors::ansi::colorOutputFile(type) << "]";
 		g_set_console_output(false);
 	}
 }

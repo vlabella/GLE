@@ -63,6 +63,7 @@
 #include <time.h>
 
 using namespace std;
+using namespace gle::colors;
 
 void decode_utf8_basic(string& sc);
 

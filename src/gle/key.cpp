@@ -65,6 +65,7 @@ extern double graph_xmin,graph_ymin,graph_xmax,graph_ymax; /* graph units */
 #define LARGE_NUM 1E30
 
 using namespace std;
+using namespace gle::colors;
 
 char *un_quote(char *ct);
 extern int gle_debug;

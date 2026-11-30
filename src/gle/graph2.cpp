@@ -75,6 +75,7 @@
 #include <memory>
 
 using namespace std;
+using namespace gle::colors;
 
 extern int g_nbar;
 extern GLEAxis xx[];

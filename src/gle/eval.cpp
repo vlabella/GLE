@@ -49,6 +49,7 @@
 #include "numberformat.h"
 #include "keyword.h"
 #include "run.h"
+#include "polish.h"
 #include "fn.h"
 #include "polish.h"
 #include "file_io.h"
@@ -98,11 +99,11 @@ double yg3d(double x, double y, double z);
 /*   binary numeric operators : 10 ... 29                                    */
 /*   binary string operators  : 30 ... 49                                    */
 /*   built-in functions       : FN_BUILTIN_OFFSET ...                        */
-/*   user-defined functions   : LOCAL_START_INDEX ...                        */
+/*   user-defined functions   : USER_FUNCTION_OFFSET ...                        */
 /*                                                                           */
 /* Built-in function opcodes are formed by adding FN_BUILTIN_OFFSET to the   */
 /* function ID defined in fn.h. The resulting opcode must be less than       */
-/* LOCAL_START_INDEX, which is defined in mem_limits.h.                      */
+/* USER_FUNCTION_OFFSET, which is defined in mem_limits.h.                      */
 /*                                                                           */
 /* Pcode element types: 1=expression/length, 2=float, 3=numeric variable,    */
 /*                      4=string variable, 5=string                          */
@@ -1588,15 +1589,12 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 		case FN_COLOR_INTENSITY:
 			{
 				GLEColor* color = getEvalStackColor(stk, stk->last());
-				const double red   = color->getRed();
-				const double green = color->getGreen();
-				const double blue  = color->getBlue();
 				const double intensity =
-					255.0 * (
-						0.299 * red +
-						0.587 * green +
-						0.114 * blue
-					);
+			        gle::colors::colorIntensity(
+			            color->getRed(),
+			            color->getGreen(),
+			            color->getBlue()
+			        );
 				setEvalStack(stk, stk->last(), intensity);
 			}
 			break;
@@ -1626,14 +1624,14 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			}
 			break;
 #endif
-		default:  /* User function, LOCAL_START_INDEX..nnn , or error */
+		default:  /* User function, USER_FUNCTION_OFFSET..nnn , or error */
 			/* Is it a user defined function */
-			if (*(pcode+c) >= LOCAL_START_INDEX) {
+			if (*(pcode+c) >= USER_FUNCTION_OFFSET) {
 				/*
 				pass the address of some numbers
 				pass address of variables if possible
 				*/
-				int sub_index = *(pcode + c) - LOCAL_START_INDEX;
+				int sub_index = *(pcode + c) - USER_FUNCTION_OFFSET;
 				GLESub* sub = sub_get(sub_index);
 				getGLERunInstance()->sub_call_stack(sub, stk);
 			} else {
@@ -1656,8 +1654,8 @@ GLESub* eval_subroutine_call(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode
 	eval_pcode_loop(stk, pclist, pcode + (*cp), plen-1);
 	int sub_code = pcode[(*cp) + plen - 1];
 	GLESub* result = NULL;
-	if (sub_code >= LOCAL_START_INDEX) {
-		result = sub_get(sub_code - LOCAL_START_INDEX);
+	if (sub_code >= USER_FUNCTION_OFFSET) {
+		result = sub_get(sub_code - USER_FUNCTION_OFFSET);
 	}
 	*cp = *cp + plen;
 	return result;
@@ -1801,7 +1799,7 @@ void debug_polish(int *pcode,int *zcp)
 			gprint("# Binary operator {%s} \n",binop[cde-10]);
 		} else if (cde<49) {
 			gprint("# Binary string op {%s} \n",binop[cde-30]);
-		} else if (cde<LOCAL_START_INDEX) {
+		} else if (cde<USER_FUNCTION_OFFSET) {
 			gprint("# Built in function (with salt) {%s} \n",find_builtin_function_name(cde));
 		} else {
 			gprint("# User defined function %d \n",cde);

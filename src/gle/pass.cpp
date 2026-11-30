@@ -56,7 +56,7 @@
 #include "key.h"
 #include "surface/gsurface.h"
 #include "run.h"
-#include "console_colors.h"
+#include "gle-colors.h"
 
 using namespace std;
 
@@ -617,7 +617,7 @@ void GLEParser::gen_subroutine_call_code(GLESubCallInfo* info, GLEPcode& pcode) 
 	for (int i = 0; i < np; i++) {
 		gen_subroutine_call_polish_arg(info, i, pcode);
 	}
-	pcode.addFunction(sub->getIndex()+LOCAL_START_INDEX);
+	pcode.addFunction(sub->getIndex()+USER_FUNCTION_OFFSET);
 	pcode.setInt(savelen, pcode.size() - savelen - 1);
 }
 

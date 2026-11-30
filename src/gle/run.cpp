@@ -55,7 +55,6 @@
 #include "sub.h"
 #include "gle-interface/gle-interface.h"
 #include "color.h"
-#include "console_colors.h"
 
 void name_get2(char *n,double *x1,double *y1,double *x2,double *y2);
 
@@ -63,6 +62,7 @@ void name_get2(char *n,double *x1,double *y1,double *x2,double *y2);
 #include "graph.h"
 
 using namespace std;
+using namespace gle::colors;
 
 extern OPKEY op_begin;
 extern GLESubMap g_Subroutines;
@@ -1630,14 +1630,12 @@ void GLERun::do_pcode(GLESourceLine &sline, int *srclin, int *pcode, int plen, i
 		        }
 		        temp_str += gstr->toUTF8();
 		    }
-		    // Paint() automatically handles RESET and NO_CONSOLE_COLORS.
-		    const std::string ansiColor =
-		        ConsoleColor::ForegroundRGB(
-		            static_cast<int>(gleColor->getRed()   * 255.0 + 0.5),
-		            static_cast<int>(gleColor->getGreen() * 255.0 + 0.5),
-		            static_cast<int>(gleColor->getBlue()  * 255.0 + 0.5)
-		        );
-		    g_message(ConsoleColor::Paint(temp_str, ansiColor));
+			g_message(
+			    gle::colors::ansi::paint(
+			        temp_str,
+			        gle::colors::ansi::foreground(GLEColorToColor(*gleColor))
+			    )
+			);
 		  }
 		  break;
 		  case GLE_KW_PRINT: /* PRINT */

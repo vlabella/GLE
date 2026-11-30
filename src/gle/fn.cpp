@@ -38,6 +38,8 @@
 
 #include "all.h"
 #include "cutils.h"
+#include "gle-interface/gle-interface.h"
+#include "polish.h"
 #include "fn.h"
 
 using namespace std;

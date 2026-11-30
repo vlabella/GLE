@@ -54,9 +54,10 @@
 #ifdef _WIN32
 #include <time.h>
 #endif
-#include "console_colors.h"
+#include "gle-colors.h"
 
 using namespace std;
+using namespace gle::colors;
 
 //
 // -- constants
@@ -296,7 +297,12 @@ void PSGLEDevice::closedev() {
 			ext = ".eps";
 		}
 		GetMainNameExt(m_OutputName.getName(), ext.c_str(), mainname);
-		cout << "[" << ColorOutputFile(mainname) << "]["<<ColorOutputFile(ext)<<"]";
+		cout << "["
+		     << gle::colors::ansi::colorOutputFile(mainname)
+		     << "]["
+		     << gle::colors::ansi::colorOutputFile(ext)
+		     << "]";
+
 		g_set_console_output(false);
 	}
 }

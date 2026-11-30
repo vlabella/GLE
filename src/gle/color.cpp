@@ -43,6 +43,17 @@
 #include "color.h"
 
 using namespace std;
+using namespace gle::colors;
+
+gle::colors::Color GLEColorToColor(const GLEColor& color)
+{
+    return {
+        static_cast<std::uint8_t>(color.getRed()   * 255.0 + 0.5),
+        static_cast<std::uint8_t>(color.getGreen() * 255.0 + 0.5),
+        static_cast<std::uint8_t>(color.getBlue()  * 255.0 + 0.5),
+        static_cast<std::uint8_t>(color.getAlpha() * 255.0 + 0.5)
+    };
+}
 
 GLEColorList* g_ColorList = NULL;
 
@@ -66,6 +77,29 @@ void GLEColorList::reset() {
 	m_OldColors.clear();
 	m_OldColorHash.clear();
 	defineDefaultColors();
+}
+
+void GLEColorList::defineDefaultColors()
+{
+    using namespace gle::colors;
+
+    const NamedColor* colors = canonicalColors();
+
+    for (std::size_t i = 0; i < canonicalColorCount(); ++i) {
+        defineColor(
+            std::string(colors[i].name),
+            colors[i].value
+        );
+    }
+
+    const NamedColor* legacy = legacyColors();
+
+    for (std::size_t i = 0; i < legacyColorCount(); ++i) {
+        defineOldColor(
+            std::string(legacy[i].name),
+            legacy[i].value
+        );
+    }
 }
 
 GLEColor* GLEColorList::get(const string& name) {
@@ -127,13 +161,14 @@ void GLEColorList::defineOldColor(const string& name, unsigned int value) {
 		m_OldColorHash.add_item(name, new_pos);
 	}
 }
-
+/*
 void GLEColorList::defineDefaultColors() {
 	defineGrays();
 	defineSVGColors();
 	defineOldGLEColors();
 }
-
+*/
+/*
 void GLEColorList::defineGrays() {
 	defineColor("GRAY1", GLE_COLOR_GRAY1);
 	defineColor("GRAY5", GLE_COLOR_GRAY5);
@@ -390,6 +425,8 @@ void GLEColorList::defineOldGLEColors() {
 	defineOldColor("VIOLET_WEB", 0x4F2F4F);
 	defineOldColor("YELLOW_GREEN", 0x99CC32);
 }
+
+*/
 
 GLERC<GLEColor> color_or_fill_from_int(int hexValue) {
 	GLERC<GLEColor> result(new GLEColor());

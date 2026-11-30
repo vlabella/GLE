@@ -313,7 +313,7 @@ GLESub* GLESubMap::add(const string& name) {
 	gprint(
 		"SUB: index=%d opcode=%d name=%s\n",
 		sub->getIndex(),
-		LOCAL_START_INDEX + sub->getIndex(),
+		USER_FUNCTION_OFFSET + sub->getIndex(),
 		name.c_str()
 	);
 	*/

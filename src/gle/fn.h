@@ -49,11 +49,11 @@ enum FunctionType {
 // -- Built-in function IDs
 //
 // Built-in function opcodes are encoded in expression pcode by adding
-// FN_BUILTIN_OFFSET to the function ID. The offset separates built-in
+// BUILTIN_FUNCTION_OFFSET to the function ID. The offset separates built-in
 // function opcodes from operators and other low-numbered pcode values.
 //
-// The resulting opcode must be less than LOCAL_START_INDEX, defined in
-// mem_limits.h.
+// The resulting opcode must be less than USER_FUNCTION_OFFSET, defined in
+// polish.h
 //
 // Function IDs do not need to remain stable between builds because
 // expression pcode is not persisted.
@@ -61,13 +61,10 @@ enum FunctionType {
 // Built-in function opcodes historically started at 61, following an offset
 // of 60. The specific starting value is not significant; built-in function
 // opcodes only need to be greater than the BIN_OP opcode range and remain
-// below LOCAL_START_INDEX.
+// below USER_FUNCTION_OFFSET.
 //
-
-constexpr int FN_BUILTIN_OFFSET = 60;
-
 enum BuiltinFunction {
-	FN_PLUS = FN_BUILTIN_OFFSET + 1,
+	FN_PLUS = BUILTIN_FUNCTION_OFFSET + 1,
 	FN_MINUS,
 	FN_ABS,
 	FN_ATAN,
@@ -279,10 +276,10 @@ constexpr int builtin_opcode(int function_id) noexcept
 // FN_BUILTIN_OFFSET to the function ID. The offset separates built-in
 // function opcodes from operators and other low-numbered pcode values.
 //
-// The resulting opcode must be less than LOCAL_START_INDEX, defined in
+// The resulting opcode must be less than USER_FUNCTION_OFFSET, defined in
 // mem_limits.h. Built-in function IDs must therefore satisfy:
 //
-//     FN_BUILTIN_OFFSET + function ID < LOCAL_START_INDEX
+//     FN_BUILTIN_OFFSET + function ID < USER_FUNCTION_OFFSET
 //
 // See fn.cpp, eval.cpp, and mem_limits.h.
 //

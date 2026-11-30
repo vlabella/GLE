@@ -47,12 +47,28 @@
 #define PCODE_OBJECT   6
 #define PCODE_NEXT_CMD 7
 #define PCODE_DATASET  9  // 8 is reserved for constants??
+//
+// Expression pcode opcode ranges
+//
+// Operators, built-in functions, and user-defined functions share
+// the same pcode opcode namespace.
+//
+constexpr int BINARY_OPERATOR_OFFSET  = 10;
+constexpr int BUILTIN_FUNCTION_OFFSET = 60;   // used in  fh.h
+constexpr int USER_FUNCTION_OFFSET    = 1000;
+//
+// Expression pcode opcode layout (historical)
+//
+//   0 ... 9     pcode element types
+//   10 ...      numeric operators
+//   30 ...      string operators
+//   60 ...      built-in functions
+//   200 ...     user-defined functions
+//
 
 class GLESub;
 
 class GLEArrayImpl;
-
-constexpr int BINARY_OPERATOR_OFFSET = 10;
 
 // must also check polish.cpp for actual character definitions
 enum BinaryOperators {
@@ -74,7 +90,7 @@ enum BinaryOperators {
 	BIN_OP_PLUS_EQUALS,
 	BIN_OP_MINUS_EQUALS,
 	BIN_OP_MULTIPLY_EQUALS,
-	BIN_OP_DIVIDE_EQUALS, // 19 or 29 with offset
+	BIN_OP_DIVIDE_EQUALS,
 	BIN_OP_PLUS_PLUS,
 	BIN_OP_MINUS_MINUS
 };

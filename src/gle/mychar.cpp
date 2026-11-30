@@ -49,6 +49,7 @@ extern struct gmodel g;
 #include "file_io.h"
 
 using namespace std;
+using namespace gle::colors;
 
 #ifdef BIGINDIAN
 #define BYTE0 1

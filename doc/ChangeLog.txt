@@ -60,6 +60,7 @@
     - Added native Cairo rendering for the standard GLE Roman (rm), sans-serif (ss), and typewriter (tt) font families, including normal, bold, italic, and bold-italic variants. These fonts are now rendered using platform-appropriate system fonts instead of falling back to texcmr when using the Cairo render engine.
     -Modernized built-in function identifiers. Replaced hard-coded built-in function IDs and type values with named enums in fn.h, and updated eval.cpp to use the symbolic FN_* identifiers for built-in function evaluation. This removes dependence on manually maintained numeric values and makes the relationship between function IDs, pcode opcodes, and the built-in function table clearer and less error-prone.
     - Simplified binary operator opcode definitions by eliminating `BIN_OP_OFFSET` and incorporating the offset directly into the individual constants. This is an internal code cleanup with no intended change in behavior.
+    - Reorganized PCODE constants to improve code organization and maintainability, with no intended change in behavior.
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package

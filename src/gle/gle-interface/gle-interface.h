@@ -1306,9 +1306,9 @@ public:
 	inline GLEColor* getColor(int i) { return m_Colors.get(i); }
 	void defineDefaultColors();
 private:
-	void defineGrays();
-	void defineSVGColors();
-	void defineOldGLEColors();
+	//void defineGrays();
+	//void defineSVGColors();
+	//void defineOldGLEColors();
 };
 
 GLEColorList* DLLFCT GLEGetColorList();
