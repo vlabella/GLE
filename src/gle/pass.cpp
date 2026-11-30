@@ -1337,7 +1337,7 @@ void GLEParser::passt(GLESourceLine &SLine, GLEPcode& pcode) {
 				pcode.addInt(0);
 				if (vtype == 2) pcode.addStrVar(vidx);
 				else pcode.addVar(vidx);
-				pcode.addInt(BIN_OP_PLUS_PLUS+BINARY_OPERATOR_OFFSET);
+				pcode.addInt(BIN_OP_PLUS_PLUS);
 				pcode.setInt(savelen, pcode.size() - savelen - 1);
 			}else if(
 				tokens->is_next_token("--")
@@ -1351,7 +1351,7 @@ void GLEParser::passt(GLESourceLine &SLine, GLEPcode& pcode) {
 				pcode.addInt(0);
 				if (vtype == 2) pcode.addStrVar(vidx);
 				else pcode.addVar(vidx);
-				pcode.addInt(BIN_OP_MINUS_MINUS+BINARY_OPERATOR_OFFSET);
+				pcode.addInt(BIN_OP_MINUS_MINUS);
 				pcode.setInt(savelen, pcode.size() - savelen - 1);
 			} else {
 				// call subroutine without @ sign

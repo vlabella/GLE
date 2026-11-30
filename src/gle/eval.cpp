@@ -134,16 +134,6 @@ string pcode_to_string(int p)
 	return "";
 }
 
-/*
-moved to fn.h
-struct keyw
-{
-	const char *word;
-	int index;
-	int ret,np,p[5];
-} ;
-*/
-
 extern struct keyw keywfn[];
 
 int stk_var[100];
@@ -532,11 +522,9 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 	for (int c = 0; c < plen; c++) {
 	  //cout << "pos: " << c << " pcode: " << pcode[c] <<" "<<pcode_to_string(pcode[c])<< endl;
 	  switch (pcode[c]) {
-		/*
-		..
-		Special commands 1..9  -------------------------------
-		..
-		*/
+		//
+		// Special commands 1..9  -------------------------------
+		//
 		case PCODE_EXPR:	/* Start of another expression (function param) */
 			c++;	/* skip over exp length */
 			break;
@@ -590,41 +578,40 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 			setEvalStack(stk, stk->last(), value.get());
 			}
 		    break;
-		/*
-			Binary operators 10..29 (now 31) -----------------------
-		*/
-		case BIN_OP_PLUS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_MINUS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_MULTIPLY + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_DIVIDE + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_POW + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_EQUALS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_LT + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_LE + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_GT + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_GE + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_NOT_EQUALS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_AND + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_OR + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_MOD + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_DOT + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_PLUS_EQUALS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_MINUS_EQUALS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_MULTIPLY_EQUALS + BINARY_OPERATOR_OFFSET:
-		case BIN_OP_DIVIDE_EQUALS + BINARY_OPERATOR_OFFSET:  // 29
-			eval_binary_operator(stk, pcode[c] - BINARY_OPERATOR_OFFSET);
+		//
+		// -- Binary operator evaluation
+		//
+		// Binary oprator indices defined in polish.h
+		//
+		case BIN_OP_PLUS:
+		case BIN_OP_MINUS:
+		case BIN_OP_MULTIPLY:
+		case BIN_OP_DIVIDE:
+		case BIN_OP_POW:
+		case BIN_OP_EQUALS:
+		case BIN_OP_LT:
+		case BIN_OP_LE:
+		case BIN_OP_GT:
+		case BIN_OP_GE:
+		case BIN_OP_NOT_EQUALS:
+		case BIN_OP_AND:
+		case BIN_OP_OR:
+		case BIN_OP_MOD:
+		case BIN_OP_DOT:
+		case BIN_OP_PLUS_EQUALS:
+		case BIN_OP_MINUS_EQUALS:
+		case BIN_OP_MULTIPLY_EQUALS:
+		case BIN_OP_DIVIDE_EQUALS:
+			eval_binary_operator(stk, pcode[c]);
 			break;
-		case BIN_OP_PLUS_PLUS + BINARY_OPERATOR_OFFSET: 	 // 30
-		case BIN_OP_MINUS_MINUS + BINARY_OPERATOR_OFFSET:	 // 31
-			eval_unary_operator(stk, pcode[c] - BINARY_OPERATOR_OFFSET);
+		case BIN_OP_PLUS_PLUS:
+		case BIN_OP_MINUS_MINUS:
+			eval_unary_operator(stk, pcode[c]);
 			break;
 		//
 		// -- Built-in function evaluation
 		//
-		// Built-in function indices defined in fn.cpp and fn.h start at 1.
-		// In expression pcode, FN_BUILTIN_OFFSET is added to each index
-		// to distinguish built-in functions from other opcodes.
-		// FN_BUILTIN_OFFSET is historically 60.
+		// Built-in function indices defined in fn.cpp and fn.h.
 		//
 		case FN_PLUS:                 /* unary plus */
 			break;

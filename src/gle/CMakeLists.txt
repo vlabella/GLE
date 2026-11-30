@@ -27,6 +27,7 @@ set(GLE_SOURCES
 	core.cpp
 	curve.cpp
 	color.cpp
+	gle-colors.cpp
 	drawit.cpp
 	eval.cpp
 	fitbez.cpp

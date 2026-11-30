@@ -52,11 +52,11 @@ class GLESub;
 
 class GLEArrayImpl;
 
-const int BINARY_OPERATOR_OFFSET = 10;
+constexpr int BINARY_OPERATOR_OFFSET = 10;
 
 // must also check polish.cpp for actual character definitions
 enum BinaryOperators {
-	BIN_OP_PLUS = 1,
+	BIN_OP_PLUS = BINARY_OPERATOR_OFFSET + 1,
 	BIN_OP_MINUS,
 	BIN_OP_MULTIPLY,
 	BIN_OP_DIVIDE,

@@ -63,8 +63,11 @@ enum FunctionType {
 // opcodes only need to be greater than the BIN_OP opcode range and remain
 // below LOCAL_START_INDEX.
 //
+
+constexpr int FN_BUILTIN_OFFSET = 60;
+
 enum BuiltinFunction {
-	FN_PLUS = 61,
+	FN_PLUS = FN_BUILTIN_OFFSET + 1,
 	FN_MINUS,
 	FN_ABS,
 	FN_ATAN,

@@ -60,8 +60,8 @@ extern int gle_debug;
 using namespace std;
 
 /*---------------------------------------------------------------------------*/
-/* bin = 10..29  (now 31), binstr = 30..49, fn=FN_BUILTIN_OFFSET...139, userfn=LOCAL_START_INDEX..nnn */
-#define stack_bin(i,p) stack_op(pcode, stk, stkp, &nstk, i + BINARY_OPERATOR_OFFSET, p + curpri)
+/* bin = BINARY_OPRATOR_OFFSET ... , ??binstr = 30..49, fn=FN_BUILTIN_OFFSET...139, userfn=LOCAL_START_INDEX..nnn */
+#define stack_bin(i,p) stack_op(pcode, stk, stkp, &nstk, i , p + curpri)
 #define stack_fn(i)    stack_op(pcode, stk, stkp, &nstk, i , 10 + curpri)
 #define dbg if ((gle_debug & 4)>0)
 
@@ -73,8 +73,11 @@ using namespace std;
 void stack_op(GLEPcode& pcode, int stk[], int stkp[], int *nstk,  int i, int p);
 bool valid_unquoted_string(const string& str);
 
-GLEPolish::GLEPolish() : m_lang(), m_tokens(&m_lang, false) {
-	m_vars = NULL;
+GLEPolish::GLEPolish():
+	m_lang(),
+	m_tokens(&m_lang, false),
+	m_vars(NULL)
+{
 }
 
 GLEPolish::~GLEPolish() {
@@ -347,7 +350,7 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 			}
 			// Only if it was NOT a variable, allow literal dN syntax
 			// when a dataset argument is expected.
-			// thisd allows dataset objects directly in pcode
+			// this allows dataset objects directly in pcode
 			if (expected_type == FN_TYPE_DATASET) {
 				if ((first_char != 'd' && first_char != 'D') ||
         			token_len < 2 || !is_integer(token.substr(1))) {
@@ -358,7 +361,7 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
     			unary = 2;
 				break;
 			}
-			/* Is it a string */
+			// Is it a string ??
 			if (first_char == '"' || first_char == '\'') {
 				dbg gprint("Found string \n");
 				string str_no_quote = token;
@@ -367,6 +370,7 @@ void GLEPolish::internalPolish(GLEPcode& pcode, int *rtype)
 				unary = 2;
 				break;
 			}
+			// Is it a data series dn or d[n]
 			if ((first_char == 'd' || first_char == 'D') && token_len == 1 && m_tokens.is_next_token("[")) {
 				// dn or d[n] data series handled by eval
 				get_array_index(pcode);
