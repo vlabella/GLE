@@ -435,5 +435,35 @@ namespace ansi {
 	std::string colorWarningMessage(std::string_view);
 	std::string gleLogo();
 } // namespace ansi
+
+
+class AlignedPrint {
+public:
+	AlignedPrint(
+		std::size_t width = 24,
+		std::string_view separator = "",
+		ansi::BasicColor color1 = ansi::BasicColor::White,
+		ansi::BasicColor color2 = ansi::BasicColor::White,
+		bool bright1 = false,
+		bool bright2 = false)
+		: m_width(width),
+		  m_separator(separator),
+		  m_color1(color1),
+		  m_color2(color2),
+		  m_bright1(bright1),
+		  m_bright2(bright2)
+	{
+	}
+	std::string operator()(std::string_view column1,std::string_view column2) const;
+
+private:
+	std::size_t m_width;
+	std::string m_separator;
+	ansi::BasicColor m_color1;
+	ansi::BasicColor m_color2;
+	bool m_bright1;
+	bool m_bright2;
+};
+
 } // namespace gle::colors
 #endif

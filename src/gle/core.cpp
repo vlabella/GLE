@@ -168,8 +168,10 @@ GLECore* g_get_core() {
 // Called only once g_clear is called for each script.
 void g_init() {
 	clean_surface();
-	// Traditional/default GLE rendering pipeline:
-    // GLE -> PostScript -> Ghostscript.
+	// Initial render engine.
+	// GLE -> PostScript -> Ghostscript.
+	// The actual engine is resolved from command-line options and
+	// runtime availability before rendering.
     g.renderEngine   = GLERenderEngine::Ghostscript;
     g.devtype        = GLE_DEVICE_NONE;
     g.dev            = NULL;
@@ -313,7 +315,9 @@ void g_devcmd(const char *s) {
 	g.dev->devcmd(s);
 }
 
-
+//
+// -- Render Engine
+//
 void g_set_render_engine(GLERenderEngine engine)
 {
     g.renderEngine = engine;
@@ -348,6 +352,28 @@ const char* g_get_render_engine_name()
     return "UNKNOWN";
 }
 
+bool g_has_cairo()
+{
+#ifdef HAVE_CAIRO
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool g_has_ghostscript_support()
+{
+#ifdef HAVE_GHOSTSCRIPT
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool g_is_ghostscript_available()
+{
+    return GLEGetInterfacePointer()->isGhostScriptAvailable();
+}
 
 void g_resetfont() {
 	g.dev->resetfont();
@@ -4101,7 +4127,6 @@ int g_font_fallback(int font) {
 	GLECoreFont* coreFont = get_core_font_ensure_loaded(font);
 	if (coreFont->info.encoding <= 2) {
 		CmdLineObj* cmdLine = GLEGetInterfacePointer()->getCmdLine();
-		//if (cmdLine->hasOption(GLE_OPT_CAIRO)) {
 		if (g_is_render_engine_cairo()) {
 			// These PostScript font aliases are rendered natively
             // by the Cairo backend.
@@ -4122,7 +4147,9 @@ int g_font_fallback(int font) {
 			GLECore* core = g_get_core();
 			if (core->isShowNoteAboutFallback()) {
 				core->setShowNoteAboutFallback(false);
-				g_message(">> PostScript fonts not supported with '-cairo'; using 'texcmr' instead");
+				g_message(
+					">> PostScript fonts are not supported by the Cairo rendering engine; using 'texcmr' instead"
+				);
 			}
 			return GLE_DEFAULT_CAIRO_FONT;
 		}

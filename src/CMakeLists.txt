@@ -47,7 +47,7 @@ endif()
 # defult for unix
 set(BUILD_MANPAGES_DEFAULT ON)
 if(WIN32 OR APPLE)
-	# Disable manip build on Windows due to compatibility issues
+	# no manpages on these platforms
 	set(BUILD_MANPAGES_DEFAULT OFF)
 endif()
 #message("CMAKE_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX}")
@@ -70,21 +70,22 @@ option(BUILD_MANPAGES "Build manpages for Linux." ${BUILD_MANPAGES_DEFAULT})
 option(INSTALL_EXAMPLES "Install examples from gle-library defined by EXAMPLES_TO_INSTALL." OFF)
 option(CONSOLE_COLORS "Use ANSI color codes for console output." ON)
 option(INSTALL_CREATE_FILETYPE_ASSOCIATION "Create filetype association for .gle files during installation phase" OFF)
+option(WITH_GHOSTSCRIPT "Build GLE with Ghostscript support" ON)
+option(USE_POPPLER_GLIB	"Use the Poppler GLib interface instead of the C++ interface" OFF)
 #
 # -- List names of examples to include from gle-library in installation and distributable packages
 #
 set(EXAMPLES_TO_INSTALL "hello_world" "scatter_plot" "bar_chart" "math_mode_plot" "polar_plot" "fitting" "pythagorean" "semitrans")
-
-if(NOT DEFINED POPPLER_INTERFACE)
-	# poppler interface defaults if not set -> CPP for Windows, GLIB for Linux and Apple/Darwin
-	# CPP interface to poppler is *more* cross platform and does not rely on GLIB2.
-	# vcpkg only installs the cpp interface for windows
-	set(POPPLER_INTERFACE_DEFAULT "CPP")
-	if(UNIX OR APPLE)
-		# remove default dependancy on glib for these platforms
-		# set(POPPLER_INTERFACE_DEFAULT "GLIB")
-	endif()
-	set(POPPLER_INTERFACE ${POPPLER_INTERFACE_DEFAULT} CACHE STRING "The poppler (PDFLibarary) interface to utilize GLIB or CPP")
+#
+# -- Poppler interface
+#
+# Use the cross-platform C++ interface by default. The GLib interface
+# can be explicitly enabled for platforms where it is available.
+#
+if(USE_POPPLER_GLIB)
+	set(POPPLER_INTERFACE "GLIB")
+else()
+	set(POPPLER_INTERFACE "CPP")
 endif()
 #
 # -- Windows option for static runtimes
@@ -510,36 +511,70 @@ if(WIN32 AND Iconv_FOUND)
 	message(STATUS "Iconv target LOCATION = ${_iconv_location}")
 endif()
 
-#
-# -- GHOSTscript or GHOSTPDL include directory only since gle links to installed version at runtime
-#
-find_path(GDIR1 iapi.h PATHS ${GHOSTPDL_ROOT} PATH_SUFFIXES psi base devices ghostscript )
-list(APPEND GHOSTPDL_INCLUDE_DIRS ${GDIR1} )
-find_path(GDIR2 gdevdsp.h PATHS ${GHOSTPDL_ROOT} PATH_SUFFIXES psi base devices ghostscript )
-list(APPEND GHOSTPDL_INCLUDE_DIRS ${GDIR2} )
-find_path(GDIR3 gserrors.h PATHS ${GHOSTPDL_ROOT} PATH_SUFFIXES psi base devices ghostscript )
-list(APPEND GHOSTPDL_INCLUDE_DIRS ${GDIR3} )
-#
-# -- Get GhostPDL/Ghostscript version
-#
-set(GHOSTPDL_VERSION_MAK "${GHOSTPDL_ROOT}/base/version.mak")
-if(EXISTS "${GHOSTPDL_VERSION_MAK}")
-	file(STRINGS "${GHOSTPDL_VERSION_MAK}" GHOSTPDL_VERSION_LINES
-		REGEX "^GS_VERSION_(MAJOR|MINOR)="
+option(WITH_GHOSTSCRIPT "Build GLE with Ghostscript support" ON)
+
+if(WITH_GHOSTSCRIPT)
+	#
+	# -- Ghostscript/GhostPDL headers only.
+	# -- GLE loads the installed Ghostscript library at runtime.
+	#
+	find_path(GDIR1 iapi.h
+		PATHS ${GHOSTPDL_ROOT}
+		PATH_SUFFIXES psi base devices ghostscript
 	)
-	foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
-		if(_line MATCHES "^GS_VERSION_MAJOR=([0-9]+)")
-			set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
-		elseif(_line MATCHES "^GS_VERSION_MINOR=([0-9]+)")
-			set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
+
+	find_path(GDIR2 gdevdsp.h
+		PATHS ${GHOSTPDL_ROOT}
+		PATH_SUFFIXES psi base devices ghostscript
+	)
+
+	find_path(GDIR3 gserrors.h
+		PATHS ${GHOSTPDL_ROOT}
+		PATH_SUFFIXES psi base devices ghostscript
+	)
+
+	if(GDIR1 AND GDIR2 AND GDIR3)
+		list(APPEND GHOSTPDL_INCLUDE_DIRS
+			${GDIR1}
+			${GDIR2}
+			${GDIR3}
+		)
+
+		set(HAVE_GHOSTSCRIPT TRUE)
+
+		#
+		# -- Get GhostPDL/Ghostscript version
+		#
+		set(GHOSTPDL_VERSION_MAK "${GHOSTPDL_ROOT}/base/version.mak")
+
+		if(EXISTS "${GHOSTPDL_VERSION_MAK}")
+			file(STRINGS "${GHOSTPDL_VERSION_MAK}" GHOSTPDL_VERSION_LINES
+				REGEX "^GS_VERSION_(MAJOR|MINOR)="
+			)
+
+			foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
+				if(_line MATCHES "^GS_VERSION_MAJOR=([0-9]+)")
+					set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
+				elseif(_line MATCHES "^GS_VERSION_MINOR=([0-9]+)")
+					set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
+				endif()
+			endforeach()
+
+			if(DEFINED GHOSTPDL_VERSION_MAJOR
+			   AND DEFINED GHOSTPDL_VERSION_MINOR)
+				set(GHOSTPDL_VERSION
+					"${GHOSTPDL_VERSION_MAJOR}.${GHOSTPDL_VERSION_MINOR}"
+				)
+			endif()
 		endif()
-	endforeach()
-	if(DEFINED GHOSTPDL_VERSION_MAJOR AND DEFINED GHOSTPDL_VERSION_MINOR)
-		set(GHOSTPDL_VERSION
-			"${GHOSTPDL_VERSION_MAJOR}.${GHOSTPDL_VERSION_MINOR}"
+	else()
+		message(WARNING
+			"Ghostscript support requested, but required headers were not found"
 		)
 	endif()
 endif()
+
+message(STATUS "Ghostscript support: ${HAVE_GHOSTSCRIPT}")
 message(STATUS "GHOSTPDL_INCLUDE_DIRS: ${GHOSTPDL_INCLUDE_DIRS}")
 if(BUILD_GUI)
 	# GUI - qgle requires Qt6
@@ -642,6 +677,7 @@ if(APPLE)
 	add_compile_definitions(
 		HAVE_CONFIG_H
 		HAVE_CAIRO
+		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
 		HAVE_LIBPNG
 		HAVE_LIBJPEG
@@ -684,6 +720,7 @@ if(UNIX AND NOT APPLE)
 	add_compile_definitions(
 		HAVE_CONFIG_H
 		HAVE_CAIRO
+		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
 		HAVE_LIBPNG
 		HAVE_LIBJPEG
@@ -727,6 +764,7 @@ if(WIN32)
 		NOMINMAX
 		HAVE_CONFIG_H
 		HAVE_CAIRO
+		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
 		HAVE_LIBPNG
 		HAVE_LIBJPEG

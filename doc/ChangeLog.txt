@@ -56,13 +56,17 @@
     - added octogon markers in gle-library
     - added dmaxy_x and dminy_x to gle-library graphutil.gle functions that return the x value of the max or min y value respectively.
     - added console.gle to gle-library for printing colorized error and warning message and asserts for use in testing of GLE.
-    - Removed the GLib dependency from the default macOS and Linux builds. GLE now uses the Poppler C++ interface instead of the Poppler GLib interface for PDF support, reducing the required runtime dependencies.
+    - Changed the default Poppler interface on macOS and Linux from GLib to C++, eliminating the default GLib dependency. Set USE_POPPLER_GLIB=ON at build time to use the Poppler GLib interface instead.
     - Added native Cairo rendering for the standard GLE Roman (rm), sans-serif (ss), and typewriter (tt) font families, including normal, bold, italic, and bold-italic variants. These fonts are now rendered using platform-appropriate system fonts instead of falling back to texcmr when using the Cairo render engine.
-    -Modernized built-in function identifiers. Replaced hard-coded built-in function IDs and type values with named enums in fn.h, and updated eval.cpp to use the symbolic FN_* identifiers for built-in function evaluation. This removes dependence on manually maintained numeric values and makes the relationship between function IDs, pcode opcodes, and the built-in function table clearer and less error-prone.
+    - Modernized built-in function identifiers. Replaced hard-coded built-in function IDs and type values with named enums in fn.h, and updated eval.cpp to use the symbolic FN_* identifiers for built-in function evaluation. This removes dependence on manually maintained numeric values and makes the relationship between function IDs, pcode opcodes, and the built-in function table clearer and less error-prone.
     - Simplified binary operator opcode definitions by eliminating `BIN_OP_OFFSET` and incorporating the offset directly into the individual constants. This is an internal code cleanup with no intended change in behavior.
     - Reorganized PCODE constants to improve code organization and maintainability, with no intended change in behavior.
     - Updated feyn.gle to version 1.2.0 Thanks to Andrey Grozin for the update.
     - Reorganized and expanded the GLE color subsystem. Consolidated named colors, color scales, color calculations, and ANSI console colors in gle-colors, providing a single source for color definitions and utilities.
+    - Added the -ghostscript option to explicitly select the Ghostscript rendering engine.
+    - Added automatic fallback to Cairo when Ghostscript is unavailable.
+    - The -cairo and -ghostscript options now require the selected rendering engine to be available and otherwise report an error.
+    - Improved -info output to report available rendering-engine support.
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package

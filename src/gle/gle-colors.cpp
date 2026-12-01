@@ -4,6 +4,8 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <iomanip>
+#include <sstream>
 
 namespace gle::colors {
     namespace {
@@ -974,6 +976,26 @@ std::string gleLogo()
 }
 
 } // namespace ansi
+
+std::string AlignedPrint::operator()(
+    std::string_view column1,
+    std::string_view column2) const
+{
+    std::ostringstream out;
+
+    out << ansi::foreground(m_color1, m_bright1)
+        << std::left
+        << std::setw(static_cast<int>(m_width))
+        << column1
+        << ansi::style(ansi::Style::Reset)
+        << m_separator
+        << ansi::foreground(m_color2, m_bright2)
+        << column2
+        << ansi::style(ansi::Style::Reset);
+
+    return out.str();
+}
+
 static_assert(GLE_COLOR_AQUA==GLE_COLOR_CYAN);
 static_assert(GLE_COLOR_FUCHSIA==GLE_COLOR_MAGENTA);
 static_assert(GLE_COLOR_GRAY==GLE_COLOR_GREY);

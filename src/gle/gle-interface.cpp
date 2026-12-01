@@ -43,6 +43,19 @@
 #include <cmath>
 #include <string>
 
+// needed for gs detection
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
 #include "all.h"
 #include "cutils.h"
 #include "file_io.h"
@@ -617,25 +630,86 @@ bool GLEInterface::hasCmdLineOptionString(const char* name) {
 	return getCmdLine()->hasOption(string(name));
 }
 
-string GLEInterface::getGhostScriptLocation() {
+std::string GLEInterface::getGhostScriptLocation()
+{
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
 #ifdef _WIN32
-	// gs DLL is in path next to ghostscript executable
-	string name = "gsdll32.dll";
-	#if defined(_WIN64) || defined(__x86_64__) || defined(__ppc64__)
-		name = "gsdll64.dll";
-	#endif
-	string result = ((CmdLineArgString*)tools->getOptionValue(GLE_TOOL_GHOSTSCRIPT_CMD))->getValue();
-	if (IsAbsPath(result)) {
-		StripPathComponents(&result, 1);
-		AddDirSep(result);
-	} else {
-		result = "";
+	std::string location =
+		static_cast<CmdLineArgString*>(
+			tools->getOptionValue(GLE_TOOL_GHOSTSCRIPT_CMD)
+		)->getValue();
+
+	if (!IsAbsPath(location)) {
+		return "";
 	}
-	result += name;
-	return result;
+	// The Ghostscript DLL is located next to the Ghostscript executable.
+	StripPathComponents(&location, 1);
+	AddDirSep(location);
+#if defined(_WIN64) || defined(__x86_64__) || defined(__ppc64__)
+	location += "gsdll64.dll";
+#else
+	location += "gsdll32.dll";
+#endif
+	return location;
 #else
 	return get_tool_path(GLE_TOOL_GHOSTSCRIPT_LIB, tools);
+#endif
+}
+
+
+bool GLEInterface::isGhostScriptAvailable()
+{
+#ifndef HAVE_GHOSTSCRIPT
+	return false;
+#else
+	const std::string location = getGhostScriptLocation();
+#ifdef _WIN32
+	HMODULE library = nullptr;
+	// First try the location configured/discovered by GLE.
+	if (!location.empty()) {
+		library = LoadLibraryA(location.c_str());
+	}
+	// If that fails, let Windows search for the Ghostscript DLL.
+	if (library == nullptr) {
+#if defined(_WIN64) || defined(__x86_64__) || defined(__ppc64__)
+		library = LoadLibraryA("gsdll64.dll");
+#else
+		library = LoadLibraryA("gsdll32.dll");
+#endif
+	}
+	if (library == nullptr) {
+		return false;
+	}
+	// Verify that this really is a usable Ghostscript library.
+	const bool available =
+		GetProcAddress(library, "gsapi_revision") != nullptr;
+	FreeLibrary(library);
+	return available;
+#else
+	void* library = nullptr;
+	// First try the location configured/discovered by GLE.
+	if (!location.empty()) {
+		library = dlopen(location.c_str(), RTLD_LAZY);
+	}
+
+	// If that fails, let the system loader search for Ghostscript.
+	if (library == nullptr) {
+#ifdef __APPLE__
+		library = dlopen("libgs.dylib", RTLD_LAZY);
+#else
+		library = dlopen("libgs.so", RTLD_LAZY);
+#endif
+	}
+
+	if (library == nullptr) {
+		return false;
+	}
+	// Verify that this really is a usable Ghostscript library.
+	const bool available =
+		dlsym(library, "gsapi_revision") != nullptr;
+	dlclose(library);
+	return available;
+#endif
 #endif
 }
 

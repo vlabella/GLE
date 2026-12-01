@@ -282,13 +282,16 @@ void g_restore_device(GLEDevice* device);
 int g_get_device();
 bool g_is_dummy_device();
 //
-// -- render engine
+// -- render engine -- Cairo or Ghostcript for producing raster output
 //
 void g_set_render_engine(GLERenderEngine engine);
 GLERenderEngine g_get_render_engine();
 bool g_is_render_engine_cairo();
 bool g_is_render_engine_ghostscript();
 const char* g_get_render_engine_name();
+bool g_has_cairo();
+bool g_has_ghostscript_support();
+bool g_is_ghostscript_available();
 
 void g_resetfont();
 

@@ -290,66 +290,101 @@ void do_run_other_version(ConfigCollection& coll, int argc, char **argv) {
 	}
 }
 
-void do_show_info() {
+gle::colors::AlignedPrint ap(24,
+	"",
+	gle::colors::ansi::BasicColor::Cyan,
+	gle::colors::ansi::BasicColor::White,
+	true,
+	true);
+
+void do_show_info()
+{
 	string version, bdate, usrlib;
 	g_get_version(&version);
 	g_get_build_date(&bdate);
+
 	GLEInterface* iface = GLEGetInterfacePointer();
-	cout << gle::colors::ansi::gleLogo()  <<" version:             " << version << endl;
+
+	cout << gle::colors::ansi::gleLogo() << endl;
+	cout << ap("Version:", version) << endl;
+
 	if (!bdate.empty()) {
-		cout << "Build date:              " << bdate << endl;
+		cout << ap("Build date:", bdate) << endl;
 	}
-	cout << "GLE_TOP:                 " << GLE_TOP_DIR << endl;
-	cout << "GLE_BIN_DIR:             " << GLE_BIN_DIR << endl;
+	cout << ap("GLE_TOP:", GLE_TOP_DIR) << endl;
+	cout << ap("GLE_BIN_DIR:", GLE_BIN_DIR) << endl;
 	const char* pusr_lib = getenv("GLE_USRLIB");
 	if (pusr_lib != NULL) {
-		usrlib = getenv("GLE_USRLIB");
+		usrlib = pusr_lib;
 	}
-	cout << "GLE_USRLIB:              " << usrlib << endl;
-	// test for existence for these files
-	const string not_found_red = " \033[91m NOT FOUND\033[0m";
-	string fname = GLE_TOP_DIR+DIR_SEP+"glerc";
-	string exists = "";
-	if(!GLEFileExists(fname)) exists = not_found_red;
-	cout << "GLERC (global):          " << fname << exists << endl;
+	cout << ap("GLE_USRLIB:", usrlib) << endl;
+	// Test for existence of configuration files.
+	const string not_found =" " + gle::colors::ansi::paint("NOT FOUND",gle::colors::ansi::BRIGHT_RED);
 
+	string fname = GLE_TOP_DIR + DIR_SEP + "glerc";
+	cout << ap("GLERC (global):", fname);
+	if (!GLEFileExists(fname)) {cout << not_found;}
+	cout << endl;
 	fname = iface->getUserConfigLocation();
-	exists = "";
-	if(!GLEFileExists(fname)) exists = not_found_red;
-	cout << "GLERC (user):            " << fname << exists << endl;
 
-	fname = GLE_TOP_DIR+DIR_SEP+"inittex.ini";
-	exists = "";
-	if(!GLEFileExists(fname)) exists = not_found_red;
-	cout << "inittex.ini:             " << fname << exists << endl;
+	cout << ap("GLERC (user):", fname);
+	if (!GLEFileExists(fname)) {cout << not_found;}
+	cout << endl;
+	fname = GLE_TOP_DIR + DIR_SEP + "inittex.ini";
 
-	/* Location of GhostScript */
-	string gs_dir;
+	cout << ap("inittex.ini:", fname);
+	if (!GLEFileExists(fname)) {cout << not_found;}
+	cout << endl;
+	// Ghostscript support.
+	cout << ap(
+		"Ghostscript support:",
+		g_has_ghostscript_support() ? "Yes" : "No"
+	) << endl;
+
+	cout << ap(
+		"Ghostscript available:",
+		g_is_ghostscript_available() ? "Yes" : "No"
+	) << endl;
+
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
-	const string& gs_cmd = ((CmdLineArgString*)tools->getOptionValue(GLE_TOOL_GHOSTSCRIPT_CMD))->getValue();
-	if (gs_cmd != "") {
-		cout << "GhostScript:             " << gs_cmd << endl;
+
+	const string& gs_cmd =
+		((CmdLineArgString*)tools->getOptionValue(
+			GLE_TOOL_GHOSTSCRIPT_CMD
+		))->getValue();
+
+	if (!gs_cmd.empty()) {
+		cout << ap("Ghostscript:", gs_cmd) << endl;
 	}
-	CmdLineArgString* gslib = (CmdLineArgString*)tools->getOptionValue(GLE_TOOL_GHOSTSCRIPT_LIB);
+
+	CmdLineArgString* gslib =
+		(CmdLineArgString*)tools->getOptionValue(
+			GLE_TOOL_GHOSTSCRIPT_LIB
+		);
+
 	if (!gslib->isDefault()) {
-		cout << "GS library:              " << gslib->getValue() << endl;
+		cout << ap("GS library:", gslib->getValue()) << endl;
 	}
-	/* Bitmap import */
-	cout << "Bitmap import:           " << g_bitmap_supported_types() << endl;
-	/* Cairo support */
-#ifdef HAVE_CAIRO
-	cout << "Cairo rendering support: Yes" << endl;
-#else
-	cout << "Cairo rendering support: No" << endl;
-#endif
+
+	// Rendering support.
+	cout << ap(
+		"Bitmap import:",
+		g_bitmap_supported_types()
+	) << endl;
+
+	cout << ap(
+		"Cairo support:",
+		g_has_cairo() ? "Yes" : "No"
+	) << endl;
+
 #ifdef HAVE_POPPLER
-	cout << "Poppler PDF support:     Yes" << endl;
+	cout << ap("Poppler PDF support:", "Yes") << endl;
 #else
-	cout << "Poppler PDF support:     No" << endl;
+	cout << ap("Poppler PDF support:", "No") << endl;
 #endif
+
 	do_wait_for_enter_exit(0);
 }
-
 void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 	// Generate inittex.ini from init.tex
 	if (cmdline.hasOption(GLE_OPT_MKINITTEX)) {
@@ -456,11 +491,12 @@ void init_option_args(CmdLineObj& cmdline) {
 	setarg->addDefaultValue(GLE_DEVICE_EPS);
 	option->addArg(setarg);
 	cmdline.addOption(option, GLE_OPT_DEVICE);
-#ifdef HAVE_CAIRO
 	option = new CmdLineOption("cairo");
-	option->setHelp("Use cairo output device");
+	option->setHelp("Forces the Cairo rendering engine; fails if Cairo is unavailable");
 	cmdline.addOption(option, GLE_OPT_CAIRO);
-#endif
+	option = new CmdLineOption("ghostscript");
+	option->setHelp("Forces the Ghostscript rendering engine; fails if Ghostscript is unavailable");
+	cmdline.addOption(option, GLE_OPT_GHOSTSCRIPT);
 	option = new CmdLineOption("fullpage");
 	option->setHelp("Selects full page output");
 	cmdline.addOption(option, GLE_OPT_FULL_PAGE);
@@ -653,11 +689,68 @@ void gle_preview_file(const char* name, CmdLineObj& cmdline) {
 
 static void set_render_engine_from_options(CmdLineObj& cmdline)
 {
-    if (cmdline.hasOption(GLE_OPT_CAIRO)) {
-        g_set_render_engine(GLERenderEngine::Cairo);
-    } else {
-        g_set_render_engine(GLERenderEngine::Ghostscript);
+    const bool forceCairo =
+        cmdline.hasOption(GLE_OPT_CAIRO);
+
+    const bool forceGhostscript =
+        cmdline.hasOption(GLE_OPT_GHOSTSCRIPT);
+
+    if (forceCairo && forceGhostscript) {
+        g_throw_parser_error(
+            "options '-cairo' and '-ghostscript' cannot be used together"
+        );
     }
+
+    if (forceCairo) {
+        if (!g_has_cairo()) {
+            g_throw_parser_error(
+                "Cairo rendering requested, but Cairo support "
+                "was not included in this build"
+            );
+        }
+
+        g_set_render_engine(GLERenderEngine::Cairo);
+        return;
+    }
+
+    if (forceGhostscript) {
+        if (!g_has_ghostscript_support()) {
+            g_throw_parser_error(
+                "Ghostscript rendering requested, but Ghostscript support "
+                "was not included in this build"
+            );
+        }
+
+        if (!g_is_ghostscript_available()) {
+            g_throw_parser_error(
+                "Ghostscript rendering requested, but the Ghostscript "
+                "library could not be found or loaded"
+            );
+        }
+
+        g_set_render_engine(GLERenderEngine::Ghostscript);
+        return;
+    }
+
+    /*
+     * Default: prefer Ghostscript and fall back to Cairo.
+     */
+    if (g_has_ghostscript_support() &&
+        g_is_ghostscript_available()) {
+        g_set_render_engine(GLERenderEngine::Ghostscript);
+        return;
+    }
+
+    if (g_has_cairo()) {
+        g_set_render_engine(GLERenderEngine::Cairo);
+        return;
+    }
+
+    g_throw_parser_error(
+        "no rendering engine is available; "
+        "Ghostscript is unavailable and Cairo support "
+        "was not included in this build"
+    );
 }
 
 bool has_pdflatex(CmdLineObj* cmdline) {
@@ -829,7 +922,7 @@ public:
 	void delete_original_eps_pdf_impl(int device);
 	bool requires_tex_eps(CmdLineArgSet* device, CmdLineObj* cmdline);
 	bool requires_tex_pdf(CmdLineArgSet* device, CmdLineObj* cmdline);
-	bool has_cairo_pdf_based_device(CmdLineArgSet* device, CmdLineObj* cmdline);
+	bool has_cairo_pdf_based_device(CmdLineArgSet* device, CmdLineObj* cmdline) const;
 };
 
 GLELoadOneFileManager::GLELoadOneFileManager(GLEScript* script, CmdLineObj* cmdline, GLEFileLocation* outname) {
@@ -844,8 +937,6 @@ GLELoadOneFileManager::GLELoadOneFileManager(GLEScript* script, CmdLineObj* cmdl
 
 GLELoadOneFileManager::~GLELoadOneFileManager() {
 }
-
-
 
 void GLELoadOneFileManager::update_bounding_box() {
 	double size_x, size_y;
@@ -882,7 +973,7 @@ bool GLELoadOneFileManager::process_one_file_tex() {
 	CmdLineArgSet* device = (CmdLineArgSet*)m_CmdLine->getOption(GLE_OPT_DEVICE)->getArg(0);
 	delete_previous_output(GLE_DEVICE_EPS);
 	delete_previous_output(GLE_DEVICE_PDF);
-	if (m_CmdLine->hasOption(GLE_OPT_CAIRO)) {
+	if (g_is_render_engine_cairo()) {
 		if (has_cairo_pdf_based_device(device, m_CmdLine)) {
 			setHasGenerated(GLE_DEVICE_PDF, true);
 			m_Device = g_select_device(GLE_DEVICE_CAIRO_PDF);
@@ -1005,13 +1096,13 @@ bool GLELoadOneFileManager::requires_tex_eps(CmdLineArgSet* device, CmdLineObj* 
 	return false;
 }
 
-bool GLELoadOneFileManager::has_cairo_pdf_based_device(CmdLineArgSet* device, CmdLineObj* cmdline) {
-	if (m_CmdLine->hasOption(GLE_OPT_CAIRO)) {
-		if (device->hasValue(GLE_DEVICE_PDF)) return true;
-		if (device->hasValue(GLE_DEVICE_JPEG)) return true;
-		if (device->hasValue(GLE_DEVICE_PNG)) return true;
-	}
-	return false;
+bool GLELoadOneFileManager::has_cairo_pdf_based_device(CmdLineArgSet* device, CmdLineObj* cmdline) const {
+	if (!g_is_render_engine_cairo()) {
+        return false;
+    }
+    return device->hasValue(GLE_DEVICE_PDF) ||
+           device->hasValue(GLE_DEVICE_JPEG) ||
+           device->hasValue(GLE_DEVICE_PNG);
 }
 
 bool GLELoadOneFileManager::requires_tex_pdf(CmdLineArgSet* device, CmdLineObj* cmdline) {

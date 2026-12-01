@@ -882,6 +882,7 @@ public:
 	DLLFCT bool hasCmdLineOptionString(const char* name);
 
 	DLLFCT std::string getGhostScriptLocation();
+	DLLFCT bool isGhostScriptAvailable();
 	DLLFCT std::string getToolLocation(const char* name);
 	DLLFCT std::string getUserConfigLocation();
 
