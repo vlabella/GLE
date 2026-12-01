@@ -54,7 +54,7 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
     ```shell
     sudo dnf install cmake freeglut-devel boost-devel cairo-devel libdeflate-devel ghostscript-devel 
     libjpeg-turbo-devel xz-devel pixman-devel libpng-devel libtiff-devel zlib-devel qt6-qtbase-devel 
-    poppler-devel poppler-cpp-devel poppler-glib-devel glib2-devel mesa-libGL-devel 
+    poppler-devel poppler-cpp-devel mesa-libGL-devel 
   	extra-cmake-modules
     ```
 
@@ -62,7 +62,7 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 
     ```shell
     sudo pacman -S cmake freeglut boost cairo libdeflate ghostscript libjpeg-turbo xz pixman 
-    libpng libtiff zlib qt6-base poppler glib2 
+    libpng libtiff zlib qt6-base poppler
     extra-cmake-modules
     ```
 
@@ -71,7 +71,7 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	```shell
     sudo zypper install cmake freeglut-devel boost-devel cairo-devel libdeflate-devel 
     ghostscript-devel libjpeg8-devel xz-devel pixman-devel libpng-devel libtiff-devel 
-    zlib-devel qt6-base-devel poppler-devel poppler-cpp-devel poppler-glib-devel glib2-devel 
+    zlib-devel qt6-base-devel poppler-devel poppler-cpp-devel 
   	extra-cmake-modules
     ```
 
@@ -80,7 +80,7 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	```shell
     sudo emerge dev-util/cmake media-libs/freeglut dev-libs/boost x11-libs/cairo 
     app-text/ghostscript-gpl media-libs/libjpeg-turbo sys-libs/zlib media-libs/libpng 
-    media-libs/tiff dev-qt/qtbase app-text/poppler dev-libs/glib
+    media-libs/tiff dev-qt/qtbase app-text/poppler
     ```
 
 2. Run cmake in the gle directory
@@ -253,6 +253,8 @@ GLE automatically searches and finds `GLE_TOP` when it starts but setting it as 
 | `BUILD_GUI`                 | Turn off to disable build of the GUI (`qgle`) that requires Qt.                                      | ON         |
 | `BUILD_MANIP`              | Turn off to disable build of the `manip` program.                             | OFF |
 | `BUILD_MAPAGES`              | Turn off to disable build of the manpages.                             | ON (Linux), OFF (Windows, Apple) |
+| `WITH_GHOSTSCRIPT` | Build GLE with Ghostscript support. | ON | 
+| `USE_POPPLER_GLIB` | Use the Poppler GLib interface instead of the C++ interface. | OFF |
 | `CMAKE_INSTALL_PREFIX`     | Set this to a different install location than the default (`/usr/local` or `C:\Program Files`). | System default  |
 | `MSVC_USE_STATIC_RUNTIME`  | Set ON to build against Visual Studio static runtimes (`/MT` instead of `/MD`). Also set `Boost_USE_STATIC_RUNTIME=ON` and ensure all other libraries are built with `/MT`. | OFF        |
 | `ZLIB_USE_STATIC_LIBS`     | Set ON to link to static variants of zlib (`.a`, `.lib` instead of `.so`, `.dll`).                   | OFF        |
@@ -266,7 +268,6 @@ GLE automatically searches and finds `GLE_TOP` when it starts but setting it as 
 | `DEVELOPER_INSTALLATION`   | Linux only: Install all files in staging area; otherwise install in FHS paths on system.             | OFF      |
 | `CONSOLE_COLORS`            | Use ANSI color codes for console output. | ON      |
 | `INSTALL_CREATE_FILETYPE_ASSOCIATION` | Create filetype (.gle) associations for qgle during installation phase | OFF |
-
 
 ### Creating packages with cpack
 
