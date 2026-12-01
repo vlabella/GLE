@@ -61,6 +61,8 @@
     -Modernized built-in function identifiers. Replaced hard-coded built-in function IDs and type values with named enums in fn.h, and updated eval.cpp to use the symbolic FN_* identifiers for built-in function evaluation. This removes dependence on manually maintained numeric values and makes the relationship between function IDs, pcode opcodes, and the built-in function table clearer and less error-prone.
     - Simplified binary operator opcode definitions by eliminating `BIN_OP_OFFSET` and incorporating the offset directly into the individual constants. This is an internal code cleanup with no intended change in behavior.
     - Reorganized PCODE constants to improve code organization and maintainability, with no intended change in behavior.
+    - Updated feyn.gle to version 1.2.0 Thanks to Andrey Grozin for the update.
+    - Reorganized and expanded the GLE color subsystem. Consolidated named colors, color scales, color calculations, and ANSI console colors in gle-colors, providing a single source for color definitions and utilities.
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package
