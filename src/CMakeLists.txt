@@ -522,36 +522,29 @@ if(WITH_GHOSTSCRIPT)
 		PATHS ${GHOSTPDL_ROOT}
 		PATH_SUFFIXES psi base devices ghostscript
 	)
-
 	find_path(GDIR2 gdevdsp.h
 		PATHS ${GHOSTPDL_ROOT}
 		PATH_SUFFIXES psi base devices ghostscript
 	)
-
 	find_path(GDIR3 gserrors.h
 		PATHS ${GHOSTPDL_ROOT}
 		PATH_SUFFIXES psi base devices ghostscript
 	)
-
 	if(GDIR1 AND GDIR2 AND GDIR3)
 		list(APPEND GHOSTPDL_INCLUDE_DIRS
 			${GDIR1}
 			${GDIR2}
 			${GDIR3}
 		)
-
 		set(HAVE_GHOSTSCRIPT TRUE)
-
 		#
 		# -- Get GhostPDL/Ghostscript version
 		#
 		set(GHOSTPDL_VERSION_MAK "${GHOSTPDL_ROOT}/base/version.mak")
-
 		if(EXISTS "${GHOSTPDL_VERSION_MAK}")
 			file(STRINGS "${GHOSTPDL_VERSION_MAK}" GHOSTPDL_VERSION_LINES
 				REGEX "^GS_VERSION_(MAJOR|MINOR)="
 			)
-
 			foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
 				if(_line MATCHES "^GS_VERSION_MAJOR=([0-9]+)")
 					set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
@@ -559,7 +552,6 @@ if(WITH_GHOSTSCRIPT)
 					set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
 				endif()
 			endforeach()
-
 			if(DEFINED GHOSTPDL_VERSION_MAJOR
 			   AND DEFINED GHOSTPDL_VERSION_MINOR)
 				set(GHOSTPDL_VERSION
@@ -568,20 +560,17 @@ if(WITH_GHOSTSCRIPT)
 			endif()
 		endif()
 	else()
-		message(WARNING
-			"Ghostscript support requested, but required headers were not found"
-		)
+		message(WARNING "Ghostscript support requested, but required headers were not found")
 	endif()
 endif()
-
 message(STATUS "Ghostscript support: ${HAVE_GHOSTSCRIPT}")
 message(STATUS "GHOSTPDL_INCLUDE_DIRS: ${GHOSTPDL_INCLUDE_DIRS}")
+
 if(BUILD_GUI)
 	# GUI - qgle requires Qt6
 	set(CMAKE_AUTOMOC ON)
 	set(CMAKE_AUTORCC ON)
 	set(CMAKE_AUTOUIC ON)
-
 	find_package(Qt6 COMPONENTS
 		Core
 		Widgets
@@ -594,7 +583,7 @@ endif()
 # -----------------------------------------------------------------------------
 # Build report
 # -----------------------------------------------------------------------------
-set(BUILD_REPORT_FILENAME "gle-build-report.txt")
+set(BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}.txt")
 string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
 set(BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${CMAKE_SYSTEM_NAME} Build Report\n")
@@ -627,7 +616,7 @@ string(APPEND BUILD_REPORT "Poppler             : ${POPPLER_VERSION}\n")
 if(BUILD_GUI)
 string(APPEND BUILD_REPORT "Qt                  : ${Qt6_VERSION}\n")
 endif()
-if(UNIX)
+if(USE_POPPLER_GLIB)
 string(APPEND BUILD_REPORT "GLib2               : ${GLIB2_VERSION}\n")
 endif()
 string(APPEND BUILD_REPORT "#\n")
@@ -644,18 +633,66 @@ string(APPEND BUILD_REPORT "INSTALL_DEV_TOOLS               : ${INSTALL_DEV_TOOL
 string(APPEND BUILD_REPORT "BUILD_MANPAGES                  : ${BUILD_MANPAGES}\n")
 string(APPEND BUILD_REPORT "INSTALL_EXAMPLES                : ${INSTALL_EXAMPLES}\n")
 string(APPEND BUILD_REPORT "CONSOLE_COLORS                  : ${CONSOLE_COLORS}\n")
+string(APPEND BUILD_REPORT "WITH_GHOSTSCRIPT                : ${WITH_GHOSTSCRIPT}\n")
+string(APPEND BUILD_REPORT "USE_POPPLER_GLIB                : ${USE_POPPLER_GLIB}\n")
 string(APPEND BUILD_REPORT "INSTALL_CREATE_FILETYPE_ASSOCIATION : ${INSTALL_CREATE_FILETYPE_ASSOCIATION}\n")
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- External Content Paths\n")
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "GLE_EXAMPLES_LIBRARY_PATH : ${GLE_EXAMPLES_LIBRARY_PATH}\n")
 string(APPEND BUILD_REPORT "GLE_USER_MANUAL_PATH      : ${GLE_USER_MANUAL_PATH}\n")
-
-file(WRITE
-    ${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME}
-    "${BUILD_REPORT}")
-
+file(WRITE ${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME} "${BUILD_REPORT}")
 message(STATUS "Creating ${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME}")
+#
+# -- GLE build platform information header generation
+#
+set(GLE_BUILD_OS "${CMAKE_SYSTEM_NAME}")
+set(GLE_BUILD_OS_VERSION "${CMAKE_SYSTEM_VERSION}")
+# CMAKE_OSX_ARCHITECTURES is authoritative when explicitly set. This is also
+# necessary to represent a macOS universal build correctly.
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+    list(JOIN CMAKE_OSX_ARCHITECTURES "," GLE_BUILD_ARCH)
+else()
+    set(GLE_BUILD_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+math(EXPR GLE_BUILD_BITNESS "${CMAKE_SIZEOF_VOID_P} * 8")
+set(GLE_BUILD_COMPILER "${CMAKE_CXX_COMPILER_ID}")
+set(GLE_BUILD_COMPILER_VER "${CMAKE_CXX_COMPILER_VERSION}")
+# Record the macOS deployment target when applicable.
+if(APPLE)
+    set(GLE_BUILD_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+else()
+    set(GLE_BUILD_DEPLOYMENT_TARGET "")
+endif()
+set(GLE_BUILD_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(GLE_BUILD_CONFIG_HEADER "${GLE_BUILD_CONFIG_DIR}/gle-build-config.h")
+file(MAKE_DIRECTORY "${GLE_BUILD_CONFIG_DIR}")
+file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
+"#ifndef GLE_BUILD_CONFIG_H
+#define GLE_BUILD_CONFIG_H
+// gle-build-config.h - Automatically generated during build - do not edit.
+
+#define GLE_BUILD_OS \"${GLE_BUILD_OS}\"
+#define GLE_BUILD_OS_VERSION \"${GLE_BUILD_OS_VERSION}\"
+#define GLE_BUILD_ARCH \"${GLE_BUILD_ARCH}\"
+#define GLE_BUILD_BITNESS ${GLE_BUILD_BITNESS}
+#define GLE_BUILD_COMPILER \"${GLE_BUILD_COMPILER}\"
+#define GLE_BUILD_COMPILER_VER \"${GLE_BUILD_COMPILER_VER}\"
+#define GLE_BUILD_DEPLOYMENT_TARGET \"${GLE_BUILD_DEPLOYMENT_TARGET}\"
+
+#endif
+")
+
+message(STATUS "Created ${GLE_BUILD_CONFIG_HEADER}")
+message(STATUS "  Build OS:             ${GLE_BUILD_OS} ${GLE_BUILD_OS_VERSION}")
+message(STATUS "  Build architecture:   ${GLE_BUILD_ARCH}")
+message(STATUS "  Build bitness:        ${GLE_BUILD_BITNESS}-bit")
+message(STATUS "  Build compiler:       ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+
+if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
+    message(STATUS "  Deployment target:    macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+endif()
+
 
 include_directories(
 	${ZLIB_INCLUDE_DIRS}
@@ -668,6 +705,7 @@ include_directories(
 	${GHOSTPDL_INCLUDE_DIRS}
 	${Poppler_INCLUDE_DIRS}
 	${GLIB2_INCLUDE_DIR}
+	${GLE_BUILD_CONFIG_DIR}
 )
 #
 # -- compile time definitions
@@ -675,7 +713,7 @@ include_directories(
 if(APPLE)
 	# use __APPLE__ in source code to identify apple/mac platforms which is defined by compiler
 	add_compile_definitions(
-		HAVE_CONFIG_H
+#		HAVE_CONFIG_H
 		HAVE_CAIRO
 		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
@@ -718,7 +756,7 @@ endif()
 if(UNIX AND NOT APPLE)
 	# use __unix__ in source code to identify linux platforms which is defined by compiler
 	add_compile_definitions(
-		HAVE_CONFIG_H
+#		HAVE_CONFIG_H
 		HAVE_CAIRO
 		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
@@ -762,7 +800,7 @@ if(WIN32)
 	add_compile_definitions(
 		NO_CYGWIN
 		NOMINMAX
-		HAVE_CONFIG_H
+		#HAVE_CONFIG_H
 		HAVE_CAIRO
 		HAVE_GHOSTSCRIPT
 		HAVE_LIBZ
@@ -921,7 +959,7 @@ if(BUILD_DEV_TOOLS)
 	add_subdirectory(dev_tools)
 endif()
 #
-# -- install supporting files
+# -- Install supporting files
 #
 # documentation file installation in doc folder
 # assume system installation FHS
@@ -939,7 +977,7 @@ install(FILES
 	DESTINATION ${MY_DESTINATION}
 )
 #
-# -- install manual from gle-manual repo
+# -- Install manual from gle-manual repo
 #
 install(FILES
 	${GLE_USER_MANUAL_PATH}/gle-manual.pdf
@@ -948,7 +986,7 @@ install(FILES
 	OPTIONAL
 )
 #
-# -- install any documentation files from the library in the doc directory
+# -- Install any documentation files from the library in the doc directory
 #
 install(DIRECTORY
 	${GLE_EXAMPLES_LIBRARY_PATH}/include/
@@ -961,7 +999,7 @@ install(DIRECTORY
 	PATTERN "compat" EXCLUDE
 )
 #
-# -- install include files from gle-library repo in gleinc
+# -- Install include files from gle-library repo in gleinc
 #
 set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/gleinc)
 if(DEVELOPER_INSTALLATION OR WIN32)
@@ -1002,7 +1040,7 @@ if(INSTALL_EXAMPLES)
 	endforeach()
 endif()
 #
-# -- install the installation script and run it to create filetype association
+# -- Install the installation script and run it to create filetype association
 #
 if(UNIX)
 	# assume system installation FHS

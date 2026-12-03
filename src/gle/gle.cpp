@@ -57,6 +57,8 @@
 #include "gle-poppler.h"
 #include "gle-colors.h"
 
+#include "gle-build-config.h"
+
 using namespace std;
 
 /*------------ GLOBAL VARIABLES --------------*/

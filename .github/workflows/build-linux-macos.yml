@@ -46,10 +46,20 @@ jobs:
             # cmake is preinstalled with Homebrew on GitHub Actions runners and
             # trying to install it again produces an unintelligible warning.
             brew install --quiet boost cairo ghostscript jpeg-turbo \
-                libdeflate libpng libtiff pixman qt zstd poppler glib extra-cmake-modules
+                libdeflate libpng libtiff pixman qt zstd poppler extra-cmake-modules
             echo "-D Qt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6" >> configure.args
             ls -la /opt/homebrew/opt/ghostscript/lib
+            ls -la /opt/homebrew/opt/ghostscript
+            ls -la /opt/homebrew/opt/ghostscript/include
             jobs=$(sysctl -n hw.activecpu)
+            echo "=== Ghostscript prefix ==="
+            brew --prefix ghostscript
+            echo "=== Ghostscript pkg-config files ==="
+            find "$(brew --prefix ghostscript)" -name '*.pc' -print
+            echo "=== Ghostscript pkg-config entries ==="
+            pkg-config --list-all | grep -i ghost || true
+            echo "=== Ghostscript pkg-config version ==="
+            pkg-config --modversion ghostscript || true
             ;;
           *)
             jobs=1
