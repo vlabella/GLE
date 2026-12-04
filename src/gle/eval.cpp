@@ -57,7 +57,6 @@
 #include "graph.h"
 #include "sub.h"
 #include "file_io.h"
-#include "gle-constants.h"
 #ifdef _WIN32
 #include <time.h>
 #endif
@@ -73,6 +72,7 @@
 #include <boost/math/special_functions/airy.hpp>
 #include <boost/math/special_functions/chebyshev.hpp>
 #include <boost/math/special_functions/sinc.hpp>
+#include "gle-constants.h"
 
 using namespace std;
 
@@ -1078,6 +1078,10 @@ void eval_pcode_loop(GLEArrayImpl* stk, GLEPcodeList* pclist, int *pcode, int pl
 				)
 			);
 			break;
+		case FN_CODATA_VERSION:
+    			stk->incrementSize(1);
+    			setEvalStack(stk, stk->last(), GLE_CODATA_VERSION);
+    		break;
 		case FN_POINTX:                /* POINTX / PTX */
 			{
 				GLEPoint pt;

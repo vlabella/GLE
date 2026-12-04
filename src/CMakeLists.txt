@@ -72,6 +72,7 @@ option(CONSOLE_COLORS "Use ANSI color codes for console output." ON)
 option(INSTALL_CREATE_FILETYPE_ASSOCIATION "Create filetype association for .gle files during installation phase" OFF)
 option(WITH_GHOSTSCRIPT_LIBRARY "Build GLE with Ghostscript library (PDL) support" ON)
 option(USE_POPPLER_GLIB	"Use the Poppler GLib interface instead of the C++ interface" OFF)
+option(GLE_REGENERATE_CONSTANTS "Regenerate gle-constants.h using Python and SciPy"  OFF)
 #
 # -- List names of examples to include from gle-library in installation and distributable packages
 #
@@ -480,7 +481,6 @@ if(WIN32 AND Iconv_FOUND)
 		set_property(TARGET Iconv::Iconv PROPERTY
 			IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
 		)
-
 		set_property(TARGET Iconv::Iconv PROPERTY
 			IMPORTED_LOCATION_DEBUG "${ICONV_DEBUG}"
 		)
@@ -488,7 +488,6 @@ if(WIN32 AND Iconv_FOUND)
 		set_property(TARGET Iconv::Iconv PROPERTY
 			IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
 		)
-
 		set_property(TARGET Iconv::Iconv PROPERTY
 			IMPORTED_LOCATION_DEBUG "${ICONV_RELEASE}"
 		)
@@ -510,7 +509,6 @@ if(WIN32 AND Iconv_FOUND)
 	message(STATUS "Iconv target RELEASE = ${_iconv_release}")
 	message(STATUS "Iconv target LOCATION = ${_iconv_location}")
 endif()
-
 #
 # -- Ghostscript/GhostPDL library support
 #
@@ -551,39 +549,28 @@ if(WITH_GHOSTSCRIPT_LIBRARY)
             set(GHOSTPDL_VERSION_MAK
                 "${GHOSTPDL_ROOT}/base/version.mak"
             )
-
             if(EXISTS "${GHOSTPDL_VERSION_MAK}")
-
                 file(STRINGS "${GHOSTPDL_VERSION_MAK}"
                     GHOSTPDL_VERSION_LINES
                     REGEX "^GS_VERSION_(MAJOR|MINOR)[ \t]*="
                 )
-
                 unset(GHOSTPDL_VERSION_MAJOR)
                 unset(GHOSTPDL_VERSION_MINOR)
-
                 foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
-
                     if(_line MATCHES
                        "^GS_VERSION_MAJOR[ \t]*=[ \t]*([0-9]+)")
                         set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
-
                     elseif(_line MATCHES
                            "^GS_VERSION_MINOR[ \t]*=[ \t]*([0-9]+)")
                         set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
                     endif()
-
                 endforeach()
-
                 if(DEFINED GHOSTPDL_VERSION_MAJOR
                    AND DEFINED GHOSTPDL_VERSION_MINOR)
-
                     set(GHOSTPDL_VERSION
                         "${GHOSTPDL_VERSION_MAJOR}.${GHOSTPDL_VERSION_MINOR}"
                     )
-
                 endif()
-
             endif()
         endif()
         #
@@ -702,13 +689,11 @@ if(WITH_GHOSTSCRIPT_LIBRARY)
         message(WARNING "Ghostscript library support requested, but required API headers were not found" )
     endif()
 endif()
-
 #
 # -- QGLE dependencies
 #
 if(BUILD_GUI)
-
-    # QGLE requires Ghostscript library support.
+    # -- QGLE requires Ghostscript library support.
     if(NOT HAVE_GHOSTSCRIPT_LIBRARY)
         message(FATAL_ERROR
             "BUILD_GUI requires Ghostscript library support.\n"
@@ -717,8 +702,7 @@ if(BUILD_GUI)
             "set BUILD_GUI=OFF."
         )
     endif()
-
-    # QGLE requires Qt6.
+    # -- QGLE requires Qt6.
     find_package(Qt6 REQUIRED COMPONENTS
         Core
         Widgets
@@ -727,11 +711,26 @@ if(BUILD_GUI)
         OpenGL
         OpenGLWidgets
     )
-
     set(CMAKE_AUTOMOC ON)
     set(CMAKE_AUTORCC ON)
     set(CMAKE_AUTOUIC ON)
-
+endif()
+option(GLE_REGENERATE_CONSTANTS
+    "Regenerate GLE constants using Python and SciPy"
+    OFF
+)
+#
+# -- CODATA constant generation via python scipy (normally off)
+#
+add_custom_target(generate_constants
+    COMMAND ${CMAKE_COMMAND}
+        -DGLE_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_SOURCE_DIR}/cmake/GenerateConstants.cmake
+    COMMENT "Regenerating GLE constants using Python and SciPy"
+    VERBATIM
+)
+if(GLE_REGENERATE_CONSTANTS)
+    add_dependencies(gle generate_constants)
 endif()
 #
 # -- Build report
@@ -847,7 +846,6 @@ message(STATUS "  Build compiler:       ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPIL
 if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
     message(STATUS "  Deployment target:    macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
 endif()
-
 
 include_directories(
 	${ZLIB_INCLUDE_DIRS}

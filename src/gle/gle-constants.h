@@ -3,16 +3,18 @@
 //
 //  automatically generated from scripts/constants.py
 //  re-run manually and copy file to src/gle to modify
-//  uses boost::math for numerical constants
-//  uses scipy.constants for physical constants
+//
+//  sources:
+//    boost::math for numerical constants
+//    scipy.constants for physical constants (SciPy 1.18.1)
+//    CODATA 2022
+//    generated with Python 3.14.7
+//
 //  includes the complete scipy CODATA physical constants database
 //  mathematical constants start with mc_
 //  physical constants start with pc_
 //
-//  gle variables are case in-sensitive
-//
-#include <cstddef>
-#include <boost/math/constants/constants.hpp>
+//  NOTE: GLE variables are case insensitive.
 //
 struct GLECODATAConstant {
 	const char* name;
@@ -20,6 +22,10 @@ struct GLECODATAConstant {
 	const char* units;
 	double uncertainty;
 };
+//
+inline constexpr const char* GLE_CODATA_VERSION = "2022";
+inline constexpr const char* GLE_SCIPY_VERSION  = "1.18.1";
+inline constexpr const char* GLE_PYTHON_VERSION = "3.14.7";
 //
 static const GLECODATAConstant gle_codata_constants[] = {
 	{"alpha particle mass", 6.6446573449999998e-27, "kg", 2.0999999999999999e-36},

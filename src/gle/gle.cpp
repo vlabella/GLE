@@ -56,6 +56,9 @@
 #include "gle-interface/gle-interface.h"
 #include "gle-poppler.h"
 #include "gle-colors.h"
+#include "var.h"
+#include <boost/math/constants/constants.hpp>
+#include "gle-constants.h"
 
 #include "gle-build-config.h"
 
@@ -414,6 +417,12 @@ void do_show_info()
 	ap.m_skipEmpty = true;
 	ap.print("Executable error",dvips.error);
 	ap.m_skipEmpty = false;
+
+	// -- CODATA / Constanats
+	cout << h("CODATA Constants") << endl;
+	cout << ap("Version", GLE_CODATA_VERSION) << endl;
+	cout << ap("SciPy version", GLE_SCIPY_VERSION) << endl;
+	cout << ap("Python version", GLE_PYTHON_VERSION) << endl;
 
 	do_wait_for_enter_exit(0);
 }

@@ -2,16 +2,34 @@
 # -- constants.py - generates cpp and tex code for pysical and mathematical constants for GLE
 #    uses scipy.constants for physical constants and boost::math::constants for numerical constants
 #
-import scipy as sp
+import scipy
 import subprocess
 import os
+import platform
 
-pc_wart      = "pc_"
-mc_wart      = "mc_"
-cpp_filename = "gle-constants.h"
-tex_filename = "constants.tex"
-gle_filename = "test_constants.gle"
+pc_wart        = "pc_"
+mc_wart        = "mc_"
+cpp_filename   = "gle-constants.h"
+tex_filename   = "constants.tex"
+gle_filename   = "test_constants.gle"
+python_version = platform.python_version()
+scipy_version  = scipy.__version__
 
+def get_codata_version():
+	# codata version may change in fuutre scipy -
+	# codata version is not exposed by scipy.constants in the API
+    major, minor = map(int, scipy.__version__.split('.')[:2])
+
+    if (major, minor) >= (1, 15):
+        return "2022"
+
+    raise RuntimeError(
+        f"Unsupported SciPy version {scipy.__version__}: "
+        "cannot determine CODATA version"
+    )
+
+
+codata_version = get_codata_version()
 
 def cpp_string(value):
 	"""Escape a string for use inside a C++ string literal."""
@@ -24,14 +42,12 @@ def cpp_string(value):
 		.replace("\t", "\\t")
 	)
 
-
 def cpp_double(value):
 	"""Format a Python float as a round-trip-safe C++ double literal."""
 	text = format(float(value), ".17g")
 	if "e" not in text.lower() and "." not in text:
 		text += ".0"
 	return text
-
 
 # variable names in scipy.constants.
 # These are the curated physical constants directly available as PC_* variables.
@@ -100,7 +116,6 @@ boost_math_constants = [
 	"zeta_three",
 	"zeta_two"
 ]
-
 #
 # -- generate .cpp file
 #
@@ -110,18 +125,19 @@ file.append('// -- gle-constants.h')
 file.append('//')
 file.append('//  automatically generated from scripts/constants.py')
 file.append('//  re-run manually and copy file to src/gle to modify')
-file.append('//  uses boost::math for numerical constants')
-file.append('//  uses scipy.constants for physical constants')
+file.append('//')
+file.append('//  sources:')
+file.append('//    boost::math for numerical constants')
+file.append(f'//    scipy.constants for physical constants (SciPy {scipy_version})')
+file.append(f'//    CODATA {codata_version}')
+file.append(f'//    generated with Python {python_version}')
+file.append('//')
 file.append('//  includes the complete scipy CODATA physical constants database')
 file.append(f'//  mathematical constants start with {mc_wart}')
 file.append(f'//  physical constants start with {pc_wart}')
 file.append('//')
-file.append('//  gle variables are case in-sensitive')
+file.append('//  NOTE: GLE variables are case insensitive.')
 file.append('//')
-file.append('#include <cstddef>')
-file.append('#include <boost/math/constants/constants.hpp>')
-file.append('//')
-
 #
 # -- complete CODATA physical constants database
 #
@@ -136,10 +152,15 @@ file.append('\tdouble uncertainty;')
 file.append('};')
 file.append('//')
 
+file.append(f'inline constexpr const char* GLE_CODATA_VERSION = "{codata_version}";')
+file.append(f'inline constexpr const char* GLE_SCIPY_VERSION  = "{scipy_version}";')
+file.append(f'inline constexpr const char* GLE_PYTHON_VERSION = "{python_version}";')
+file.append('//')
+
 file.append('static const GLECODATAConstant gle_codata_constants[] = {')
 
-for name in sorted(sp.constants.physical_constants, key=str.casefold):
-	value, units, uncertainty = sp.constants.physical_constants[name]
+for name in sorted(scipy.constants.physical_constants, key=str.casefold):
+	value, units, uncertainty = scipy.constants.physical_constants[name]
 
 	file.append(
 		'\t{"%s", %s, "%s", %s},'
@@ -159,7 +180,6 @@ file.append(
 	'sizeof(gle_codata_constants) / sizeof(gle_codata_constants[0]);'
 )
 file.append('//')
-
 #
 # -- set the standard mathematical and physical constants
 #
@@ -171,7 +191,7 @@ file.append(tb+"if(numerical){")
 tb="\t\t"
 
 for c in boost_math_constants:
-	#print(f"{c} {eval(f"sp.constants.{c}")}")
+	#print(f"{c} {eval(f"scipy.constants.{c}")}")
 	s = f"{mc_wart}{c}"
 	file.append(f"{tb}var_findadd_set(\"{s.upper()}\",boost::math::double_constants::{c});")
 
@@ -181,18 +201,16 @@ file.append(tb+"if(physical){")
 tb="\t\t"
 
 for c in scipy_physical_constants:
-	#print(f"{c} {eval(f"sp.constants.{c}")}")
+	#print(f"{c} {eval(f"scipy.constants.{c}")}")
 	s = f"{pc_wart}{c}"
-	file.append(f"{tb}var_findadd_set(\"{s.upper()}\",{eval(f'sp.constants.{c}')});")
+	file.append(f"{tb}var_findadd_set(\"{s.upper()}\",{eval(f'scipy.constants.{c}')});")
 
 tb="\t"
 file.append(tb+"}")
 file.append("}")
-
 #
 # -- generate CODATA lookup functions
 #
-file.append('')
 file.append('//')
 file.append('// -- CODATA lookup')
 file.append('//')
@@ -300,11 +318,11 @@ file.append('\\begin{tabular}{lll} \\hline')
 file.append('Physical Constants & Value & Units \\\\ \\hline')
 
 for c in scipy_physical_constants:
-	#print(f"{c} {eval(f"sp.constants.{c}")}")
+	#print(f"{c} {eval(f"scipy.constants.{c}")}")
 	name = f"{pc_wart}{c}"
 	name = name.replace("_","\\_")
 	units = "SI"
-	file.append(f"{{\\tt {name}}} \\index{{{name}}}  & {eval(f'sp.constants.{c}')} & {units} \\\\")
+	file.append(f"{{\\tt {name}}} \\index{{{name}}}  & {eval(f'scipy.constants.{c}')} & {units} \\\\")
 
 file.append('\\end{tabular}')
 
@@ -327,7 +345,7 @@ for c in boost_math_constants:
 for c in scipy_physical_constants:
 	file.append(f"print \"{pc_wart}{c} = \" {pc_wart}{c}")
 
-with open(f'../src/gletests/{gle_filename}', 'w') as fp:
+with open(f'../src/tests/{gle_filename}', 'w') as fp:
 	# Iterate over the list and write each item to the file
 	for line in file:
 		fp.write(line + '\n')
