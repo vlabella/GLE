@@ -1,0 +1,68 @@
+#
+# -- cpack information
+#
+set(CPACK_PACKAGE_VENDOR "GLE")
+set(CPACK_PACKAGE_VERSION ${GLE_VERSION})
+set(CPACK_VERBATIM_VARIABLES true)
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "GLE Graphics Programming Language")
+#set(CPACK_PACKAGE_DESCRIPTION_FILE )
+#set(CPACK_RESOURCE_FILE_WELCOME )
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/../doc/LICENSE.txt")
+set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/../doc/README.txt")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY ${PROJECT_NAME})
+#
+# - NSIS specific settings
+#
+set(CPACK_NSIS_COMPRESSOR "lzma")
+set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images\\gle.ico")
+set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images\\gle.ico")
+set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}/../graphics\\nsis_banner_image.bmp")
+set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${CMAKE_CURRENT_SOURCE_DIR}/../graphics\\nsis_welcome_image.bmp")
+set(CPACK_NSIS_WELCOME_TITLE "GLE ${GLE_VERSION}")
+set(CPACK_NSIS_BRANDING_TEXT "GLE ${GLE_VERSION}")
+set(CPACK_NSIS_DISPLAY_NAME "GLE ${GLE_VERSION}")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF)
+set(CPACK_NSIS_MODIFY_PATH ON)
+set(CPACK_PACKAGE_EXECUTABLES 	"qgle" "GLE Previewer"  )
+set(CPACK_NSIS_MENU_LINKS
+	"doc/gle-manual.pdf" "GLE Manual"
+	"https://glx.sourceforge.io" "GLE Web Site"
+	"https://github.com/vlabella/GLE" "GLE GitHub page"
+)
+# extra commands include finddeps and setting file associations
+set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
+	Exec \"$INSTDIR\\bin\\qgle.exe -finddeps '$INSTDIR\\glerc.old'\"
+	WriteRegStr HKCR '.gle' '' 'GLEFile'
+  WriteRegStr HKCR 'GLEFile' '' 'GLE Script'
+  WriteRegStr HKCR 'GLEFile\\DefaultIcon' '' '$INSTDIR\\bin\\qgle.exe,0'
+  WriteRegStr HKCR 'GLEFile\\shell\\open\\command' '' '$INSTDIR\\bin\\qgle.exe \"%1\"'
+  WriteRegStr HKCR 'GLEFile\\shell\\edit' '' 'Edit GLE Script'
+  WriteRegStr HKCR 'GLEFile\\shell\\edit\\command' '' '$INSTDIR\\bin\\qgle.exe \"%1\"'
+  System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
+")
+set (CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
+	DeleteRegKey HKCR '.gle'
+  DeleteRegKey HKCR 'GLEFile'
+")
+#
+# -- Debian package specific settings
+#
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
+set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Vincent LaBella")
+set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "GLE Graphics Layout Engine")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "glx.sourceforge.io")
+set(CPACK_DEBIAN_ARCHITECTURE ${CMAKE_SYSTEM_PROCESSOR})
+#
+# -- wix specific settings unused no .msi generated
+# dont change these GUIDs once generated
+#set(CPACK_WIX_UPGRADE_GUID "" )
+#set(CPACK_WIX_PRODUCT_GUID "" )
+#set(CPACK_WIX_PRODUCT_ICON "")
+#
+# -- DragNDrop MacOS dmg settings
+#
+set(CPACK_DMG_FORMAT "UDBZ")
+
+include(CPack)
