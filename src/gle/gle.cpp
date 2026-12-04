@@ -344,8 +344,9 @@ void do_show_info()
 	hp = "Yes";
 #endif
 	cout << ap("Poppler PDF support",hp) << endl;
-
+	//
 	// -- build information
+	//
 	cout << h("Build") << endl;
 	cout << ap("OS", GLE_BUILD_OS) << endl;
 	cout << ap("Date", bdate) << endl;
@@ -369,6 +370,22 @@ void do_show_info()
     ap.m_skipEmpty = true;
     ap.print("GhostPDL version",GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION);
     ap.m_skipEmpty = false;
+    auto build_version = [&](const char* name, const char* version) {
+		if (version != nullptr && version[0] != '\0') {
+			cout << ap(name, version) << endl;
+		}
+	};
+	build_version("ZLIB version",     GLE_BUILD_ZLIB_VERSION);
+	build_version("JPEG version",     GLE_BUILD_JPEG_VERSION);
+	build_version("Boost version",    GLE_BUILD_BOOST_VERSION);
+	build_version("TIFF version",     GLE_BUILD_TIFF_VERSION);
+	build_version("PNG version",      GLE_BUILD_PNG_VERSION);
+	build_version("Cairo version",    GLE_BUILD_CAIRO_VERSION);
+	build_version("Pixman version",   GLE_BUILD_PIXMAN_VERSION);
+	build_version("GhostPDL version", GLE_BUILD_GHOSTPDL_VERSION);
+	build_version("Poppler version",  GLE_BUILD_POPPLER_VERSION);
+	build_version("Qt version",       GLE_BUILD_QT_VERSION);
+	build_version("GLib2 version",    GLE_BUILD_GLIB2_VERSION);
 
 	// -- Ghostscript support.
 	cout << h("Ghostscript") << endl;

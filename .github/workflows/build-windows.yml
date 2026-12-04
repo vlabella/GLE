@@ -86,7 +86,11 @@ jobs:
         -DGLE_EXAMPLES_LIBRARY_PATH="${{ env.WS }}/gle-library"
         -DGLE_USER_MANUAL_PATH="${{ env.WS }}/gle-manual"
         -DECM_DIR="${{env.MY_VCPKG_ROOT}}/installed/x64-windows/share/ECM"
+        -DINSTALL_EXAMPLES=OFF
         -DBUILD_TESTS=ON
+        -DBUILD_MANIP=OFF
+        -DBUILD_DEV_TOOLS=OFF
+        -DINSTALL_DEV_TOOLS=OFF
       shell: cmd
 
     - name: Build GLE
