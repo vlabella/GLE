@@ -116,7 +116,7 @@ GLEColor* GLEColorList::get(const string& name) {
 
 GLEColor* GLEColorList::getSafeDefaultBlack(const string& name) {
 	GLEColor* res = get(name);
-	if (res == NULL) res = getColor(GLE_COLOR_BLACK);
+	if (res == NULL) res = getColor(gle::colors::BLACK);
 	return res;
 }
 
@@ -191,7 +191,7 @@ void GLEColorList::defineSVGColors() {
 	defineColor("AZURE", GLE_COLOR_AZURE);
 	defineColor("BEIGE", GLE_COLOR_BEIGE);
 	defineColor("BISQUE", GLE_COLOR_BISQUE);
-	defineColor("BLACK", GLE_COLOR_BLACK);
+	defineColor("BLACK", gle::colors::BLACK);
 	defineColor("BLANCHEDALMOND", GLE_COLOR_BLANCHEDALMOND);
 	defineColor("BLUE", GLE_COLOR_BLUE);
 	defineColor("BLUEVIOLET", GLE_COLOR_BLUEVIOLET);
@@ -320,8 +320,8 @@ void GLEColorList::defineSVGColors() {
 	defineColor("TURQUOISE", GLE_COLOR_TURQUOISE);
 	defineColor("VIOLET", GLE_COLOR_VIOLET);
 	defineColor("WHEAT", GLE_COLOR_WHEAT);
-	defineColor("WHITE", GLE_COLOR_WHITE);
-	defineColor("WHITESMOKE", GLE_COLOR_WHITESMOKE);
+	defineColor("WHITE", gle::colors::WHITE);
+	defineColor("WHITESMOKE", gle::colors::WHITESMOKE);
 	defineColor("YELLOW", GLE_COLOR_YELLOW);
 	defineColor("YELLOWGREEN", GLE_COLOR_YELLOWGREEN);
 }
@@ -474,7 +474,7 @@ GLERC<GLEColor> get_fill_background(GLEColor* fill) {
 		GLEPatternFill* myFill = static_cast<GLEPatternFill*>(fill->getFill());
 		return myFill->getBackground();
 	} else {
-		return color_or_fill_from_int(GLE_COLOR_WHITE);
+		return color_or_fill_from_int(gle::colors::WHITE);
 	}
 }
 

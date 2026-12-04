@@ -245,10 +245,10 @@ bar_struct::bar_struct() {
 		to[i] = 0;
 		lwidth[i] = 0.0;
 		lstyle[i][0] = 0;
-		fill[i] = g_get_color_hex(GLE_COLOR_BLACK);
-		color[i] = g_get_color_hex(GLE_COLOR_BLACK);
-		side[i] = g_get_color_hex(GLE_COLOR_BLACK);
-		top[i] = g_get_color_hex(GLE_COLOR_BLACK);
+		fill[i] = g_get_color_hex(gle::colors::BLACK);
+		color[i] = g_get_color_hex(gle::colors::BLACK);
+		side[i] = g_get_color_hex(gle::colors::BLACK);
+		top[i] = g_get_color_hex(gle::colors::BLACK);
 	}
 }
 
@@ -307,7 +307,7 @@ void GLEGraphPartBars::drawBar(int b) {
 		g_set_line_width(br[b]->lwidth[bi]);
 		g_set_line_style(&br[b]->lstyle[bi][0]);
 		if (br[b]->color[bi].isNull()) {
-			br[b]->color[bi] = g_get_color_hex(GLE_COLOR_BLACK);
+			br[b]->color[bi] = g_get_color_hex(gle::colors::BLACK);
 		}
 		g_set_color(br[b]->color[bi]);
 		g_set_fill(br[b]->fill[bi]);
@@ -1139,7 +1139,7 @@ void do_draw_bar(double* xt, double* yt, int* m, int npts, GLEDataSet* ds) {
 				}
 			}
 			if (hist_valid && hist_has_prev) {
-				// g_set_color(GLE_COLOR_BLACK);
+				// g_set_color(gle::colors::BLACK);
 				double yval = hist_prev_y;
 				if (fabs(hist_prev_y-impulses_orig) > fabs(*yt-impulses_orig)) {
 					yval = *yt;
@@ -2628,7 +2628,7 @@ GLEDataSet::GLEDataSet(int identifier) {
 	key_name = "";
 	bigfile = NULL;
 	key_fill = 0;
-	color = g_get_color_hex(GLE_COLOR_BLACK);
+	color = g_get_color_hex(gle::colors::BLACK);
 	mcolor = 0;
 	errup[0] = 0;
 	errdown[0] = 0;

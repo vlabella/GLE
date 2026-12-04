@@ -923,7 +923,6 @@ void do_prim(uchar **in, int *out, int *lout, TexArgStrs* params) {
 		set_tex_font(pass_font(params->getCStr1()));
 		break;
 	  case tp_presave:
-		gprint("Saving definitions\n");
 		tex_presave();
 		break;
 	  case tp_newline:

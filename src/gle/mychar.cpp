@@ -245,7 +245,7 @@ int draw_char_pcode(char *s)
 	    	break;
 	    case 7:
 	    	g_gsave();
-	    	g_set_fill(GLE_COLOR_WHITE);
+	    	g_set_fill(gle::colors::WHITE);
 	    	g_fill();
 	    	g_grestore();
 	    	break;

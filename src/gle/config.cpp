@@ -377,27 +377,47 @@ void do_wait_for_enter_exit(int exitcode) {
 
 class GLEProgressIndicatorInterface : public GLEProgressIndicator {
 private:
-    std::string m_chars = "|/-\\";
-    size_t m_count = 0;
-
-protected:
     GLEInterface* m_Iface;
+    bool m_Terminal;
+    size_t m_Count = 0;
+    size_t m_Interval;
+    size_t m_Frame = 0;
+    std::string m_Chars = "|/-\\";
 
 public:
-    explicit GLEProgressIndicatorInterface(GLEInterface* iface)
-        : m_Iface(iface)
+    explicit GLEProgressIndicatorInterface(
+        GLEInterface* iface,
+        size_t interval = 1)
+        : m_Iface(iface),
+          m_Terminal(iface->getOutput()->supportsTerminalFormatting()),
+          m_Interval(interval == 0 ? 1 : interval)
     {
     }
+
     void indicate() override
     {
-        const char ch = m_chars[m_count % m_chars.size()];
-        char text[] = { '\r', ch, '\0' };
-        m_Iface->getOutput()->printflush(text);
-        ++m_count;
+        ++m_Count;
+
+        if (m_Count % m_Interval != 0)
+            return;
+
+        if (m_Terminal) {
+            const char ch = m_Chars[m_Frame % m_Chars.size()];
+            char text[] = { '\r', ch, '\0' };
+            m_Iface->getOutput()->printflush(text);
+            ++m_Frame;
+        } else {
+            m_Iface->getOutput()->printflush(".");
+        }
     }
+
     void finish()
     {
-        m_Iface->getOutput()->printflush("\r \r");
+        if (m_Terminal) {
+            m_Iface->getOutput()->printflush("\r \r");
+        } else if (m_Count >= m_Interval) {
+            m_Iface->getOutput()->printflush("\n");
+        }
     }
 };
 
@@ -418,6 +438,7 @@ string get_tool_path(int tool, ConfigSection* tools) {
 void find_deps(const string& loc, GLEInterface* iface)
 {
 	gle::colors::AlignedPrint ap(24);
+	ap.m_color = iface->getOutput()->supportsTerminalFormatting();
 	vector<GLEFindEntry*> tofind;
 	vector<string*> result;
 	string gle_paths = ";";
@@ -455,9 +476,10 @@ void find_deps(const string& loc, GLEInterface* iface)
 	// Initialize output and progress indicator
 	GLEOutputStream* output = iface->getOutput();
 	ostringstream out1;
-	out1 << gle::colors::ansi::gleLogo()  << " - Searching for installed software in '" << loc << "'...";
+	out1 << gle::colors::ansi::gleLogo(ap.m_color)  << " - Searching for installed software in '" << loc << "'...";
 	output->println(out1.str().c_str());
-	GLEProgressIndicatorInterface progress(iface);
+	const bool terminal = iface->getOutput()->supportsTerminalFormatting();
+	GLEProgressIndicatorInterface progress(iface,terminal ? 20 : 50);
 	// Perform search at specified location
 	if (loc != "") {
 		if (IsDirectory(loc, true)) {

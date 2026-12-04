@@ -2143,7 +2143,7 @@ GLEPatternFill::GLEPatternFill(int fillDescr) :
 	m_fillDescription(fillDescr),
 	m_background(new GLEColor())
 {
-	m_background->setHexValueGLE(GLE_COLOR_WHITE);
+	m_background->setHexValueGLE(gle::colors::WHITE);
 }
 
 GLEPatternFill::~GLEPatternFill() {

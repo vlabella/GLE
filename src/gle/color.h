@@ -78,7 +78,7 @@ gle::colors::Color GLEColorToColor(const GLEColor& color);
 // #define GLE_COLOR_AZURE 0x01F0FFFF
 // #define GLE_COLOR_BEIGE 0x01F5F5DC
 // #define GLE_COLOR_BISQUE 0x01FFE4C4
-// #define GLE_COLOR_BLACK 0x01000000
+// #define gle::colors::BLACK 0x01000000
 // #define GLE_COLOR_BLANCHEDALMOND 0x01FFEBCD
 // #define GLE_COLOR_BLUE 0x010000FF
 // #define GLE_COLOR_BLUEVIOLET 0x018A2BE2
@@ -207,8 +207,8 @@ gle::colors::Color GLEColorToColor(const GLEColor& color);
 // #define GLE_COLOR_TURQUOISE 0x0140E0D0
 // #define GLE_COLOR_VIOLET 0x01EE82EE
 // #define GLE_COLOR_WHEAT 0x01F5DEB3
-// #define GLE_COLOR_WHITE 0x01FFFFFF
-// #define GLE_COLOR_WHITESMOKE 0x01F5F5F5
+// #define gle::colors::WHITE 0x01FFFFFF
+// #define gle::colors::WHITESMOKE 0x01F5F5F5
 // #define GLE_COLOR_YELLOW 0x01FFFF00
 // #define GLE_COLOR_YELLOWGREEN 0x019ACD32
 

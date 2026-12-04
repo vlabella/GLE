@@ -405,7 +405,7 @@ void draw_key(KeyInfo* info) {
 	GLEPoint savept;
 	g_get_xy(&savept);
 	if (info->getBackgroundColor()->isTransparent()) {
-		info->setBackgroundColor(g_get_color_hex(GLE_COLOR_WHITE));
+		info->setBackgroundColor(g_get_color_hex(gle::colors::WHITE));
 	}
 	measure_key(info);
 	draw_key_after_measure(info);

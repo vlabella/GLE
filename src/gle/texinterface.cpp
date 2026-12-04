@@ -941,7 +941,7 @@ void TeXObject::getDimensions(double* x1, double *y1, double *x2, double *y2) {
 
 int TeXObject::isBlack() {
 	GLEColor* color = getColor();
-	return color == 0 || color->getHexValueGLE() == GLE_COLOR_BLACK;
+	return color == 0 || color->getHexValueGLE() == gle::colors::BLACK;
 }
 
 TeXHashObject::TeXHashObject(const string& line) : m_Line(line) {

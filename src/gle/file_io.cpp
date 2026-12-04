@@ -1117,14 +1117,12 @@ void GLEFindFilesUpdate(const char* fname, const string& dir, vector<GLEFindEntr
 	}
 }
 
-void GLEFindFiles(const string& dirname, vector<GLEFindEntry*>& tofind, GLEProgressIndicator* progress) {
-	static int find_files_progress = 0;
+void GLEFindFiles(const string& dirname, vector<GLEFindEntry*>& tofind, GLEProgressIndicator* progress)
+{
 	vector<string> subdirs;
-	if (find_files_progress++ == 10) {
+	if (progress != nullptr) {
 		progress->indicate();
-		find_files_progress = 0;
 	}
-	// cout << "Dir: " << dirname << endl;
 #ifdef _WIN32
 	WIN32_FIND_DATA FindFileData;
 	string findpattern = dirname + DIR_SEP + "*.*";

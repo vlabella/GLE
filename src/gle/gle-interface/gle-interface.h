@@ -1026,6 +1026,10 @@ public:
 	virtual void error(GLEErrorMessage* msg);
 	inline int getExitCode() { return m_ExitCode; }
 	inline void setExitCode(int code) { m_ExitCode = code; }
+	virtual bool supportsTerminalFormatting() const
+	{
+    	return true;
+	}
 };
 
 enum GLEDrawObjectType {

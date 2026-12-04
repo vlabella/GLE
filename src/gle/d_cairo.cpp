@@ -491,7 +491,7 @@ void GLECairoDevice::shadePattern(void) {
 	cairo_t *icr = cairo_create(isurface);
 	GLERC<GLEColor> background(get_fill_background(m_currentFill.get()));
 	if (!background->isTransparent()) {
-		if (background->getHexValueGLE() == gle::colors::GLE_COLOR_WHITE) {
+		if (background->getHexValueGLE() == gle::colors::WHITE) {
 			cairo_set_source_rgb(icr, 1.0, 1.0, 1.0);
 		} else {
 			cairo_set_source_rgb(icr, background->getRed(), background->getGreen(), background->getBlue());
@@ -500,7 +500,7 @@ void GLECairoDevice::shadePattern(void) {
 		cairo_fill(icr);
 	}
 	GLERC<GLEColor> foreground(get_fill_foreground(m_currentFill.get()));
-	if (foreground->getHexValueGLE() == gle::colors::GLE_COLOR_BLACK) {
+	if (foreground->getHexValueGLE() == gle::colors::BLACK) {
 		cairo_set_source_rgb(icr, 0, 0, 0);
 	} else {
 		cairo_set_source_rgb(icr, foreground->getRed(), foreground->getGreen(), foreground->getBlue());

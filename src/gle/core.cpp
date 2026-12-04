@@ -1310,7 +1310,7 @@ void g_clear() {
     ngsave         = 0;
     g.fontn        = 0.0;
     g.fontsz       = 0.0;           /* up to here for font caching */
-    g.color        = color_or_fill_from_int(GLE_COLOR_BLACK);
+    g.color        = color_or_fill_from_int(gle::colors::BLACK);
     g.fill         = g_get_fill_clear();
     g.lwidth       = 0.0;
     g.lstyled      = 0.0;
@@ -1392,7 +1392,7 @@ void g_on_open() {
 	g_set_line_styled(0.04);
 	g_set_line_style("1");
 	g_set_line_width(0.02);
-	g_set_color(GLE_COLOR_BLACK);
+	g_set_color(gle::colors::BLACK);
 	g_set_fill(GLE_FILL_CLEAR);
 //	g_set_font(1);           /* Load and set default font */
 	g_set_font(g_is_render_engine_cairo()? GLE_DEFAULT_CAIRO_FONT: GLE_DEFAULT_PS_FONT);
@@ -1436,7 +1436,7 @@ void g_restore_defaults() {
 	g_set_line_styled(0.04);
 	g_set_line_style("1");
 	g_set_line_width(0.02);
-	g_set_color(GLE_COLOR_BLACK);
+	g_set_color(gle::colors::BLACK);
 	g_set_fill(GLE_FILL_CLEAR);
 	//g_set_font(1);           /* Load and set default font */
 	g_set_font(g_is_render_engine_cairo()? GLE_DEFAULT_CAIRO_FONT: GLE_DEFAULT_PS_FONT);
@@ -1830,10 +1830,10 @@ GLERC<GLEColor> g_modify_color_for_device(const GLERC<GLEColor>& color) {
     CmdLineObj* cmdLine = GLEGetInterfacePointer()->getCmdLine();
     if (cmdLine->hasOption(GLE_OPT_INVERSE)) {
     	unsigned int hexValue = color->getHexValueGLE();
-    	if (hexValue == (unsigned int)GLE_COLOR_WHITE && color->getAlpha() == 1.0) {
+    	if (hexValue == (unsigned int)gle::colors::WHITE && color->getAlpha() == 1.0) {
     		result = new GLEColor(0.0, 0.0, 0.0);
     	}
-    	if (hexValue == (unsigned int)GLE_COLOR_BLACK && color->getAlpha() == 1.0) {
+    	if (hexValue == (unsigned int)gle::colors::BLACK && color->getAlpha() == 1.0) {
     		result = new GLEColor(1.0, 1.0, 1.0);
     	}
     }
@@ -2721,7 +2721,7 @@ void g_arrow(double dx, double dy, int can_fillpath) {
 			g_closepath();
 			GLERC<GLEColor> curr_color(g_get_color());
 			GLERC<GLEColor> curr_fill(g_get_fill());
-			if (g.arrowstyle == GLE_ARRSTY_EMPTY) g_set_fill(GLE_COLOR_WHITE);
+			if (g.arrowstyle == GLE_ARRSTY_EMPTY) g_set_fill(gle::colors::WHITE);
 			else g_set_fill(curr_color);
 			g_fill();
 			g_set_fill(curr_fill);
@@ -2780,7 +2780,7 @@ void g_psarrow(double x1, double y1, double x2, double y2, int flag) {
 	if (g.arrowstyle != GLE_ARRSTY_SIMPLE) {
 		GLERC<GLEColor> cur_color(g_get_color());
 		GLERC<GLEColor> cur_fill(g_get_fill());
-		if (g.arrowstyle == GLE_ARRSTY_EMPTY) g_set_fill(GLE_COLOR_WHITE);
+		if (g.arrowstyle == GLE_ARRSTY_EMPTY) g_set_fill(gle::colors::WHITE);
 		else g_set_fill(cur_color);
 		g_fill();
 		g_set_fill(cur_fill);
@@ -4050,7 +4050,7 @@ void GLECurvedArrowHead::draw() {
 		g_closepath();
 		GLERC<GLEColor> cur_color(g_get_color());
 		GLERC<GLEColor> cur_full(g_get_fill());
-		if (getStyle() == GLE_ARRSTY_EMPTY) g_set_fill(GLE_COLOR_WHITE);
+		if (getStyle() == GLE_ARRSTY_EMPTY) g_set_fill(gle::colors::WHITE);
 		else g_set_fill(cur_color);
 		g_fill();
 		g_set_fill(cur_full);

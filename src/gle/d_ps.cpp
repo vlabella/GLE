@@ -807,9 +807,9 @@ void PSGLEDevice::bezier(dbl x1,dbl y1,dbl x2,dbl y2,dbl x3,dbl y3) {
 
 void PSGLEDevice::set_color_impl(const GLERC<GLEColor>& color) {
 	unsigned int hexValue = color->getHexValueGLE();
-	if (hexValue == (unsigned int)GLE_COLOR_WHITE) {
+	if (hexValue == (unsigned int)gle::colors::WHITE) {
 		out() << "1 setgray" << endl;
-	} else if (hexValue == (unsigned int)GLE_COLOR_BLACK) {
+	} else if (hexValue == (unsigned int)gle::colors::BLACK) {
 		out() << "0 setgray" << endl;
 	} else {
 		if (color->getRed() == color->getGreen() && color->getRed() == color->getBlue()) {

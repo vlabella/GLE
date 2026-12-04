@@ -420,18 +420,44 @@ void do_show_info()
 
 void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 	// Generate inittex.ini from init.tex
+	string source = "init.tex";
+	string target = "inittex.ini";
+
 	if (cmdline.hasOption(GLE_OPT_MKINITTEX)) {
 		IS_INSTALL = 1;
-		string inittex = GLE_TOP_DIR + DIR_SEP + "init.tex";
+
+		string inittex = GLE_TOP_DIR + DIR_SEP + source;
 		GLERC<GLEScript> script = new GLEScript();
 		script->getLocation()->fromFileNameCrDir(inittex);
 		script->getSource()->load();
-		string inittex_ini = GLE_TOP_DIR + DIR_SEP + "inittex.ini";
+
+		string inittex_ini = GLE_TOP_DIR + DIR_SEP + target;
 		TryDeleteFile(inittex_ini);
+
 		g_select_device(GLE_DEVICE_DUMMY);
 		GLEFileLocation output;
 		output.createIllegal();
-		DrawIt(script.get(), &output, &cmdline);
+
+		DrawIt(script.get(), &output, &cmdline, true);
+
+		if (!GLEFileExists(inittex_ini)) {
+			cerr << "Error: " << target << " was not created" << endl;
+			exit(1);
+		}
+
+		if (g_verbosity() > 0) {
+			cout << gle::colors::ansi::gleLogo()
+			     << " ["
+			     << gle::colors::ansi::paint(
+			            source,
+			            gle::colors::ansi::BRIGHT_CYAN)
+			     << "] -> ["
+			     << gle::colors::ansi::paint(
+			            target,
+			            gle::colors::ansi::BRIGHT_GREEN)
+			     << "] Success" << endl;
+		}
+
 		exit(0);
 	}
 }

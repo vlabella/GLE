@@ -98,6 +98,10 @@ public:
 	virtual ~SoftwareLocateOutput();
 	virtual void println(const char* str);
 	virtual void printflush(const char* str);
+	bool supportsTerminalFormatting() const override
+	{
+    	return false;
+	}
 signals:
 	void print(const QString str);
 };
