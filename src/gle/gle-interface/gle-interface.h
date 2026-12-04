@@ -760,6 +760,60 @@ public:
 	inline void setFullPath(const std::string& v) { m_FullPath = v; }
 };
 
+struct GLEGhostScriptInfo {
+    bool loaded = false;
+    // Value stored in the GLE configuration.
+    std::string configuredLocation;
+    // Actual DLL/dylib/shared-object selected by the system loader.
+    std::string loadedLocation;
+    // Values returned by gsapi_revision().
+    std::string product;
+    std::string version;
+    std::string copyright;
+    long revision = 0;
+    long revisionDate = 0;
+    // Loader, symbol-resolution, or revision-query error.
+    std::string error;
+    void setRevision(long value){
+    	revision = value;
+    	version = formatGhostScriptRevision(value);
+    }
+private:
+    static std::string formatGhostScriptRevision(long value)
+	{
+	    /*
+	     * Current Ghostscript revisions use:
+	     *
+	     *     10080 -> 10.08.0
+	     *     10071 -> 10.07.1
+	     *
+	     * Older revisions used a shorter major/minor representation.
+	     */
+	    if (value >= 10000) {
+	        const long major = value / 1000;
+	        const long minor = (value / 10) % 100;
+	        const long patch = value % 10;
+
+	        return std::to_string(major) + "." +
+	               (minor < 10 ? "0" : "") + std::to_string(minor) + "." +
+	               std::to_string(patch);
+	    } else {
+	        const long major = value / 100;
+	        const long minor = value % 100;
+
+	        return std::to_string(major) + "." +
+	               (minor < 10 ? "0" : "") + std::to_string(minor);
+	    }
+	}
+};
+
+struct GLEExecutableInfo {
+    bool runnable = false;
+    std::string configuredLocation;
+    std::string version;
+    std::string error;
+};
+
 struct surface_struct;
 
 class DLLCLASS GLEInterface {
@@ -881,8 +935,17 @@ public:
 	DLLFCT void setCmdLineOptionString(const char* name, const char* value, int arg = 0);
 	DLLFCT bool hasCmdLineOptionString(const char* name);
 
-	DLLFCT std::string getGhostScriptLocation();
-	DLLFCT bool isGhostScriptAvailable();
+	// Ghostscript command-line executable.
+	DLLFCT std::string getGhostScriptExecutableLocation() const;
+	DLLFCT GLEExecutableInfo getGhostScriptExecutableInfo() const;
+	DLLFCT bool isGhostScriptExecutableRunnable() const;
+	// Ghostscript dynamically loaded library.
+	DLLFCT std::string getGhostScriptLibraryLocation() const;
+	DLLFCT GLEGhostScriptInfo getGhostScriptLibraryInfo() const;
+	DLLFCT bool isGhostScriptLibraryAvailable() const;
+	GLEExecutableInfo getExecutableInfo(int tool,const std::string& versionArgs = "--version") const;
+	bool isExecutableRunnable(int tool,const std::string& versionArgs = "--version") const;
+
 	DLLFCT std::string getToolLocation(const char* name);
 	DLLFCT std::string getUserConfigLocation();
 

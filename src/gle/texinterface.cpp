@@ -1434,18 +1434,22 @@ void post_run_process(bool result_ok, const char* procname, const string& cmdlin
 	}
 }
 
-bool run_ghostscript(const string& args, const string& outfile, bool redirout, istream* is) {
+bool run_ghostscript(const string& args, const string& outfile, bool redirout, istream* is)
+{
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
-	string cmdline(get_tool_path(GLE_TOOL_GHOSTSCRIPT_CMD, tools));
+	string executable = get_tool_path(GLE_TOOL_GHOSTSCRIPT_CMD, tools);
+    // Check whether a Ghostscript executable is configured.
+    if (executable.empty()) {
+        g_throw_parser_error(
+            "Ghostscript executable not found. "
+            "Install Ghostscript and run 'gle -finddeps' "
+            "to configure its location."
+        );
+        return false;
+    }
+
+	string cmdline = executable;
 	str_try_add_quote(cmdline);
-	/*
-	options unused
-	const string gs_opts(tools->getOptionString(GLE_TOOL_GHOSTSCRIPT_OPTIONS));
-	if (!gs_opts.empty()) {
-		cmdline += " ";
-		cmdline += gs_opts;
-	}
-	*/
 	cmdline += " ";
 	cmdline += args;
 	if (g_verbosity() >= 5) {
@@ -1457,17 +1461,36 @@ bool run_ghostscript(const string& args, const string& outfile, bool redirout, i
 	bool outfile_ok = true;
 	int result = GLE_SYSTEM_OK;
 	if (outfile != "" && IsAbsPath(outfile)) {
-		// Checking if the output file is present is the best way to double check that Ghostscript worked
+		// Remove any previous output before running Ghostscript.
 		TryDeleteFile(outfile);
-		result = GLESystem(cmdline, true, redirout, is, &output);
-		if (!GLEFileExists(outfile)) {
-			outfile_ok = false;
-		}
-	} else {
-		result = GLESystem(cmdline, true, redirout, is, &output);
 	}
-	string output_s = output.str();
-	bool result_ok = (outfile_ok && result == GLE_SYSTEM_OK && str_i_str(output_s, "error:") == -1);
+	result = GLESystem(cmdline, true, redirout, is, &output);
+    if (!outfile.empty() && IsAbsPath(outfile)) {
+        outfile_ok = GLEFileExists(outfile);
+    }
+
+    string output_s = output.str();
+
+    bool result_ok =
+        result == GLE_SYSTEM_OK &&
+        outfile_ok &&
+        str_i_str(output_s, "error:") == -1;
+
+	if (!result_ok) {
+        ostringstream msg;
+        if (result != GLE_SYSTEM_OK) {
+            msg << "Ghostscript executable failed to run: "
+                << executable;
+        } else if (!outfile_ok) {
+            msg << "Ghostscript did not create the expected output file: "
+                << outfile;
+        } else {
+            msg << "Ghostscript reported an error.";
+        }
+        msg << "\nCheck the Ghostscript installation "
+               "or run 'gle -finddeps' to update its location.";
+        g_message(msg.str());
+    }
 	post_run_process(result_ok, "Ghostscript", cmdline, output_s);
 	return (result == GLE_SYSTEM_OK) && outfile_ok;
 }

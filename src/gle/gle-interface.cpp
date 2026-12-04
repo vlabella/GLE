@@ -42,8 +42,11 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <iomanip>
+#include <sstream>
 
-// needed for gs detection
+#ifdef HAVE_GHOSTSCRIPT_LIBRARY
+// -- needed for gs library / DLL detection
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -52,8 +55,21 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+typedef HMODULE LibHandle;
+#define LOAD_LIBRARY(name) LoadLibraryA(name)
+#define GET_SYMBOL(handle, name) GetProcAddress(handle, name)
+#define CLOSE_LIBRARY(handle) FreeLibrary(handle)
 #else
 #include <dlfcn.h>
+typedef void* LibHandle;
+#define LOAD_LIBRARY(name) dlopen(name, RTLD_NOW)
+#define GET_SYMBOL(handle, name) dlsym(handle, name)
+#define CLOSE_LIBRARY(handle) dlclose(handle)
+#endif
+#include <iapi.h>
+#include <gserrors.h>
+#include <ierrors.h>
+#include <gdevdsp.h>
 #endif
 
 #include "all.h"
@@ -630,87 +646,228 @@ bool GLEInterface::hasCmdLineOptionString(const char* name) {
 	return getCmdLine()->hasOption(string(name));
 }
 
-std::string GLEInterface::getGhostScriptLocation()
-{
-	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
 #ifdef _WIN32
-	std::string location =
-		static_cast<CmdLineArgString*>(
-			tools->getOptionValue(GLE_TOOL_GHOSTSCRIPT_CMD)
-		)->getValue();
-
-	if (!IsAbsPath(location)) {
-		return "";
-	}
-	// The Ghostscript DLL is located next to the Ghostscript executable.
-	StripPathComponents(&location, 1);
-	AddDirSep(location);
-#if defined(_WIN64) || defined(__x86_64__) || defined(__ppc64__)
-	location += "gsdll64.dll";
-#else
-	location += "gsdll32.dll";
+static std::string getWindowsErrorMessage(DWORD errorCode)
+{
+    LPSTR buffer = nullptr;
+    const DWORD length = FormatMessageA(
+        FORMAT_MESSAGE_ALLOCATE_BUFFER |
+        FORMAT_MESSAGE_FROM_SYSTEM |
+        FORMAT_MESSAGE_IGNORE_INSERTS,
+        nullptr,
+        errorCode,
+        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+        reinterpret_cast<LPSTR>(&buffer),
+        0,
+        nullptr
+    );
+    if (length == 0 || buffer == nullptr) {
+        std::ostringstream result;
+        result << "Windows loader error " << errorCode;
+        return result.str();
+    }
+    std::string message(buffer, length);
+    LocalFree(buffer);
+    while (!message.empty() &&
+           (message.back() == '\r' ||
+            message.back() == '\n' ||
+            message.back() == ' ')) {
+        message.pop_back();
+    }
+    return message;
+}
 #endif
-	return location;
+
+bool GLEInterface::isGhostScriptLibraryAvailable() const
+{
+    return getGhostScriptLibraryInfo().loaded;
+}
+
+std::string GLEInterface::getGhostScriptLibraryLocation() const
+{
+    ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
+    return get_tool_path(GLE_TOOL_GHOSTSCRIPT_LIB, tools);
+}
+
+GLEGhostScriptInfo GLEInterface::getGhostScriptLibraryInfo() const
+{
+    GLEGhostScriptInfo info;
+    info.loaded = false;
+#ifndef HAVE_GHOSTSCRIPT_LIBRARY
+    info.error = "Ghostscript library / DLL support was not included in this GLE build";
+    return info;
 #else
-	return get_tool_path(GLE_TOOL_GHOSTSCRIPT_LIB, tools);
+    stringstream ss;
+    info.configuredLocation = getGhostScriptLibraryLocation();
+    info.loadedLocation     = info.configuredLocation;
+    LibHandle handle        = LOAD_LIBRARY(info.configuredLocation.c_str());
+    if (!handle) {
+       	#ifdef _WIN32
+		    info.error = "Failed to load " +
+		                 info.configuredLocation + ": " +
+		                 getWindowsErrorMessage(GetLastError());
+		#else
+		    const char* error = dlerror();
+		    info.error = "Failed to load " +
+		                 info.configuredLocation + ": " +
+		                 (error != nullptr ? error : "unknown loader error");
+		#endif
+        return info;
+    }
+    #ifndef _WIN32
+	    // Clear any existing dynamic-loader error before dlsym().
+	    dlerror();
+	#endif
+    auto gsapi_revision = reinterpret_cast<PFN_gsapi_revision>(GET_SYMBOL(handle, "gsapi_revision"));
+    if(gsapi_revision == nullptr){
+        #ifdef _WIN32
+		    info.error =
+		        "Cannot find gsapi_revision in " +
+		        info.configuredLocation + ": " +
+		        getWindowsErrorMessage(GetLastError());
+		#else
+		    const char* symbolError = dlerror();
+		    info.error = "Cannot find gsapi_revision in " +
+    			info.configuredLocation + ": " +
+    			(symbolError != nullptr ? symbolError : "symbol not found");
+		#endif
+        CLOSE_LIBRARY(handle);
+        return info;
+    }
+    // get the path to the shared library
+    #ifdef _WIN32
+        char path[MAX_PATH];
+        if (GetModuleFileNameA(handle, path, MAX_PATH)) {
+        	info.loadedLocation = path;
+        }
+    #else
+        Dl_info dlinfo;
+        if (dladdr((void*)gsapi_revision, &dlinfo) && dlinfo.dli_fname) {
+            info.loadedLocation = dlinfo.dli_fname;
+        }
+    #endif
+    // Call the function to get the revision information
+    gsapi_revision_t gsapi_info;
+    int result = gsapi_revision(&gsapi_info, sizeof(gsapi_info));
+    if (result == 0) {
+        info.loaded       = true;
+        if (gsapi_info.product != nullptr) {
+		    info.product = gsapi_info.product;
+		}
+		if (gsapi_info.copyright != nullptr) {
+		    info.copyright = gsapi_info.copyright;
+		}
+        info.revisionDate = gsapi_info.revisiondate;
+        info.setRevision(gsapi_info.revision);
+    } else {
+        ss << "gsapi_revision call failed with code: " << result;
+        info.error = ss.str();
+        CLOSE_LIBRARY(handle);
+        return info;
+    }
+    CLOSE_LIBRARY(handle);
+    return info;
 #endif
 }
 
-
-bool GLEInterface::isGhostScriptAvailable()
+bool GLEInterface::isExecutableRunnable(int tool,const std::string& versionArgs) const
 {
-#ifndef HAVE_GHOSTSCRIPT
-	return false;
-#else
-	const std::string location = getGhostScriptLocation();
-#ifdef _WIN32
-	HMODULE library = nullptr;
-	// First try the location configured/discovered by GLE.
-	if (!location.empty()) {
-		library = LoadLibraryA(location.c_str());
-	}
-	// If that fails, let Windows search for the Ghostscript DLL.
-	if (library == nullptr) {
-#if defined(_WIN64) || defined(__x86_64__) || defined(__ppc64__)
-		library = LoadLibraryA("gsdll64.dll");
-#else
-		library = LoadLibraryA("gsdll32.dll");
-#endif
-	}
-	if (library == nullptr) {
-		return false;
-	}
-	// Verify that this really is a usable Ghostscript library.
-	const bool available =
-		GetProcAddress(library, "gsapi_revision") != nullptr;
-	FreeLibrary(library);
-	return available;
-#else
-	void* library = nullptr;
-	// First try the location configured/discovered by GLE.
-	if (!location.empty()) {
-		library = dlopen(location.c_str(), RTLD_LAZY);
-	}
+    return getExecutableInfo(tool, versionArgs).runnable;
+}
 
-	// If that fails, let the system loader search for Ghostscript.
-	if (library == nullptr) {
-#ifdef __APPLE__
-		library = dlopen("libgs.dylib", RTLD_LAZY);
-#else
-		library = dlopen("libgs.so", RTLD_LAZY);
-#endif
-	}
+GLEExecutableInfo GLEInterface::getExecutableInfo(
+    int tool,
+    const std::string& versionArgs) const
+{
+    GLEExecutableInfo info;
 
-	if (library == nullptr) {
-		return false;
+    // Get the executable configured in glerc.
+    ConfigSection* tools =
+        g_Config.getSection(GLE_CONFIG_TOOLS);
+
+    info.configuredLocation = get_tool_path(tool, tools);
+
+    if (info.configuredLocation.empty()) {
+        info.error = "No executable has been configured";
+        return info;
+    }
+
+    // Construct the command line.
+    std::string cmdline = info.configuredLocation;
+
+    // Quote paths containing spaces.
+    str_try_add_quote(cmdline);
+
+    if (!versionArgs.empty()) {
+        cmdline += " ";
+        cmdline += versionArgs;
+    }
+
+    // Execute and capture output.
+    std::ostringstream output;
+
+    const int result = GLESystem(
+        cmdline,
+        true,
+        true,
+        nullptr,
+        &output
+    );
+
+    std::string resultText = output.str();
+    str_trim_both(resultText);
+
+    if (result != GLE_SYSTEM_OK) {
+        info.error =
+            "Failed to execute '" +
+            info.configuredLocation + "'";
+
+        if (!resultText.empty()) {
+            info.error += ": " + resultText;
+        }
+
+        return info;
+    }
+
+    if (resultText.empty()) {
+        info.error = "Executable returned no version information";
+        return info;
+    }
+    // Extract the first meaningful version line.
+	std::istringstream lines(resultText);
+	std::string line;
+	while (std::getline(lines, line)) {
+	    str_trim_both(line);
+	    if (line.empty())
+	        continue;
+	    // MiKTeX emits this warning when running elevated.
+	    if (str_i_str(line, "security risk:") != -1)
+	        continue;
+	    info.version = line;
+	    break;
 	}
-	// Verify that this really is a usable Ghostscript library.
-	const bool available =
-		dlsym(library, "gsapi_revision") != nullptr;
-	dlclose(library);
-	return available;
-#endif
-#endif
+	if (info.version.empty()) {
+	    info.error = "Executable returned no version information: " + resultText;
+	    return info;
+	}
+	info.runnable = true;
+	return info;
+}
+
+std::string GLEInterface::getGhostScriptExecutableLocation() const
+{
+    ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
+    return get_tool_path(GLE_TOOL_GHOSTSCRIPT_CMD, tools);
+}
+
+bool GLEInterface::isGhostScriptExecutableRunnable() const
+{
+    return isExecutableRunnable(GLE_TOOL_GHOSTSCRIPT_CMD);;
+}
+
+GLEExecutableInfo GLEInterface::getGhostScriptExecutableInfo() const
+{
+    return getExecutableInfo(GLE_TOOL_GHOSTSCRIPT_CMD);
 }
 
 string GLEInterface::getToolLocation(const char* name) {

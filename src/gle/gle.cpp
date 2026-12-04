@@ -292,101 +292,132 @@ void do_run_other_version(ConfigCollection& coll, int argc, char **argv) {
 	}
 }
 
-gle::colors::AlignedPrint ap(24,
-	"",
-	gle::colors::ansi::BasicColor::Cyan,
-	gle::colors::ansi::BasicColor::White,
-	true,
-	true);
-
 void do_show_info()
 {
+
+	gle::colors::AlignedPrint ap(24,
+	":",
+	gle::colors::ansi::BRIGHT_CYAN,
+	gle::colors::ansi::BRIGHT_WHITE);
+
+	gle::colors::AlignedHeading h(50,"-",gle::colors::ansi::BRIGHT_CYAN);
+
 	string version, bdate, usrlib;
 	g_get_version(&version);
 	g_get_build_date(&bdate);
 
 	GLEInterface* iface = GLEGetInterfacePointer();
-
-	cout << gle::colors::ansi::gleLogo() << endl;
-	cout << ap("Version:", version) << endl;
-
-	if (!bdate.empty()) {
-		cout << ap("Build date:", bdate) << endl;
-	}
-	cout << ap("GLE_TOP:", GLE_TOP_DIR) << endl;
-	cout << ap("GLE_BIN_DIR:", GLE_BIN_DIR) << endl;
+	cout << gle::colors::ansi::gleLogo() << " - Program Information" << endl;
+	cout << h("General") << endl;
+	cout << ap("Version", version) << endl;
+	cout << ap("GLE_TOP", GLE_TOP_DIR) << endl;
+	cout << ap("GLE_BIN_DIR", GLE_BIN_DIR) << endl;
 	const char* pusr_lib = getenv("GLE_USRLIB");
 	if (pusr_lib != NULL) {
 		usrlib = pusr_lib;
 	}
-	cout << ap("GLE_USRLIB:", usrlib) << endl;
+	cout << ap("GLE_USRLIB", usrlib) << endl;
 	// Test for existence of configuration files.
 	const string not_found =" " + gle::colors::ansi::paint("NOT FOUND",gle::colors::ansi::BRIGHT_RED);
-
 	string fname = GLE_TOP_DIR + DIR_SEP + "glerc";
-	cout << ap("GLERC (global):", fname);
+	cout << ap("GLERC (global)", fname);
 	if (!GLEFileExists(fname)) {cout << not_found;}
 	cout << endl;
 	fname = iface->getUserConfigLocation();
-
-	cout << ap("GLERC (user):", fname);
+	cout << ap("GLERC (user)", fname);
 	if (!GLEFileExists(fname)) {cout << not_found;}
 	cout << endl;
 	fname = GLE_TOP_DIR + DIR_SEP + "inittex.ini";
-
-	cout << ap("inittex.ini:", fname);
+	cout << ap("inittex.ini", fname);
 	if (!GLEFileExists(fname)) {cout << not_found;}
 	cout << endl;
-	// Ghostscript support.
-	cout << ap(
-		"Ghostscript support:",
-		g_has_ghostscript_support() ? "Yes" : "No"
-	) << endl;
-
-	cout << ap(
-		"Ghostscript available:",
-		g_is_ghostscript_available() ? "Yes" : "No"
-	) << endl;
-
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
-
-	const string& gs_cmd =
-		((CmdLineArgString*)tools->getOptionValue(
-			GLE_TOOL_GHOSTSCRIPT_CMD
-		))->getValue();
-
-	if (!gs_cmd.empty()) {
-		cout << ap("Ghostscript:", gs_cmd) << endl;
-	}
-
-	CmdLineArgString* gslib =
-		(CmdLineArgString*)tools->getOptionValue(
-			GLE_TOOL_GHOSTSCRIPT_LIB
-		);
-
-	if (!gslib->isDefault()) {
-		cout << ap("GS library:", gslib->getValue()) << endl;
-	}
-
-	// Rendering support.
-	cout << ap(
-		"Bitmap import:",
-		g_bitmap_supported_types()
-	) << endl;
-
-	cout << ap(
-		"Cairo support:",
-		g_has_cairo() ? "Yes" : "No"
-	) << endl;
-
+	// -- Rendering support.
+	cout << h("Rendering") << endl;
+	cout << ap("Bitmap import",g_bitmap_supported_types()) << endl;
+	cout << ap("Cairo support",g_has_cairo() ? "Yes" : "No") << endl;
+	string hp = "No";
 #ifdef HAVE_POPPLER
-	cout << ap("Poppler PDF support:", "Yes") << endl;
-#else
-	cout << ap("Poppler PDF support:", "No") << endl;
+	hp = "Yes";
 #endif
+	cout << ap("Poppler PDF support",hp) << endl;
+
+	// -- build information
+	cout << h("Build") << endl;
+	cout << ap("OS", GLE_BUILD_OS) << endl;
+	cout << ap("Date", bdate) << endl;
+	cout << ap("OS Version",    GLE_BUILD_OS_VERSION    ) << endl;
+	cout << ap("Architecture",GLE_BUILD_ARCH) << endl;
+	ostringstream bitness;
+	bitness << GLE_BUILD_BITNESS << "-bit";
+	cout << ap("Bitness",bitness.str()) << endl;
+	ostringstream compiler;
+	compiler << GLE_BUILD_COMPILER << " " << GLE_BUILD_COMPILER_VER;
+	cout << ap("Compiler",compiler.str()) << endl;
+	ap.m_skipEmpty = true;
+	ap.print("macOS deployment target",GLE_BUILD_DEPLOYMENT_TARGET);
+	ap.m_skipEmpty = false;
+	#ifdef GLE_DEBUG_BUILD
+		auto cs = ap.m_color2;
+		ap.m_color2 = gle::colors::ansi::BRIGHT_RED;
+    	cout << ap("Type", "Debug") << endl;
+    	ap.m_color2 = cs;
+	#endif
+    ap.m_skipEmpty = true;
+    ap.print("GhostPDL version",GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION);
+    ap.m_skipEmpty = false;
+
+	// -- Ghostscript support.
+	cout << h("Ghostscript") << endl;
+	const GLEExecutableInfo gsExe = iface->getExecutableInfo(GLE_TOOL_GHOSTSCRIPT_CMD);
+	cout << ap("Executable",gsExe.configuredLocation.empty() ? "(not configured)" : gsExe.configuredLocation) << endl;
+	cout << ap("Executable runnable",gsExe.runnable ? "Yes" : "No") << endl;
+	cout << ap("Executable version",    gsExe.version    ) << endl;
+	ap.m_skipEmpty = true;
+	ap.print("Executable error",gsExe.error);
+	ap.m_skipEmpty = false;
+	// Ghostscript library.
+	cout << ap("Library support",g_has_ghostscript_library_support() ? "Yes" : "No") << endl;
+	const GLEGhostScriptInfo gsLib = iface->getGhostScriptLibraryInfo();
+	cout << ap("Library",gsLib.configuredLocation.empty() ? "(not configured)" : gsLib.configuredLocation )<< endl;
+	cout << ap("Library available",gsLib.loaded ? "Yes" : "No") << endl;
+	if (gsLib.loaded) {
+	    cout << ap("Library loaded from",    gsLib.loadedLocation    ) << endl;
+	    cout << ap("Product",        gsLib.product        ) << endl;
+	    cout << ap("Library version",    gsLib.version    ) << endl;
+	} else if (!gsLib.error.empty()) {
+	    cout << ap("Library error",    gsLib.error    ) << endl;
+	}
+	const GLEExecutableInfo latex = iface->getExecutableInfo(GLE_TOOL_LATEX_CMD);
+	const GLEExecutableInfo pdflatex = iface->getExecutableInfo(GLE_TOOL_PDFTEX_CMD);
+	const GLEExecutableInfo dvips = iface->getExecutableInfo(GLE_TOOL_DVIPS_CMD);
+
+	cout << h("LaTeX") << endl;
+
+	ap.print("LaTeX executable", latex.configuredLocation);
+	ap.print("LaTeX runnable", latex.runnable ? "Yes" : "No");
+	ap.print("LaTeX version", latex.version);
+	ap.m_skipEmpty = true;
+	ap.print("Executable error",latex.error);
+	ap.m_skipEmpty = false;
+
+	ap.print("PDFLaTeX executable", pdflatex.configuredLocation);
+	ap.print("PDFLaTeX runnable", pdflatex.runnable ? "Yes" : "No");
+	ap.print("PDFLaTeX version", pdflatex.version);
+	ap.m_skipEmpty = true;
+	ap.print("Executable error",pdflatex.error);
+	ap.m_skipEmpty = false;
+
+	ap.print("DVIPS executable", dvips.configuredLocation);
+	ap.print("DVIPS runnable", dvips.runnable ? "Yes" : "No");
+	ap.print("DVIPS version", dvips.version);
+	ap.m_skipEmpty = true;
+	ap.print("Executable error",dvips.error);
+	ap.m_skipEmpty = false;
 
 	do_wait_for_enter_exit(0);
 }
+
 void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 	// Generate inittex.ini from init.tex
 	if (cmdline.hasOption(GLE_OPT_MKINITTEX)) {
@@ -697,12 +728,14 @@ static void set_render_engine_from_options(CmdLineObj& cmdline)
     const bool forceGhostscript =
         cmdline.hasOption(GLE_OPT_GHOSTSCRIPT);
 
+    // The two options are mutually exclusive.
     if (forceCairo && forceGhostscript) {
         g_throw_parser_error(
             "options '-cairo' and '-ghostscript' cannot be used together"
         );
     }
 
+    // Explicit Cairo selection.
     if (forceCairo) {
         if (!g_has_cairo()) {
             g_throw_parser_error(
@@ -715,44 +748,14 @@ static void set_render_engine_from_options(CmdLineObj& cmdline)
         return;
     }
 
+    // Explicit Ghostscript selection.
     if (forceGhostscript) {
-        if (!g_has_ghostscript_support()) {
-            g_throw_parser_error(
-                "Ghostscript rendering requested, but Ghostscript support "
-                "was not included in this build"
-            );
-        }
-
-        if (!g_is_ghostscript_available()) {
-            g_throw_parser_error(
-                "Ghostscript rendering requested, but the Ghostscript "
-                "library could not be found or loaded"
-            );
-        }
-
         g_set_render_engine(GLERenderEngine::Ghostscript);
         return;
     }
 
-    /*
-     * Default: prefer Ghostscript and fall back to Cairo.
-     */
-    if (g_has_ghostscript_support() &&
-        g_is_ghostscript_available()) {
-        g_set_render_engine(GLERenderEngine::Ghostscript);
-        return;
-    }
-
-    if (g_has_cairo()) {
-        g_set_render_engine(GLERenderEngine::Cairo);
-        return;
-    }
-
-    g_throw_parser_error(
-        "no rendering engine is available; "
-        "Ghostscript is unavailable and Cairo support "
-        "was not included in this build"
-    );
+    // Default rendering engine.
+    g_set_render_engine(GLERenderEngine::Ghostscript);
 }
 
 bool has_pdflatex(CmdLineObj* cmdline) {

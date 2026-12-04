@@ -290,8 +290,9 @@ bool g_is_render_engine_cairo();
 bool g_is_render_engine_ghostscript();
 const char* g_get_render_engine_name();
 bool g_has_cairo();
-bool g_has_ghostscript_support();
-bool g_is_ghostscript_available();
+bool g_has_ghostscript_library_support();
+bool g_is_ghostscript_library_available();
+bool g_is_ghostscript_executable_runnable();
 
 void g_resetfont();
 

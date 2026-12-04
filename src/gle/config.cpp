@@ -54,6 +54,8 @@
 #include "gprint.h"
 #include "config.h"
 #include "drawit.h"
+#include "gle-colors.h"
+
 
 #ifdef _WIN32
 	#include <windows.h>
@@ -375,32 +377,29 @@ void do_wait_for_enter_exit(int exitcode) {
 
 class GLEProgressIndicatorInterface : public GLEProgressIndicator {
 private:
-	std::string m_chars;
-	size_t m_count;
+    std::string m_chars = "|/-\\";
+    size_t m_count = 0;
+
 protected:
-	GLEInterface* m_Iface;
+    GLEInterface* m_Iface;
+
 public:
-	GLEProgressIndicatorInterface(GLEInterface* iface);
-	virtual ~GLEProgressIndicatorInterface();
-	virtual void indicate();
+    explicit GLEProgressIndicatorInterface(GLEInterface* iface)
+        : m_Iface(iface)
+    {
+    }
+    void indicate() override
+    {
+        const char ch = m_chars[m_count % m_chars.size()];
+        char text[] = { '\r', ch, '\0' };
+        m_Iface->getOutput()->printflush(text);
+        ++m_count;
+    }
+    void finish()
+    {
+        m_Iface->getOutput()->printflush("\r \r");
+    }
 };
-
-GLEProgressIndicatorInterface::GLEProgressIndicatorInterface(GLEInterface* iface) {
-	m_Iface = iface;
-	m_chars = "|/-\\";
-	m_count = 0;
-}
-
-GLEProgressIndicatorInterface::~GLEProgressIndicatorInterface() {
-}
-
-void GLEProgressIndicatorInterface::indicate() {
-	m_Iface->getOutput()->printflush(".");
-	//m_Iface->getOutput()->printflush(&m_chars[m_count]);
-	//m_Iface->getOutput()->printflush("\b");
-	//m_count++;
-	//if(m_count >= m_chars.length()){m_count=0;}
-}
 
 string get_tool_path(int tool, ConfigSection* tools) {
 	string path(tools->getOptionString(tool));
@@ -416,7 +415,9 @@ string get_tool_path(int tool, ConfigSection* tools) {
 	return GLEExpandEnvironmentVariables(path);
 }
 
-void find_deps(const string& loc, GLEInterface* iface) {
+void find_deps(const string& loc, GLEInterface* iface)
+{
+	gle::colors::AlignedPrint ap(24);
 	vector<GLEFindEntry*> tofind;
 	vector<string*> result;
 	string gle_paths = ";";
@@ -429,7 +430,7 @@ void find_deps(const string& loc, GLEInterface* iface) {
 #endif
 	// Create GLEFindEntry for each tool (ghostscript, pdflatex, ...)
 	ConfigSection* tools = collection->getSection(GLE_CONFIG_TOOLS);
-	for (int j = 0; j <= GLE_TOOL_GHOSTSCRIPT_LIB; j++) {
+	for (int j = 0; j <= GLE_TOOL_GHOSTSCRIPT_CMD; j++) {
 		CmdLineArgString* strarg = (CmdLineArgString*)tools->getOption(j)->getArg(0);
 		GLEFindEntry* findTool = new GLEFindEntry(strarg->getValuePtr());
 		char_separator separator(",", ";");
@@ -454,9 +455,7 @@ void find_deps(const string& loc, GLEInterface* iface) {
 	// Initialize output and progress indicator
 	GLEOutputStream* output = iface->getOutput();
 	ostringstream out1;
-	out1 << "Running GLE -finddeps \"";
-	out1 << loc;
-	out1 << ("\" to locate installed software (e.g., Ghostscript and LaTeX): ");
+	out1 << gle::colors::ansi::gleLogo()  << " - Searching for installed software in '" << loc << "'...";
 	output->println(out1.str().c_str());
 	GLEProgressIndicatorInterface progress(iface);
 	// Perform search at specified location
@@ -524,6 +523,7 @@ void find_deps(const string& loc, GLEInterface* iface) {
 		CmdLineArgString* gslib_stra = (CmdLineArgString*)tools->getOption(GLE_TOOL_GHOSTSCRIPT_LIB)->getArg(0);
 		gslib_stra->setValue(gslibloc.c_str());
 	//}
+	progress.finish();
 	output->println();
 	// Write installed GLE's to config section
 	ConfigSection* gle = collection->getSection(GLE_CONFIG_GLE);
@@ -559,20 +559,29 @@ void find_deps(const string& loc, GLEInterface* iface) {
 			}
 		}
 	} else if (installs->size() == 1) {
-		out << "Found: GLE in " << installs->getValue2(0) << endl;
+		out << ap("GLE", installs->getValue2(0)) << '\n';
 		// Do not need to remember installed GLEs if there is only one
 		// because then the "-v" option makes no sense
 		installs->reset();
 	}
-	// Show locations of other tools
-	for (int j = 0; j <= GLE_TOOL_GHOSTSCRIPT_LIB; j++) {
-		CmdLineOption* opt = tools->getOption(j);
-		CmdLineArgString* strarg = (CmdLineArgString*)opt->getArg(0);
-		if (strarg->isDefault()) {
-			out << "Found: " << opt->getName() << " in '?'" << endl;
-		} else {
-			out << "Found: " << opt->getName() << " in '" << strarg->getValue() << "'" << endl;
-		}
+	const char* labels[] = {
+	    "PDFLaTeX",
+	    "LaTeX",
+	    "DVIPS",
+	    "Ghostscript executable",
+	    "Ghostscript library"
+	};
+
+	for (int j = 0; j <= GLE_TOOL_GHOSTSCRIPT_LIB; ++j) {
+	    CmdLineOption* opt = tools->getOption(j);
+
+	    CmdLineArgString* arg =
+	        static_cast<CmdLineArgString*>(opt->getArg(0));
+
+	    const std::string location =
+	        arg->isDefault() ? "(not found)" : arg->getValue();
+
+	    out << ap(labels[j], location) << '\n';
 	}
 	output->println(out.str().c_str());
 	for (unsigned int i = 0; i < tofind.size(); i++) {
@@ -786,7 +795,7 @@ void do_save_config() {
 	bool is_ok = try_save_config(user_conf, iface, true);
 	if (!is_ok) {
 		ostringstream err;
-		err << ">>> Can't write to config file '" << conf_name << "'" << endl;
+		err << ">>> Can't write to config file '" << user_conf << "'" << endl;
 		GLEOutputStream* output = iface->getOutput();
 		output->println(err.str().c_str());
 	}

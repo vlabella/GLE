@@ -624,7 +624,7 @@ void GLEMainWindow::initLibGS()
 	QString location = settings->getLibGSLocation();
 	if (fct->loadLibrary(location, error) != 0) {
 		// Next try the location proposed by GLE
-		string gsloc = gleInterface->getGhostScriptLocation();
+		string gsloc = gleInterface->getGhostScriptLibraryLocation();
 		location = QString::fromUtf8(gsloc.c_str());
 		if (fct->loadLibrary(location, error) == 0) {
 			found = true;

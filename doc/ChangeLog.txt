@@ -67,6 +67,17 @@
     - Added automatic fallback to Cairo when Ghostscript is unavailable.
     - The -cairo and -ghostscript options now require the selected rendering engine to be available and otherwise report an error.
     - Improved -info output to report available rendering-engine support.
+    - Separated Ghostscript executable and shared-library detection, allowing command-line GLE to use Ghostscript independently of compiled Ghostscript library support.
+    - Added runtime validation and version reporting for Ghostscript executables and shared libraries.
+    - Improved Ghostscript library loading diagnostics, including resolved library paths and loader errors.
+    - Updated QGLE to use the configured Ghostscript library location independently of the executable.
+    - Improved dependency discovery output with aligned formatting and a single-line progress indicator.
+    - Expanded -info reporting with build platform, architecture, bitness, compiler, build configuration, and dependency versions.
+    - Added executable validation and version reporting for LaTeX, PDFLaTeX, and DVIPS.
+    - Improved GhostPDL version detection for macOS Homebrew builds.
+    - Updated CMake Ghostscript library detection and added explicit Qt6 and GhostPDL requirements for QGLE builds.
+    - Added reusable ANSI-colored formatting utilities for command-line information and diagnostics.
+    - Improved error reporting when external Ghostscript execution fails.
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package

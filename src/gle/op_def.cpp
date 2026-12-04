@@ -36,6 +36,7 @@
  *                                                                      *
  ************************************************************************/
 
+#include <iostream>
 #include "op_def.h"
 #include "color.h"
 //using namespace std;

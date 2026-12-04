@@ -90,7 +90,7 @@ int main() {
         }
     #endif
 
-    // Call the function to gete the revision information
+    // Call the function to get the revision information
     gsapi_revision_t info;
 
     int result = gsapi_revision(&info, sizeof(info));

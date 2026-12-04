@@ -55,16 +55,25 @@ GSLibFunctions::~GSLibFunctions() {
 }
 
 QString GSLibFunctions::getVersion() {
-	gsapi_revision_t rv;
-	/* check DLL version */
+	gsapi_revision_t rv{};
 	if (gsapi_revision(&rv, sizeof(rv)) != 0) {
-		return "ERR";
-	} else {
-		int major = rv.revision / 100;
-		int minor = rv.revision % 100;
-		if (minor < 10) return QString("%1.0%2").arg(major).arg(minor);
-		else return QString("%1.%2").arg(major).arg(minor);
+	  return "ERR";
 	}
+	if (rv.revision >= 10000) {
+	  const long major = rv.revision / 1000;
+	  const long minor = (rv.revision / 10) % 100;
+	  const long patch = rv.revision % 10;
+	  return QString("%1.%2.%3")
+	      .arg(major)
+	      .arg(minor, 2, 10, QChar('0'))
+	      .arg(patch);
+	}
+
+	const long major = rv.revision / 100;
+	const long minor = rv.revision % 100;
+	return QString("%1.%2")
+	  .arg(major)
+	  .arg(minor, 2, 10, QChar('0'));
 }
 
 int GSLibFunctions::getVersionMajor() {
@@ -73,25 +82,29 @@ int GSLibFunctions::getVersionMajor() {
 	if (gsapi_revision(&rv, sizeof(rv)) != 0) {
 		return -1;
 	} else {
-		return rv.revision / 100;
+		const long major = rv.revision / 100;
+		if (rv.revision >= 10000) {
+			const long major = rv.revision / 1000;
+	  	}
+		return major;
 	}
 }
 
 void GSLibFunctions::resetFunctions() {
-	gsapi_revision = NULL;
-	gsapi_new_instance = NULL;
-	gsapi_delete_instance = NULL;
-	gsapi_init_with_args = NULL;
-	gsapi_run_string = NULL;
-	gsapi_run_string_with_length = NULL;
-	gsapi_run_string_begin = NULL;
-	gsapi_run_string_continue = NULL;
-	gsapi_run_string_end = NULL;
-	gsapi_exit = NULL;
-	gsapi_set_stdio = NULL;
-	gsapi_set_poll = NULL;
-	gsapi_set_display_callback = NULL;
-	gsapi_register_callout = NULL;
+   gsapi_revision               = NULL;
+   gsapi_new_instance           = NULL;
+   gsapi_delete_instance        = NULL;
+   gsapi_init_with_args         = NULL;
+   gsapi_run_string             = NULL;
+   gsapi_run_string_with_length = NULL;
+   gsapi_run_string_begin       = NULL;
+   gsapi_run_string_continue    = NULL;
+   gsapi_run_string_end         = NULL;
+   gsapi_exit                   = NULL;
+   gsapi_set_stdio              = NULL;
+   gsapi_set_poll               = NULL;
+   gsapi_set_display_callback   = NULL;
+   gsapi_register_callout       = NULL;
 }
 
 bool GSLibFunctions::isLoaded() {

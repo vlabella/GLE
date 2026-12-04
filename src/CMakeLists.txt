@@ -70,7 +70,7 @@ option(BUILD_MANPAGES "Build manpages for Linux." ${BUILD_MANPAGES_DEFAULT})
 option(INSTALL_EXAMPLES "Install examples from gle-library defined by EXAMPLES_TO_INSTALL." OFF)
 option(CONSOLE_COLORS "Use ANSI color codes for console output." ON)
 option(INSTALL_CREATE_FILETYPE_ASSOCIATION "Create filetype association for .gle files during installation phase" OFF)
-option(WITH_GHOSTSCRIPT "Build GLE with Ghostscript support" ON)
+option(WITH_GHOSTSCRIPT_LIBRARY "Build GLE with Ghostscript library (PDL) support" ON)
 option(USE_POPPLER_GLIB	"Use the Poppler GLib interface instead of the C++ interface" OFF)
 #
 # -- List names of examples to include from gle-library in installation and distributable packages
@@ -511,79 +511,233 @@ if(WIN32 AND Iconv_FOUND)
 	message(STATUS "Iconv target LOCATION = ${_iconv_location}")
 endif()
 
-option(WITH_GHOSTSCRIPT "Build GLE with Ghostscript support" ON)
+#
+# -- Ghostscript/GhostPDL library support
+#
+set(HAVE_GHOSTSCRIPT_LIBRARY FALSE)
+set(GHOSTPDL_VERSION "")
+set(GHOSTSCRIPT_VERSION "")
+set(GHOSTPDL_INCLUDE_DIRS "")
 
-if(WITH_GHOSTSCRIPT)
-	#
-	# -- Ghostscript/GhostPDL headers only.
-	# -- GLE loads the installed Ghostscript library at runtime.
-	#
-	find_path(GDIR1 iapi.h
-		PATHS ${GHOSTPDL_ROOT}
-		PATH_SUFFIXES psi base devices ghostscript
-	)
-	find_path(GDIR2 gdevdsp.h
-		PATHS ${GHOSTPDL_ROOT}
-		PATH_SUFFIXES psi base devices ghostscript
-	)
-	find_path(GDIR3 gserrors.h
-		PATHS ${GHOSTPDL_ROOT}
-		PATH_SUFFIXES psi base devices ghostscript
-	)
-	if(GDIR1 AND GDIR2 AND GDIR3)
-		list(APPEND GHOSTPDL_INCLUDE_DIRS
-			${GDIR1}
-			${GDIR2}
-			${GDIR3}
-		)
-		set(HAVE_GHOSTSCRIPT TRUE)
-		#
-		# -- Get GhostPDL/Ghostscript version
-		#
-		set(GHOSTPDL_VERSION_MAK "${GHOSTPDL_ROOT}/base/version.mak")
-		if(EXISTS "${GHOSTPDL_VERSION_MAK}")
-			file(STRINGS "${GHOSTPDL_VERSION_MAK}" GHOSTPDL_VERSION_LINES
-				REGEX "^GS_VERSION_(MAJOR|MINOR)="
-			)
-			foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
-				if(_line MATCHES "^GS_VERSION_MAJOR=([0-9]+)")
-					set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
-				elseif(_line MATCHES "^GS_VERSION_MINOR=([0-9]+)")
-					set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
-				endif()
-			endforeach()
-			if(DEFINED GHOSTPDL_VERSION_MAJOR
-			   AND DEFINED GHOSTPDL_VERSION_MINOR)
-				set(GHOSTPDL_VERSION
-					"${GHOSTPDL_VERSION_MAJOR}.${GHOSTPDL_VERSION_MINOR}"
-				)
-			endif()
-		endif()
-	else()
-		message(WARNING "Ghostscript support requested, but required headers were not found")
-	endif()
+if(WITH_GHOSTSCRIPT_LIBRARY)
+    #
+    # -- Locate Ghostscript API headers
+    #
+    find_path(GDIR1 iapi.h
+        PATHS ${GHOSTPDL_ROOT}
+        PATH_SUFFIXES psi base devices ghostscript
+    )
+    find_path(GDIR2 gdevdsp.h
+        PATHS ${GHOSTPDL_ROOT}
+        PATH_SUFFIXES psi base devices ghostscript
+    )
+    find_path(GDIR3 gserrors.h
+        PATHS ${GHOSTPDL_ROOT}
+        PATH_SUFFIXES psi base devices ghostscript
+    )
+    if(GDIR1 AND GDIR2 AND GDIR3)
+        list(APPEND GHOSTPDL_INCLUDE_DIRS
+            "${GDIR1}"
+            "${GDIR2}"
+            "${GDIR3}"
+        )
+        list(REMOVE_DUPLICATES GHOSTPDL_INCLUDE_DIRS)
+        set(HAVE_GHOSTSCRIPT_LIBRARY TRUE)
+        #
+        # -- Determine GhostPDL version from the source tree.
+        # -- Used primarily for Windows/source builds.
+        #
+        if(GHOSTPDL_ROOT)
+            set(GHOSTPDL_VERSION_MAK
+                "${GHOSTPDL_ROOT}/base/version.mak"
+            )
+
+            if(EXISTS "${GHOSTPDL_VERSION_MAK}")
+
+                file(STRINGS "${GHOSTPDL_VERSION_MAK}"
+                    GHOSTPDL_VERSION_LINES
+                    REGEX "^GS_VERSION_(MAJOR|MINOR)[ \t]*="
+                )
+
+                unset(GHOSTPDL_VERSION_MAJOR)
+                unset(GHOSTPDL_VERSION_MINOR)
+
+                foreach(_line IN LISTS GHOSTPDL_VERSION_LINES)
+
+                    if(_line MATCHES
+                       "^GS_VERSION_MAJOR[ \t]*=[ \t]*([0-9]+)")
+                        set(GHOSTPDL_VERSION_MAJOR "${CMAKE_MATCH_1}")
+
+                    elseif(_line MATCHES
+                           "^GS_VERSION_MINOR[ \t]*=[ \t]*([0-9]+)")
+                        set(GHOSTPDL_VERSION_MINOR "${CMAKE_MATCH_1}")
+                    endif()
+
+                endforeach()
+
+                if(DEFINED GHOSTPDL_VERSION_MAJOR
+                   AND DEFINED GHOSTPDL_VERSION_MINOR)
+
+                    set(GHOSTPDL_VERSION
+                        "${GHOSTPDL_VERSION_MAJOR}.${GHOSTPDL_VERSION_MINOR}"
+                    )
+
+                endif()
+
+            endif()
+        endif()
+        #
+        # -- macOS Homebrew fallback.
+        #
+        # -- Homebrew installs headers under:
+        #
+        #    .../Cellar/ghostscript/<version>/include/ghostscript
+        #
+        # -- Resolve the actual include directory rather than relying
+        # -- on /opt/homebrew or /usr/local.
+        #
+        if(APPLE AND NOT GHOSTPDL_VERSION)
+            file(REAL_PATH "${GDIR1}"
+                GHOSTPDL_REAL_INCLUDE_DIR
+            )
+            if(GHOSTPDL_REAL_INCLUDE_DIR MATCHES
+               "/Cellar/ghostscript/([0-9]+\\.[0-9]+\\.[0-9]+)/include/ghostscript$")
+                set(GHOSTPDL_VERSION "${CMAKE_MATCH_1}")
+            endif()
+        endif()
+        #
+        # -- macOS fallback: versioned libgpdl.dylib.
+        #
+        # -- This provides major/minor when the package version
+        # -- cannot be recovered from the header installation path.
+        #
+        if(APPLE AND NOT GHOSTPDL_VERSION)
+            # Headers normally live in <prefix>/include/ghostscript.
+            get_filename_component(
+                GHOSTPDL_INCLUDE_PARENT
+                "${GDIR1}"
+                DIRECTORY
+            )
+            get_filename_component(
+                GHOSTPDL_INSTALL_PREFIX
+                "${GHOSTPDL_INCLUDE_PARENT}"
+                DIRECTORY
+            )
+            set(GHOSTPDL_LIBRARY
+                "${GHOSTPDL_INSTALL_PREFIX}/lib/libgpdl.dylib"
+            )
+            if(EXISTS "${GHOSTPDL_LIBRARY}")
+                file(REAL_PATH "${GHOSTPDL_LIBRARY}"
+                    GHOSTPDL_LIBRARY_REAL
+                )
+                get_filename_component(
+                    GHOSTPDL_LIBRARY_NAME
+                    "${GHOSTPDL_LIBRARY_REAL}"
+                    NAME
+                )
+                if(GHOSTPDL_LIBRARY_NAME MATCHES
+                   "^libgpdl\\.([0-9]+)\\.([0-9]+)\\.dylib$")
+                    set(GHOSTPDL_VERSION
+                        "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}"
+                    )
+                endif()
+            endif()
+        endif()
+        #
+        # -- Probe the currently installed Ghostscript runtime library.
+        #
+        # -- This is diagnostic only. It must not be used as the
+        # -- GhostPDL headers version.
+        #
+        set(GHOSTSCRIPT_VERSION_SOURCE
+            "${CMAKE_SOURCE_DIR}/dev_tools/ghostscript_version.cpp"
+        )
+        if(NOT CMAKE_CROSSCOMPILING)
+            try_run(
+                GHOSTSCRIPT_VERSION_RUN_RESULT
+                GHOSTSCRIPT_VERSION_COMPILE_RESULT
+                "${CMAKE_BINARY_DIR}/CMakeFiles/GhostscriptVersion"
+                "${GHOSTSCRIPT_VERSION_SOURCE}"
+                CMAKE_FLAGS
+                    "-DINCLUDE_DIRECTORIES=${GHOSTPDL_INCLUDE_DIRS}"
+                LINK_LIBRARIES
+                    "${CMAKE_DL_LIBS}"
+                COMPILE_OUTPUT_VARIABLE
+                    GHOSTSCRIPT_VERSION_COMPILE_OUTPUT
+                RUN_OUTPUT_VARIABLE
+                    GHOSTSCRIPT_VERSION
+            )
+            if(NOT GHOSTSCRIPT_VERSION_COMPILE_RESULT)
+                message(WARNING
+                    "Unable to compile Ghostscript runtime version probe:\n"
+                    "${GHOSTSCRIPT_VERSION_COMPILE_OUTPUT}"
+                )
+            elseif(NOT "${GHOSTSCRIPT_VERSION_RUN_RESULT}" STREQUAL "0")
+                message(WARNING
+                    "Unable to determine Ghostscript runtime version: "
+                    "probe returned ${GHOSTSCRIPT_VERSION_RUN_RESULT}"
+                )
+                set(GHOSTSCRIPT_VERSION "")
+            else()
+                string(STRIP
+                    "${GHOSTSCRIPT_VERSION}"
+                    GHOSTSCRIPT_VERSION
+                )
+            endif()
+        endif()
+        #
+        # -- Report detected Ghostscript configuration
+        #
+        message(STATUS "Ghostscript library support: ${HAVE_GHOSTSCRIPT_LIBRARY}")
+        message(STATUS "GHOSTPDL_INCLUDE_DIRS: ${GHOSTPDL_INCLUDE_DIRS}")
+        if(GHOSTPDL_VERSION)
+            message(STATUS     "GhostPDL headers version: ${GHOSTPDL_VERSION}"    )
+        else()
+            message(STATUS     "GhostPDL headers version: unknown"    )
+        endif()
+        if(GHOSTSCRIPT_VERSION)
+            message(STATUS     "Ghostscript runtime library version: ${GHOSTSCRIPT_VERSION}"    )
+        endif()
+    else()
+        message(WARNING "Ghostscript library support requested, but required API headers were not found" )
+    endif()
 endif()
-message(STATUS "Ghostscript support: ${HAVE_GHOSTSCRIPT}")
-message(STATUS "GHOSTPDL_INCLUDE_DIRS: ${GHOSTPDL_INCLUDE_DIRS}")
 
+#
+# -- QGLE dependencies
+#
 if(BUILD_GUI)
-	# GUI - qgle requires Qt6
-	set(CMAKE_AUTOMOC ON)
-	set(CMAKE_AUTORCC ON)
-	set(CMAKE_AUTOUIC ON)
-	find_package(Qt6 COMPONENTS
-		Core
-		Widgets
-		Network
-		Gui
-		OpenGL
-		OpenGLWidgets
-		REQUIRED)
+
+    # QGLE requires Ghostscript library support.
+    if(NOT HAVE_GHOSTSCRIPT_LIBRARY)
+        message(FATAL_ERROR
+            "BUILD_GUI requires Ghostscript library support.\n"
+            "Required GhostPDL headers were not found.\n"
+            "Install Ghostscript development headers or "
+            "set BUILD_GUI=OFF."
+        )
+    endif()
+
+    # QGLE requires Qt6.
+    find_package(Qt6 REQUIRED COMPONENTS
+        Core
+        Widgets
+        Network
+        Gui
+        OpenGL
+        OpenGLWidgets
+    )
+
+    set(CMAKE_AUTOMOC ON)
+    set(CMAKE_AUTORCC ON)
+    set(CMAKE_AUTOUIC ON)
+
 endif()
-# -----------------------------------------------------------------------------
-# Build report
-# -----------------------------------------------------------------------------
-set(BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}.txt")
+#
+# -- Build report
+#
+set(_BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}.txt")
+string(TOLOWER "${_BUILD_REPORT_FILENAME}" BUILD_REPORT_FILENAME)
 string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
 set(BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${CMAKE_SYSTEM_NAME} Build Report\n")
@@ -633,7 +787,7 @@ string(APPEND BUILD_REPORT "INSTALL_DEV_TOOLS               : ${INSTALL_DEV_TOOL
 string(APPEND BUILD_REPORT "BUILD_MANPAGES                  : ${BUILD_MANPAGES}\n")
 string(APPEND BUILD_REPORT "INSTALL_EXAMPLES                : ${INSTALL_EXAMPLES}\n")
 string(APPEND BUILD_REPORT "CONSOLE_COLORS                  : ${CONSOLE_COLORS}\n")
-string(APPEND BUILD_REPORT "WITH_GHOSTSCRIPT                : ${WITH_GHOSTSCRIPT}\n")
+string(APPEND BUILD_REPORT "WITH_GHOSTSCRIPT_LIBRARY                : ${WITH_GHOSTSCRIPT_LIBRARY}\n")
 string(APPEND BUILD_REPORT "USE_POPPLER_GLIB                : ${USE_POPPLER_GLIB}\n")
 string(APPEND BUILD_REPORT "INSTALL_CREATE_FILETYPE_ASSOCIATION : ${INSTALL_CREATE_FILETYPE_ASSOCIATION}\n")
 string(APPEND BUILD_REPORT "#\n")
@@ -679,6 +833,7 @@ file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
 #define GLE_BUILD_COMPILER \"${GLE_BUILD_COMPILER}\"
 #define GLE_BUILD_COMPILER_VER \"${GLE_BUILD_COMPILER_VER}\"
 #define GLE_BUILD_DEPLOYMENT_TARGET \"${GLE_BUILD_DEPLOYMENT_TARGET}\"
+#define GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION \"${GHOSTPDL_VERSION}\"
 
 #endif
 ")
@@ -710,19 +865,21 @@ include_directories(
 #
 # -- compile time definitions
 #
+add_compile_definitions(
+	HAVE_CAIRO
+	HAVE_LIBZ
+	HAVE_LIBPNG
+	HAVE_LIBJPEG
+	HAVE_LIBTIFF
+	HAVE_EXTRA_FONTS
+	HAVE_LIBGLU_H
+	$<$<CONFIG:Debug>:GLE_DEBUG_BUILD>
+)
+if(HAVE_GHOSTSCRIPT_LIBRARY)
+   	add_compile_definitions(HAVE_GHOSTSCRIPT_LIBRARY)
+endif()
 if(APPLE)
 	# use __APPLE__ in source code to identify apple/mac platforms which is defined by compiler
-	add_compile_definitions(
-#		HAVE_CONFIG_H
-		HAVE_CAIRO
-		HAVE_GHOSTSCRIPT
-		HAVE_LIBZ
-		HAVE_LIBPNG
-		HAVE_LIBJPEG
-		HAVE_LIBTIFF
-		HAVE_EXTRA_FONTS
-		HAVE_LIBGLU_H
-	)
 	CHECK_INCLUDE_FILE(assert.h    HAVE_ASSERT_H)
 	CHECK_INCLUDE_FILE(dlfcn.h     HAVE_DLFCN_H)
 	CHECK_INCLUDE_FILE(fcntl.h     HAVE_FCNTL_H)
@@ -743,7 +900,6 @@ if(APPLE)
 	CHECK_INCLUDE_FILE(sys/stat.h  HAVE_SYS_STAT_H)
 	CHECK_INCLUDE_FILE(unistd.h    HAVE_UNISTD_H)
 	CHECK_INCLUDE_FILE(sys/socket.h HAVE_SOCKETS)
-	#set(CONFIG_H_SOURCE "config.h.cmake")
 #	add_compile_options(-framework OpenGL)
 #	add_compile_options(-std=c++11)  per target config
 #	add_compile_options(-Wno-c++11-compat-deprecated-writable-strings)
@@ -755,17 +911,6 @@ if(APPLE)
 endif()
 if(UNIX AND NOT APPLE)
 	# use __unix__ in source code to identify linux platforms which is defined by compiler
-	add_compile_definitions(
-#		HAVE_CONFIG_H
-		HAVE_CAIRO
-		HAVE_GHOSTSCRIPT
-		HAVE_LIBZ
-		HAVE_LIBPNG
-		HAVE_LIBJPEG
-		HAVE_LIBTIFF
-		HAVE_EXTRA_FONTS
-		HAVE_LIBGLU_H
-	)
 	CHECK_INCLUDE_FILE(assert.h    HAVE_ASSERT_H)
 	CHECK_INCLUDE_FILE(dlfcn.h     HAVE_DLFCN_H)
 	CHECK_INCLUDE_FILE(fcntl.h     HAVE_FCNTL_H)
@@ -786,7 +931,6 @@ if(UNIX AND NOT APPLE)
 	CHECK_INCLUDE_FILE(sys/wait.h  HAVE_SYS_WAIT_H)
 	CHECK_INCLUDE_FILE(unistd.h    HAVE_UNISTD_H)
 	CHECK_INCLUDE_FILE(sys/socket.h HAVE_SOCKETS)
-	#set(CONFIG_H_SOURCE "config.h.cmake")
 	add_compile_options(-Wno-deprecated)
 	add_compile_options(-Wno-write-strings)
 	add_compile_options(-Wno-stringop-overflow)
@@ -800,17 +944,8 @@ if(WIN32)
 	add_compile_definitions(
 		NO_CYGWIN
 		NOMINMAX
-		#HAVE_CONFIG_H
-		HAVE_CAIRO
-		HAVE_GHOSTSCRIPT
-		HAVE_LIBZ
-		HAVE_LIBPNG
-		HAVE_LIBJPEG
-		HAVE_LIBTIFF
-		HAVE_EXTRA_FONTS
 		CAIRO_WIN32_STATIC_BUILD
 		HAVE_SOCKETS
-		HAVE_LIBGLU_H
 		_HAS_STD_BYTE=0
 	)
 	CHECK_INCLUDE_FILE(assert.h    HAVE_ASSERT_H)

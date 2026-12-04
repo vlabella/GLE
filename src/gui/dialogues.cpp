@@ -459,7 +459,7 @@ void SoftwareLocateDialogue::threadDone() {
 	QGLE::setEnabled(locButton, true);
 	QGLE::setEnabled(abortButton, true);
 	if (mainWin != NULL) {
-		string gsloc = getGLEInterface()->getGhostScriptLocation();
+		string gsloc = getGLEInterface()->getGhostScriptLibraryLocation();
 		QString loc = QString::fromUtf8(gsloc.c_str());
 		tryGhostScriptLocation(loc);
 	} else {

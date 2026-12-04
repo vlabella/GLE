@@ -1,11 +1,13 @@
-#include "gle-colors.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <iostream>
 #include <iomanip>
 #include <sstream>
+
+#include "gle-colors.h"
 
 namespace gle::colors {
     namespace {
@@ -982,18 +984,52 @@ std::string AlignedPrint::operator()(
     std::string_view column2) const
 {
     std::ostringstream out;
-
-    out << ansi::foreground(m_color1, m_bright1)
+    std::string s = m_separator;
+    if(!s.empty()){s+=" ";}
+    out << m_color1
         << std::left
         << std::setw(static_cast<int>(m_width))
         << column1
-        << ansi::style(ansi::Style::Reset)
-        << m_separator
-        << ansi::foreground(m_color2, m_bright2)
+        << ansi::RESET
+        << s
+        << m_color2
         << column2
-        << ansi::style(ansi::Style::Reset);
+        << ansi::RESET;
 
     return out.str();
+}
+
+void AlignedPrint::print(
+    std::string_view column1,
+    std::string_view column2,
+    std::ostream& out
+) const
+{
+    if (m_skipEmpty && column2.empty())
+        return;
+
+    out << (*this)(column1, column2) << '\n';
+}
+
+std::string AlignedHeading::operator()(std::string_view heading) const
+{
+    std::string text = " ";
+    text += heading;
+    text += " ";
+
+    const size_t padding =
+        m_width > text.size() ? m_width - text.size() : 0;
+
+    const size_t left = padding / 2;
+    const size_t right = padding - left;
+
+    std::string result = m_color;
+    result += std::string(left, m_fill);
+    result += text;
+    result += std::string(right, m_fill);
+    result += ansi::RESET;
+
+    return result;
 }
 
 static_assert(GLE_COLOR_AQUA==GLE_COLOR_CYAN);

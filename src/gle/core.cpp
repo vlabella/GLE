@@ -361,20 +361,24 @@ bool g_has_cairo()
 #endif
 }
 
-bool g_has_ghostscript_support()
+bool g_has_ghostscript_library_support()
 {
-#ifdef HAVE_GHOSTSCRIPT
-	return true;
+#ifdef HAVE_GHOSTSCRIPT_LIBRARY
+    return true;
 #else
-	return false;
+    return false;
 #endif
 }
 
-bool g_is_ghostscript_available()
+bool g_is_ghostscript_library_available()
 {
-    return GLEGetInterfacePointer()->isGhostScriptAvailable();
+    return GLEGetInterfacePointer()->isGhostScriptLibraryAvailable();
 }
 
+bool g_is_ghostscript_executable_runnable()
+{
+    return GLEGetInterfacePointer()->isGhostScriptExecutableRunnable();
+}
 void g_resetfont() {
 	g.dev->resetfont();
 }
