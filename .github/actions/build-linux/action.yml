@@ -1,0 +1,227 @@
+#
+# -- Composite action: Build GLE on Linux
+#    Supports Ubuntu and Debian
+#    Supports x64 and ARM64
+#    Installs dependencies, builds and installs GLE
+#    Does not build manual or packages
+#
+
+name: Build GLE Linux
+description: Configure, build, and install GLE on Ubuntu or Debian
+
+inputs:
+  build-type:
+    description: CMake build configuration
+    default: Release
+
+  install-prefix:
+    description: Installation prefix
+    default: /usr/local
+
+  build-tests:
+    description: Build regression tests
+    default: "ON"
+
+  build-gui:
+    description: Build QGLE
+    default: "ON"
+
+  build-manip:
+    description: Build manip
+    default: "ON"
+
+  build-manpages:
+    description: Build manpages
+    default: "ON"
+
+  install-examples:
+    description: Install GLE examples
+    default: "OFF"
+
+  examples-library-path:
+    description: Path to GLE examples library
+    default: ""
+
+  user-manual-path:
+    description: Path to GLE manual
+    default: ""
+
+runs:
+  using: composite
+
+  steps:
+
+    # --------------------------------------------------
+    # Detect Linux distribution
+    # --------------------------------------------------
+
+    - name: Detect Linux distribution
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        source /etc/os-release
+
+        case "$ID" in
+          ubuntu|debian)
+            echo "Detected $PRETTY_NAME"
+            ;;
+          *)
+            echo "Unsupported Linux distribution: $ID" >&2
+            exit 1
+            ;;
+        esac
+
+        echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
+        echo "LINUX_VERSION=$VERSION_ID" >> "$GITHUB_ENV"
+
+    # --------------------------------------------------
+    # Install dependencies
+    # --------------------------------------------------
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        # Containers normally run as root.
+        # GitHub Ubuntu runners require sudo.
+        if [[ "$(id -u)" -eq 0 ]]; then
+          APT=(apt-get)
+        else
+          APT=(sudo apt-get)
+        fi
+
+        "${APT[@]}" update
+
+        # Common dependencies
+        packages=(
+          build-essential
+          cmake
+          pkg-config
+          freeglut3-dev
+          libboost-dev
+          libdeflate-dev
+          libgs-dev
+          liblzma-dev
+          libpixman-1-dev
+          libpng-dev
+          libtiff-dev
+          libpoppler-dev
+          libpoppler-cpp-dev
+          libncurses-dev
+          libbz2-dev
+          extra-cmake-modules
+          ghostscript
+          dpkg-dev
+          docbook-to-man
+          qt6-base-dev
+          texlive
+          texlive-latex-extra
+          texlive-science
+          dvipng
+          latexmk
+          tar
+          gzip
+        )
+
+        case "$LINUX_DISTRO" in
+
+          ubuntu)
+            packages+=(
+              libcairo2-dev
+              libjpeg-turbo8-dev
+              zlib1g-dev
+            )
+            ;;
+
+          debian)
+            packages+=(
+              libcairo2-dev
+              libjpeg-dev
+              zlib1g-dev
+              libqt6opengl6-dev
+            )
+            ;;
+
+        esac
+
+        DEBIAN_FRONTEND=noninteractive \
+          "${APT[@]}" install -y "${packages[@]}"
+
+    # --------------------------------------------------
+    # Configure build arguments
+    # --------------------------------------------------
+
+    - name: Configure build arguments
+      shell: bash
+      env:
+        BUILD_TYPE: ${{ inputs.build-type }}
+        INSTALL_PREFIX: ${{ inputs.install-prefix }}
+        BUILD_TESTS: ${{ inputs.build-tests }}
+        BUILD_GUI: ${{ inputs.build-gui }}
+        BUILD_MANIP: ${{ inputs.build-manip }}
+        BUILD_MANPAGES: ${{ inputs.build-manpages }}
+        INSTALL_EXAMPLES: ${{ inputs.install-examples }}
+        EXAMPLES_LIBRARY_PATH: ${{ inputs.examples-library-path }}
+        USER_MANUAL_PATH: ${{ inputs.user-manual-path }}
+      run: |
+        set -euxo pipefail
+
+        : > configure.args
+        : > build.args
+
+        {
+          echo "-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
+          echo "-DBUILD_TESTING=$BUILD_TESTS"
+          echo "-DBUILD_GUI=$BUILD_GUI"
+          echo "-DBUILD_MANIP=$BUILD_MANIP"
+          echo "-DBUILD_MANPAGES=$BUILD_MANPAGES"
+          echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+          echo "-DINSTALL_EXAMPLES=$INSTALL_EXAMPLES"
+          echo "-DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"
+        } >> configure.args
+
+        if [[ -n "$EXAMPLES_LIBRARY_PATH" ]]; then
+          echo "-DGLE_EXAMPLES_LIBRARY_PATH=$EXAMPLES_LIBRARY_PATH" \
+            >> configure.args
+        fi
+
+        if [[ -n "$USER_MANUAL_PATH" ]]; then
+          echo "-DGLE_USER_MANUAL_PATH=$USER_MANUAL_PATH" \
+            >> configure.args
+        fi
+
+        echo "--parallel $(nproc)" >> build.args
+
+    # --------------------------------------------------
+    # Configure CMake
+    # --------------------------------------------------
+
+    - name: Configure CMake
+      shell: bash
+      run: |
+        set -euo pipefail
+        xargs -t < configure.args cmake -S src -B build
+
+    # --------------------------------------------------
+    # Build GLE
+    # --------------------------------------------------
+
+    - name: Build GLE
+      shell: bash
+      run: |
+        set -euo pipefail
+        xargs -t < build.args cmake --build build
+
+    # --------------------------------------------------
+    # Install GLE into staging directory
+    # --------------------------------------------------
+
+    - name: Install GLE
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        DESTDIR="${GITHUB_WORKSPACE}/destroot" \
+          cmake --install build

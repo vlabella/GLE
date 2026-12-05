@@ -1,128 +1,63 @@
-#
-# -- Build Debian
-#    Bookworm and Trixie
-#    x64 and ARM64
-#    no PDF GLE manual or installer creation
-#    binary installation folder saved
-#    runs manually
-#
-
+# Build-only Debian workflow. Native Bookworm/Trixie x64 and ARM64 containers.
 name: Build Debian
-
 on:
   workflow_dispatch:
-  # pull_request:
-  # push:
-  #   branches: [main]
 
 jobs:
   build:
-    name: Build Debian ${{ matrix.debian }} ${{ matrix.arch }}
-
+    name: Debian ${{ matrix.debian }} ${{ matrix.arch }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - debian: bookworm
-            arch: x64
-            os: ubuntu-22.04
-
-          - debian: bookworm
-            arch: arm64
-            os: ubuntu-22.04-arm
-
-          - debian: trixie
-            arch: x64
-            os: ubuntu-24.04
-
-          - debian: trixie
-            arch: arm64
-            os: ubuntu-24.04-arm
-
+          - {debian: bookworm, arch: x64, os: ubuntu-22.04}
+          - {debian: bookworm, arch: arm64, os: ubuntu-22.04-arm}
+          - {debian: trixie, arch: x64, os: ubuntu-24.04}
+          - {debian: trixie, arch: arm64, os: ubuntu-24.04-arm}
     runs-on: ${{ matrix.os }}
-
     container:
       image: debian:${{ matrix.debian }}
-
     defaults:
       run:
         shell: bash
-
     steps:
+      - name: Install checkout prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates git
 
-    - name: Install dependencies
-      run: |
-        set -euxo pipefail
+      - name: Checkout GLE
+        uses: actions/checkout@v7
 
-        apt-get update
+      - name: Build and stage GLE
+        uses: ./.github/actions/build-linux
+        with:
+          build-type: Release
+          install-prefix: /usr
+          build-tests: 'ON'
+          build-gui: 'ON'
+          build-manip: 'ON'
+          build-manpages: 'ON'
+          install-examples: 'OFF'
 
-        DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            ca-certificates git \
-            build-essential cmake pkg-config \
-            freeglut3-dev libboost-dev libcairo2-dev libdeflate-dev \
-            libgs-dev libjpeg-dev liblzma-dev libpixman-1-dev \
-            libpng-dev libtiff-dev zlib1g-dev libbz2-dev \
-            libpoppler-dev libpoppler-cpp-dev \
-            libncurses-dev extra-cmake-modules ghostscript \
-            dpkg-dev docbook-to-man \
-            qt6-base-dev libqt6opengl6-dev \
-            texlive texlive-latex-extra texlive-science \
-            dvipng latexmk \
-            tar gzip
+      - name: Archive staged binaries (not a distribution)
+        run: |
+          tar -czf "gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz" -C destroot usr
 
-    - name: Checkout
-      uses: actions/checkout@v7
+      - name: Upload GLE binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Binaries Debian ${{ matrix.debian }} ${{ matrix.arch }}
+          path: gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-    - name: Configure build arguments
-      run: |
-        set -euxo pipefail
-
-        : > configure.args
-        : > build.args
-
-        {
-          echo "-DCMAKE_BUILD_TYPE=Release"
-          echo "-DBUILD_TESTING=ON"
-          echo "-DBUILD_GUI=ON"
-          echo "-DBUILD_MANIP=ON"
-          echo "-DBUILD_MANPAGES=ON"
-          echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
-          echo "-DCMAKE_INSTALL_PREFIX=/usr"
-        } >> configure.args
-
-        echo "--parallel $(nproc)" >> build.args
-
-    - name: Configure CMake
-      run: |
-        xargs -t < configure.args cmake -S src -B build
-
-    - name: Build GLE
-      run: |
-        xargs -t < build.args cmake --build build
-
-    - name: Install GLE
-      run: |
-        DESTDIR=destroot cmake --install build
-
-    - name: Archive GLE Binaries (not a complete distro)
-      run: |
-        tar -czf gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz \
-            -C destroot usr
-
-    - name: Upload Artifacts - GLE Binaries
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE Binaries Debian ${{ matrix.debian }} ${{ matrix.arch }}
-        path: gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz
-        if-no-files-found: error
-        retention-days: 0
-        compression-level: 0
-
-    - name: Upload Artifact - Build Report
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE Build Report Debian ${{ matrix.debian }} ${{ matrix.arch }}
-        path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
-        if-no-files-found: error
-        retention-days: 0
-        compression-level: 0
+      - name: Upload build report
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Build Report Debian ${{ matrix.debian }} ${{ matrix.arch }}
+          path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0

@@ -1,0 +1,108 @@
+#
+# -- Composite action: Build GLE on macOS
+#    Supports Intel and Apple Silicon
+#    Does not build manual or packages
+#
+
+name: Build GLE macOS
+description: Configure, build, and install GLE on macOS
+
+inputs:
+  build-type:
+    description: CMake build configuration
+    default: Release
+
+  install-prefix:
+    description: Installation prefix
+    default: /usr/local
+
+  build-manip:
+    description: Build manip
+    default: "OFF"
+
+  build-manpages:
+    description: Build manpages
+    default: "OFF"
+
+  install-examples:
+    description: Install GLE examples
+    default: "OFF"
+
+  examples-library-path:
+    description: Path to GLE examples library
+    default: ""
+
+  user-manual-path:
+    description: Path to GLE manual
+    default: ""
+
+runs:
+  using: composite
+
+  steps:
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        brew install --quiet \
+          boost cairo ghostscript jpeg-turbo \
+          libdeflate libpng libtiff pixman \
+          qt zstd poppler extra-cmake-modules
+
+        # Preserve existing paths and prepend Ghostscript
+        echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+    - name: Configure build arguments
+      shell: bash
+      env:
+        BUILD_TYPE: ${{ inputs.build-type }}
+        INSTALL_PREFIX: ${{ inputs.install-prefix }}
+        BUILD_MANIP: ${{ inputs.build-manip }}
+        BUILD_MANPAGES: ${{ inputs.build-manpages }}
+        INSTALL_EXAMPLES: ${{ inputs.install-examples }}
+        EXAMPLES_LIBRARY_PATH: ${{ inputs.examples-library-path }}
+        USER_MANUAL_PATH: ${{ inputs.user-manual-path }}
+      run: |
+        set -euxo pipefail
+
+        : > configure.args
+        : > build.args
+
+        {
+          echo "-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
+          echo "-DBUILD_TESTING=ON"
+          echo "-DBUILD_GUI=ON"
+          echo "-DBUILD_MANIP=$BUILD_MANIP"
+          echo "-DBUILD_MANPAGES=$BUILD_MANPAGES"
+          echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+          echo "-DINSTALL_EXAMPLES=$INSTALL_EXAMPLES"
+          echo "-DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"
+          echo "-DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6"
+        } >> configure.args
+
+        if [[ -n "$EXAMPLES_LIBRARY_PATH" ]]; then
+          echo "-DGLE_EXAMPLES_LIBRARY_PATH=$EXAMPLES_LIBRARY_PATH" >> configure.args
+        fi
+
+        if [[ -n "$USER_MANUAL_PATH" ]]; then
+          echo "-DGLE_USER_MANUAL_PATH=$USER_MANUAL_PATH" >> configure.args
+        fi
+
+        echo "--parallel $(sysctl -n hw.activecpu)" >> build.args
+
+    - name: Configure CMake
+      shell: bash
+      run: |
+        xargs -t < configure.args cmake -S src -B build
+
+    - name: Build GLE
+      shell: bash
+      run: |
+        xargs -t < build.args cmake --build build
+
+    - name: Install GLE
+      shell: bash
+      run: |
+        DESTDIR="${GITHUB_WORKSPACE}/destroot" cmake --install build
