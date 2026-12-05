@@ -37,7 +37,7 @@ jobs:
             sudo apt-get install cmake freeglut3-dev libboost-dev libcairo-dev libdeflate-dev \
                 libgs-dev libjpeg-turbo8-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev \
                 libz-dev libpoppler-dev libpoppler-cpp-dev libncurses-dev extra-cmake-modules ghostscript \
-                dpkg-dev docbook-to-man qt6-base-dev libpoppler-qt6-dev \
+                dpkg-dev docbook-to-man qt6-base-dev \
                 texlive texlive-latex-extra texlive-science dvipng latexmk
             {
               echo "-DCMAKE_BUILD_TYPE=Release"
