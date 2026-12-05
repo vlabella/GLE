@@ -1,0 +1,93 @@
+#
+# -- BuildPlatform.cmake
+#    Detect target architecture and operating system
+#
+
+# -- Operating system
+set(GLE_BUILD_OS "${CMAKE_SYSTEM_NAME}")
+set(GLE_BUILD_OS_VERSION "${CMAKE_SYSTEM_VERSION}")
+
+# -- Target architecture
+#    Support macOS universal binaries
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+    list(JOIN CMAKE_OSX_ARCHITECTURES "," GLE_BUILD_ARCH)
+else()
+    set(GLE_BUILD_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+
+# -- Normalized architecture for filenames
+string(TOLOWER "${GLE_BUILD_ARCH}" GLE_BUILD_ARCH_TAG)
+
+if(GLE_BUILD_ARCH_TAG MATCHES "^(x86_64|amd64)$")
+    set(GLE_BUILD_ARCH_TAG "x64")
+elseif(GLE_BUILD_ARCH_TAG MATCHES "^(aarch64|arm64)$")
+    set(GLE_BUILD_ARCH_TAG "arm64")
+elseif(GLE_BUILD_ARCH_TAG MATCHES "^(i[3-6]86|x86)$")
+    set(GLE_BUILD_ARCH_TAG "x86")
+endif()
+
+# -- Target bitness
+if(DEFINED CMAKE_SIZEOF_VOID_P)
+    math(EXPR GLE_BUILD_BITNESS "${CMAKE_SIZEOF_VOID_P} * 8")
+else()
+    set(GLE_BUILD_BITNESS "unknown")
+endif()
+
+# -- Compiler
+set(GLE_BUILD_COMPILER "${CMAKE_CXX_COMPILER_ID}")
+set(GLE_BUILD_COMPILER_VER "${CMAKE_CXX_COMPILER_VERSION}")
+
+# -- macOS deployment target
+set(GLE_BUILD_DEPLOYMENT_TARGET "")
+
+if(APPLE)
+    set(GLE_BUILD_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+endif()
+
+# -- Linux distribution
+set(GLE_BUILD_DISTRO "")
+set(GLE_BUILD_DISTRO_VERSION "")
+set(GLE_BUILD_DISTRO_CODENAME "")
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND EXISTS "/etc/os-release")
+
+    file(STRINGS "/etc/os-release" OS_RELEASE)
+
+    foreach(entry IN LISTS OS_RELEASE)
+        if(entry MATCHES "^ID=(.*)")
+            set(GLE_BUILD_DISTRO "${CMAKE_MATCH_1}")
+        elseif(entry MATCHES "^VERSION_ID=(.*)")
+            set(GLE_BUILD_DISTRO_VERSION "${CMAKE_MATCH_1}")
+        elseif(entry MATCHES "^VERSION_CODENAME=(.*)")
+            set(GLE_BUILD_DISTRO_CODENAME "${CMAKE_MATCH_1}")
+        endif()
+    endforeach()
+
+    string(REPLACE "\"" "" GLE_BUILD_DISTRO
+        "${GLE_BUILD_DISTRO}")
+
+    string(REPLACE "\"" "" GLE_BUILD_DISTRO_VERSION
+        "${GLE_BUILD_DISTRO_VERSION}")
+
+    string(REPLACE "\"" "" GLE_BUILD_DISTRO_CODENAME
+        "${GLE_BUILD_DISTRO_CODENAME}")
+endif()
+
+# -- Report detected platform
+message(STATUS "GLE build OS: ${GLE_BUILD_OS}")
+message(STATUS "GLE build OS version: ${GLE_BUILD_OS_VERSION}")
+message(STATUS "GLE build architecture: ${GLE_BUILD_ARCH}")
+message(STATUS "GLE build architecture tag: ${GLE_BUILD_ARCH_TAG}")
+message(STATUS "GLE build bitness: ${GLE_BUILD_BITNESS}")
+message(STATUS "GLE build compiler: ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+
+if(APPLE)
+    message(STATUS "GLE macOS deployment target: ${GLE_BUILD_DEPLOYMENT_TARGET}")
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(STATUS "GLE Linux distribution: ${GLE_BUILD_DISTRO}")
+    message(STATUS "GLE Linux version: ${GLE_BUILD_DISTRO_VERSION}")
+    message(STATUS "GLE Linux codename: ${GLE_BUILD_DISTRO_CODENAME}")
+endif()
