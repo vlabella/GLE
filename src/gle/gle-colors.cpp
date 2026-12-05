@@ -1026,8 +1026,23 @@ void AlignedPrint::print(
     std::ostream& out
 ) const
 {
-    if (m_skipEmpty && column2.empty())
+    print(column1, column2, m_skipEmpty, out);
+}
+
+void AlignedPrint::print(
+    std::string_view column1,
+    std::string_view column2,
+    bool skipEmpty,
+    std::ostream& out
+) const
+{
+    // cna override class setting
+    if (skipEmpty && column2.empty())
         return;
+
+    // - does not override class setting
+    //if ((m_skipEmpty || skipEmpty) && column2.empty())
+    //    return;
 
     out << (*this)(column1, column2) << '\n';
 }

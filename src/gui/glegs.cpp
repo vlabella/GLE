@@ -28,14 +28,7 @@
 // ghostscript headers
 #include <ierrors.h>
 #include <iapi.h>
-
-#if STDC_HEADERS
-	#include <stdlib.h>
-#else
-	#if HAVE_STDLIB_H
-		#include <stdlib.h>
-	#endif
-#endif
+#include <stdlib.h>
 #if HAVE_STRING_H
 	#if !STDC_HEADERS && HAVE_MEMORY_H
 		#include <memory.h>

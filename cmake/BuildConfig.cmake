@@ -1,39 +1,44 @@
 #
 # -- GLE build platform information header generation
 #
-set(GLE_BUILD_OS "${CMAKE_SYSTEM_NAME}")
-set(GLE_BUILD_OS_VERSION "${CMAKE_SYSTEM_VERSION}")
-# CMAKE_OSX_ARCHITECTURES is authoritative when explicitly set. This is also
-# necessary to represent a macOS universal build correctly.
-if(APPLE AND CMAKE_OSX_ARCHITECTURES)
-    list(JOIN CMAKE_OSX_ARCHITECTURES "," GLE_BUILD_ARCH)
-else()
-    set(GLE_BUILD_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
-endif()
-math(EXPR GLE_BUILD_BITNESS "${CMAKE_SIZEOF_VOID_P} * 8")
-set(GLE_BUILD_COMPILER "${CMAKE_CXX_COMPILER_ID}")
-set(GLE_BUILD_COMPILER_VER "${CMAKE_CXX_COMPILER_VERSION}")
-# Record the macOS deployment target when applicable.
-if(APPLE)
-    set(GLE_BUILD_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}")
-else()
-    set(GLE_BUILD_DEPLOYMENT_TARGET "")
-endif()
+#
+# -- Generate GLE build configuration header
+#    Platform information comes from BuildPlatform.cmake
+#
+
 set(GLE_BUILD_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(GLE_BUILD_CONFIG_HEADER "${GLE_BUILD_CONFIG_DIR}/gle-build-config.h")
+
 file(MAKE_DIRECTORY "${GLE_BUILD_CONFIG_DIR}")
+
 file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
 "#ifndef GLE_BUILD_CONFIG_H
 #define GLE_BUILD_CONFIG_H
+
 // gle-build-config.h - Automatically generated during build - do not edit.
 
+// -- Operating system
 #define GLE_BUILD_OS \"${GLE_BUILD_OS}\"
 #define GLE_BUILD_OS_VERSION \"${GLE_BUILD_OS_VERSION}\"
+
+// -- Architecture
 #define GLE_BUILD_ARCH \"${GLE_BUILD_ARCH}\"
+#define GLE_BUILD_ARCH_TAG \"${GLE_BUILD_ARCH_TAG}\"
 #define GLE_BUILD_BITNESS ${GLE_BUILD_BITNESS}
+
+// -- Compiler
 #define GLE_BUILD_COMPILER \"${GLE_BUILD_COMPILER}\"
 #define GLE_BUILD_COMPILER_VER \"${GLE_BUILD_COMPILER_VER}\"
+
+// -- Linux distribution
+#define GLE_BUILD_DISTRO \"${GLE_BUILD_DISTRO}\"
+#define GLE_BUILD_DISTRO_VERSION \"${GLE_BUILD_DISTRO_VERSION}\"
+#define GLE_BUILD_DISTRO_CODENAME \"${GLE_BUILD_DISTRO_CODENAME}\"
+
+// -- macOS deployment target
 #define GLE_BUILD_DEPLOYMENT_TARGET \"${GLE_BUILD_DEPLOYMENT_TARGET}\"
+
+// -- External library versions
 #define GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION \"${GHOSTPDL_VERSION}\"
 #define GLE_BUILD_ZLIB_VERSION \"${ZLIB_VERSION}\"
 #define GLE_BUILD_JPEG_VERSION \"${JPEG_VERSION}\"
@@ -53,11 +58,18 @@ file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
 message(STATUS "Created ${GLE_BUILD_CONFIG_HEADER}")
 message(STATUS "  Build OS:             ${GLE_BUILD_OS} ${GLE_BUILD_OS_VERSION}")
 message(STATUS "  Build architecture:   ${GLE_BUILD_ARCH}")
+message(STATUS "  Architecture tag:     ${GLE_BUILD_ARCH_TAG}")
 message(STATUS "  Build bitness:        ${GLE_BUILD_BITNESS}-bit")
 message(STATUS "  Build compiler:       ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
 
 if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
     message(STATUS "  Deployment target:    macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+endif()
+
+if(GLE_BUILD_OS STREQUAL "Linux")
+    message(STATUS "  Linux distribution:   ${GLE_BUILD_DISTRO}")
+    message(STATUS "  Distribution version: ${GLE_BUILD_DISTRO_VERSION}")
+    message(STATUS "  Distribution codename: ${GLE_BUILD_DISTRO_CODENAME}")
 endif()
 #
 # -- create text file with version information in it for reading in a makefile

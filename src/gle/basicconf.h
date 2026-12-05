@@ -46,33 +46,27 @@
 //#endif
 
 #include <stdio.h>
-#if HAVE_SYS_TYPES_H
+#ifdef HAVE_SYS_TYPES_H
 	#include <sys/types.h>
 #endif
-#if HAVE_SYS_STAT_H
+#ifdef HAVE_SYS_STAT_H
 	#include <sys/stat.h>
 #endif
-#if STDC_HEADERS
-	#include <stdlib.h>
-	#include <stddef.h>
-#else
-	#if HAVE_STDLIB_H
-		#include <stdlib.h>
-	#endif
-#endif
-#if HAVE_STRING_H
+#include <stdlib.h>
+#include <stddef.h>
+#ifdef HAVE_STRING_H
 	#if !STDC_HEADERS && HAVE_MEMORY_H
 		#include <memory.h>
 	#endif
 	#include <string.h>
 #endif
-#if HAVE_STRINGS_H
+#ifdef HAVE_STRINGS_H
 	#include <strings.h>
 #endif
-#if HAVE_UNISTD_H
+#ifdef HAVE_UNISTD_H
 	#include <unistd.h>
 #endif
-#if HAVE_CSTRING
+#ifdef HAVE_CSTRING
 	#include <cstring>
 #endif
 #include <math.h>

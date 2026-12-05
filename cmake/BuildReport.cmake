@@ -1,72 +1,129 @@
 #
-# -- Build report
+# -- BuildReport.cmake
+#    Generate GLE build report
+#    Platform information provided by BuildPlatform.cmake
 #
-string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" BUILD_ARCH)
-if(BUILD_ARCH MATCHES "^(x86_64|amd64)$")
-    set(BUILD_ARCH "x64")
-elseif(BUILD_ARCH MATCHES "^(aarch64|arm64)$")
-    set(BUILD_ARCH "arm64")
-elseif(BUILD_ARCH MATCHES "^(i[3-6]86|x86)$")
-    set(BUILD_ARCH "x86")
-endif()
-set(_BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}-${BUILD_ARCH}.txt")
-string(TOLOWER "${_BUILD_REPORT_FILENAME}" BUILD_REPORT_FILENAME)
-string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
-set(BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${CMAKE_SYSTEM_NAME} Build Report\n")
-string(APPEND BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "GLE version         : ${GLE_VERSION}\n")
-string(APPEND BUILD_REPORT "Build Date          : ${BUILD_DATE}\n")
-string(APPEND BUILD_REPORT "Operating System    : ${CMAKE_SYSTEM_NAME}\n")
-string(APPEND BUILD_REPORT "OS Version          : ${CMAKE_SYSTEM_VERSION}\n")
-if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-	set(BUILD_BITNESS "64-bit")
-elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
-	set(BUILD_BITNESS "32-bit")
+
+# -- Append aligned key/value pair to BUILD_REPORT
+function(gle_report_field label value)
+    set(WIDTH 36)
+
+    string(LENGTH "${label}" LENGTH)
+    math(EXPR PADDING "${WIDTH} - ${LENGTH}")
+
+    if(PADDING LESS 1)
+        set(PADDING 1)
+    endif()
+
+    string(REPEAT " " ${PADDING} SPACES)
+    string(APPEND BUILD_REPORT "${label}${SPACES}: ${value}\n")
+
+    set(BUILD_REPORT "${BUILD_REPORT}" PARENT_SCOPE)
+endfunction()
+
+# -- Build report filename
+if(GLE_BUILD_OS STREQUAL "Linux")
+    set(BUILD_REPORT_FILENAME
+        "gle-build-report-${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}.txt")
 else()
-	set(BUILD_BITNESS "Unknown")
+    set(BUILD_REPORT_FILENAME
+        "gle-build-report-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}.txt")
 endif()
-string(APPEND BUILD_REPORT "Target Architecture : ${CMAKE_SYSTEM_PROCESSOR} (${BUILD_BITNESS})\n")
-string(APPEND BUILD_REPORT "Compiler            : ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}\n")
+
+string(TOLOWER "${BUILD_REPORT_FILENAME}" BUILD_REPORT_FILENAME)
+
+# -- Build date
+string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
+
+# -- Report header
+set(BUILD_REPORT "#\n")
+string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${GLE_BUILD_OS} Build Report\n")
+string(APPEND BUILD_REPORT "#\n")
+
+gle_report_field("GLE version" "${GLE_VERSION}")
+gle_report_field("Build Date" "${BUILD_DATE}")
+
+# -- Build platform
+string(APPEND BUILD_REPORT "#\n")
+string(APPEND BUILD_REPORT "# -- Build Platform\n")
+string(APPEND BUILD_REPORT "#\n")
+
+gle_report_field("Operating System" "${GLE_BUILD_OS}")
+gle_report_field("OS Version" "${GLE_BUILD_OS_VERSION}")
+
+if(GLE_BUILD_OS STREQUAL "Linux")
+    gle_report_field("Distribution" "${GLE_BUILD_DISTRO}")
+    gle_report_field("Distribution Version" "${GLE_BUILD_DISTRO_VERSION}")
+    gle_report_field("Distribution Codename" "${GLE_BUILD_DISTRO_CODENAME}")
+endif()
+
+gle_report_field("Target Architecture"
+    "${GLE_BUILD_ARCH} (${GLE_BUILD_BITNESS}-bit)")
+gle_report_field("Architecture Tag" "${GLE_BUILD_ARCH_TAG}")
+gle_report_field("Compiler"
+    "${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+
+if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
+    gle_report_field("Deployment Target"
+        "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+endif()
+
+# -- External libraries
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- External Libraries\n")
 string(APPEND BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "ZLIB                : ${ZLIB_VERSION}\n")
-string(APPEND BUILD_REPORT "JPEG                : ${JPEG_VERSION}\n")
-string(APPEND BUILD_REPORT "Boost               : ${Boost_VERSION_STRING}\n")
-string(APPEND BUILD_REPORT "TIFF                : ${TIFF_VERSION}\n")
-string(APPEND BUILD_REPORT "PNG                 : ${PNG_VERSION_STRING}\n")
-string(APPEND BUILD_REPORT "Cairo               : ${CAIRO_VERSION}\n")
-string(APPEND BUILD_REPORT "Pixman              : ${PIXMAN_VERSION}\n")
-string(APPEND BUILD_REPORT "GhostPDL            : ${GHOSTPDL_VERSION}\n")
-string(APPEND BUILD_REPORT "Poppler             : ${POPPLER_VERSION}\n")
+
+gle_report_field("ZLIB" "${ZLIB_VERSION}")
+gle_report_field("JPEG" "${JPEG_VERSION}")
+gle_report_field("Boost" "${Boost_VERSION_STRING}")
+gle_report_field("TIFF" "${TIFF_VERSION}")
+gle_report_field("PNG" "${PNG_VERSION_STRING}")
+gle_report_field("Cairo" "${CAIRO_VERSION}")
+gle_report_field("Pixman" "${PIXMAN_VERSION}")
+gle_report_field("GhostPDL" "${GHOSTPDL_VERSION}")
+gle_report_field("Poppler" "${POPPLER_VERSION}")
+
 if(BUILD_GUI)
-string(APPEND BUILD_REPORT "Qt                  : ${Qt6_VERSION}\n")
+    gle_report_field("Qt" "${Qt6_VERSION}")
 endif()
+
 if(USE_POPPLER_GLIB)
-string(APPEND BUILD_REPORT "GLib2               : ${GLIB2_VERSION}\n")
+    gle_report_field("GLib2" "${GLIB2_VERSION}")
 endif()
+
+# -- CMake build options
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- CMake Build Options\n")
 string(APPEND BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "BUILD_GUI                       : ${BUILD_GUI}\n")
-string(APPEND BUILD_REPORT "BUILD_MANIP                     : ${BUILD_MANIP}\n")
-string(APPEND BUILD_REPORT "INSTALL_FBUILD                  : ${INSTALL_FBUILD}\n")
-string(APPEND BUILD_REPORT "INSTALL_MAKEFMT                 : ${INSTALL_MAKEFMT}\n")
-string(APPEND BUILD_REPORT "MSVC_USE_STATIC_RUNTIME         : ${MSVC_USE_STATIC_RUNTIME}\n")
-string(APPEND BUILD_REPORT "DEVELOPER_INSTALLATION          : ${DEVELOPER_INSTALLATION}\n")
-string(APPEND BUILD_REPORT "BUILD_DEV_TOOLS                 : ${BUILD_DEV_TOOLS}\n")
-string(APPEND BUILD_REPORT "INSTALL_DEV_TOOLS               : ${INSTALL_DEV_TOOLS}\n")
-string(APPEND BUILD_REPORT "BUILD_MANPAGES                  : ${BUILD_MANPAGES}\n")
-string(APPEND BUILD_REPORT "INSTALL_EXAMPLES                : ${INSTALL_EXAMPLES}\n")
-string(APPEND BUILD_REPORT "CONSOLE_COLORS                  : ${CONSOLE_COLORS}\n")
-string(APPEND BUILD_REPORT "WITH_GHOSTSCRIPT_LIBRARY        : ${WITH_GHOSTSCRIPT_LIBRARY}\n")
-string(APPEND BUILD_REPORT "USE_POPPLER_GLIB                : ${USE_POPPLER_GLIB}\n")
-string(APPEND BUILD_REPORT "INSTALL_CREATE_FILETYPE_ASSOCIATION : ${INSTALL_CREATE_FILETYPE_ASSOCIATION}\n")
+
+gle_report_field("BUILD_GUI" "${BUILD_GUI}")
+gle_report_field("BUILD_MANIP" "${BUILD_MANIP}")
+gle_report_field("INSTALL_FBUILD" "${INSTALL_FBUILD}")
+gle_report_field("INSTALL_MAKEFMT" "${INSTALL_MAKEFMT}")
+gle_report_field("MSVC_USE_STATIC_RUNTIME" "${MSVC_USE_STATIC_RUNTIME}")
+gle_report_field("DEVELOPER_INSTALLATION" "${DEVELOPER_INSTALLATION}")
+gle_report_field("BUILD_DEV_TOOLS" "${BUILD_DEV_TOOLS}")
+gle_report_field("INSTALL_DEV_TOOLS" "${INSTALL_DEV_TOOLS}")
+gle_report_field("BUILD_MANPAGES" "${BUILD_MANPAGES}")
+gle_report_field("INSTALL_EXAMPLES" "${INSTALL_EXAMPLES}")
+gle_report_field("CONSOLE_COLORS" "${CONSOLE_COLORS}")
+gle_report_field("WITH_GHOSTSCRIPT_LIBRARY" "${WITH_GHOSTSCRIPT_LIBRARY}")
+gle_report_field("USE_POPPLER_GLIB" "${USE_POPPLER_GLIB}")
+gle_report_field("INSTALL_CREATE_FILETYPE_ASSOCIATION"
+    "${INSTALL_CREATE_FILETYPE_ASSOCIATION}")
+
+# -- External content paths
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- External Content Paths\n")
 string(APPEND BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "GLE_EXAMPLES_LIBRARY_PATH : ${GLE_EXAMPLES_LIBRARY_PATH}\n")
-string(APPEND BUILD_REPORT "GLE_USER_MANUAL_PATH      : ${GLE_USER_MANUAL_PATH}\n")
-file(WRITE ${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME} "${BUILD_REPORT}")
+
+gle_report_field("GLE_EXAMPLES_LIBRARY_PATH" "${GLE_EXAMPLES_LIBRARY_PATH}")
+gle_report_field("GLE_USER_MANUAL_PATH" "${GLE_USER_MANUAL_PATH}")
+
+# -- Write report
+file(WRITE
+    "${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME}"
+    "${BUILD_REPORT}"
+)
+
 message(STATUS "Creating ${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME}")

@@ -297,11 +297,10 @@ void do_run_other_version(ConfigCollection& coll, int argc, char **argv) {
 
 void do_show_info()
 {
-
-	gle::colors::AlignedPrint ap(24,
-	":",
-	gle::colors::ansi::BRIGHT_CYAN,
-	gle::colors::ansi::BRIGHT_WHITE);
+	gle::colors::AlignedPrint ap(24,":",
+		gle::colors::ansi::BRIGHT_CYAN,
+		gle::colors::ansi::BRIGHT_WHITE
+	);
 
 	gle::colors::AlignedHeading h(50,"-",gle::colors::ansi::BRIGHT_CYAN);
 
@@ -312,80 +311,80 @@ void do_show_info()
 	GLEInterface* iface = GLEGetInterfacePointer();
 	cout << gle::colors::ansi::gleLogo() << " - Program Information" << endl;
 	cout << h("General") << endl;
-	cout << ap("Version", version) << endl;
-	cout << ap("GLE_TOP", GLE_TOP_DIR) << endl;
-	cout << ap("GLE_BIN_DIR", GLE_BIN_DIR) << endl;
+	ap.print("Version", version);
+	ap.print("GLE_TOP", GLE_TOP_DIR);
+	ap.print("GLE_BIN_DIR", GLE_BIN_DIR);
 	const char* pusr_lib = getenv("GLE_USRLIB");
 	if (pusr_lib != NULL) {
 		usrlib = pusr_lib;
 	}
-	cout << ap("GLE_USRLIB", usrlib) << endl;
-	// Test for existence of configuration files.
-	const string not_found =" " + gle::colors::ansi::paint("NOT FOUND",gle::colors::ansi::BRIGHT_RED);
-	string fname = GLE_TOP_DIR + DIR_SEP + "glerc";
-	cout << ap("GLERC (global)", fname);
-	if (!GLEFileExists(fname)) {cout << not_found;}
-	cout << endl;
-	fname = iface->getUserConfigLocation();
-	cout << ap("GLERC (user)", fname);
-	if (!GLEFileExists(fname)) {cout << not_found;}
-	cout << endl;
-	fname = GLE_TOP_DIR + DIR_SEP + "inittex.ini";
-	cout << ap("inittex.ini", fname);
-	if (!GLEFileExists(fname)) {cout << not_found;}
-	cout << endl;
+	ap.print("GLE_USRLIB", usrlib);
+	// -- Print file path and indicate if missing
+	auto print_file_status = [&](std::string_view label, const std::string& path) {
+	    cout << ap(label, path);
+	    if (!GLEFileExists(path)) {
+	        cout << " " << gle::colors::ansi::paint(
+	            "NOT FOUND", gle::colors::ansi::BRIGHT_RED);
+	    }
+	    cout << '\n';
+	};
+	// -- Test for existence of configuration files
+	print_file_status("GLERC (global)", GLE_TOP_DIR + DIR_SEP + "glerc");
+	print_file_status("GLERC (user)", iface->getUserConfigLocation());
+	print_file_status("inittex.ini", GLE_TOP_DIR + DIR_SEP + "inittex.ini");
+
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
 	// -- Rendering support.
 	cout << h("Rendering") << endl;
-	cout << ap("Bitmap import",g_bitmap_supported_types()) << endl;
-	cout << ap("Cairo support",g_has_cairo() ? "Yes" : "No") << endl;
+	ap.print("Bitmap import",g_bitmap_supported_types());
+	ap.print("Cairo support",g_has_cairo() ? "Yes" : "No");
 	string hp = "No";
 #ifdef HAVE_POPPLER
 	hp = "Yes";
 #endif
 	cout << ap("Poppler PDF support",hp) << endl;
 	//
-	// -- build information
-	//
-	cout << h("Build") << endl;
-	cout << ap("OS", GLE_BUILD_OS) << endl;
-	cout << ap("Date", bdate) << endl;
-	cout << ap("OS Version",    GLE_BUILD_OS_VERSION    ) << endl;
-	cout << ap("Architecture",GLE_BUILD_ARCH) << endl;
-	ostringstream bitness;
-	bitness << GLE_BUILD_BITNESS << "-bit";
-	cout << ap("Bitness",bitness.str()) << endl;
-	ostringstream compiler;
-	compiler << GLE_BUILD_COMPILER << " " << GLE_BUILD_COMPILER_VER;
-	cout << ap("Compiler",compiler.str()) << endl;
-	ap.m_skipEmpty = true;
-	ap.print("macOS deployment target",GLE_BUILD_DEPLOYMENT_TARGET);
-	ap.m_skipEmpty = false;
-	#ifdef GLE_DEBUG_BUILD
-		auto cs = ap.m_color2;
-		ap.m_color2 = gle::colors::ansi::BRIGHT_RED;
-    	cout << ap("Type", "Debug") << endl;
-    	ap.m_color2 = cs;
-	#endif
-    ap.m_skipEmpty = true;
-    ap.print("GhostPDL version",GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION);
-    ap.m_skipEmpty = false;
-    auto build_version = [&](const char* name, const char* version) {
-		if (version != nullptr && version[0] != '\0') {
-			cout << ap(name, version) << endl;
-		}
-	};
-	build_version("ZLIB version",     GLE_BUILD_ZLIB_VERSION);
-	build_version("JPEG version",     GLE_BUILD_JPEG_VERSION);
-	build_version("Boost version",    GLE_BUILD_BOOST_VERSION);
-	build_version("TIFF version",     GLE_BUILD_TIFF_VERSION);
-	build_version("PNG version",      GLE_BUILD_PNG_VERSION);
-	build_version("Cairo version",    GLE_BUILD_CAIRO_VERSION);
-	build_version("Pixman version",   GLE_BUILD_PIXMAN_VERSION);
-	build_version("GhostPDL version", GLE_BUILD_GHOSTPDL_VERSION);
-	build_version("Poppler version",  GLE_BUILD_POPPLER_VERSION);
-	build_version("Qt version",       GLE_BUILD_QT_VERSION);
-	build_version("GLib2 version",    GLE_BUILD_GLIB2_VERSION);
+    // -- Build information
+    //
+    cout << h("Build") << endl;
+    // -- Operating system
+    ap.print("OS", GLE_BUILD_OS);
+    ap.print("OS Version", GLE_BUILD_OS_VERSION);
+    // -- Linux distribution
+    ap.print("Distribution", GLE_BUILD_DISTRO, true);
+    ap.print("Distribution Version", GLE_BUILD_DISTRO_VERSION, true);
+    ap.print("Distribution Codename", GLE_BUILD_DISTRO_CODENAME, true);
+    // -- Architecture
+    ap.print("Architecture", GLE_BUILD_ARCH);
+    ap.print("Architecture Tag", GLE_BUILD_ARCH_TAG);
+    ap.print("Bitness", std::to_string(GLE_BUILD_BITNESS) + "-bit");
+    // -- Compiler
+    ap.print("Compiler",std::string(GLE_BUILD_COMPILER) + " " + GLE_BUILD_COMPILER_VER);
+    // -- Build date
+    ap.print("Date", bdate);
+    // -- macOS deployment target
+    ap.print("macOS deployment target", GLE_BUILD_DEPLOYMENT_TARGET, true);
+#ifdef GLE_DEBUG_BUILD
+    auto cs = ap.m_color2;
+    ap.m_color2 = gle::colors::ansi::BRIGHT_RED;
+    ap.print("Type", "Debug");
+    ap.m_color2 = cs;
+#endif
+    //
+    // -- Build-time external library versions
+    //
+    ap.print("GhostPDL headers", GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION, true);
+    ap.print("ZLIB version", GLE_BUILD_ZLIB_VERSION, true);
+    ap.print("JPEG version", GLE_BUILD_JPEG_VERSION, true);
+    ap.print("Boost version", GLE_BUILD_BOOST_VERSION, true);
+    ap.print("TIFF version", GLE_BUILD_TIFF_VERSION, true);
+    ap.print("PNG version", GLE_BUILD_PNG_VERSION, true);
+    ap.print("Cairo version", GLE_BUILD_CAIRO_VERSION, true);
+    ap.print("Pixman version", GLE_BUILD_PIXMAN_VERSION, true);
+    ap.print("GhostPDL version", GLE_BUILD_GHOSTPDL_VERSION, true);
+    ap.print("Poppler version", GLE_BUILD_POPPLER_VERSION, true);
+    ap.print("Qt version", GLE_BUILD_QT_VERSION, true);
+    ap.print("GLib2 version", GLE_BUILD_GLIB2_VERSION, true);
 
 	// -- Ghostscript support.
 	cout << h("Ghostscript") << endl;
@@ -417,24 +416,15 @@ void do_show_info()
 	ap.print("LaTeX executable", latex.configuredLocation);
 	ap.print("LaTeX runnable", latex.runnable ? "Yes" : "No");
 	ap.print("LaTeX version", latex.version);
-	ap.m_skipEmpty = true;
-	ap.print("Executable error",latex.error);
-	ap.m_skipEmpty = false;
-
+	ap.print("Executable error",latex.error,true);
 	ap.print("PDFLaTeX executable", pdflatex.configuredLocation);
 	ap.print("PDFLaTeX runnable", pdflatex.runnable ? "Yes" : "No");
 	ap.print("PDFLaTeX version", pdflatex.version);
-	ap.m_skipEmpty = true;
-	ap.print("Executable error",pdflatex.error);
-	ap.m_skipEmpty = false;
-
+	ap.print("Executable error",pdflatex.error,true);
 	ap.print("DVIPS executable", dvips.configuredLocation);
 	ap.print("DVIPS runnable", dvips.runnable ? "Yes" : "No");
 	ap.print("DVIPS version", dvips.version);
-	ap.m_skipEmpty = true;
-	ap.print("Executable error",dvips.error);
-	ap.m_skipEmpty = false;
-
+	ap.print("Executable error",dvips.error,true);
 	// -- CODATA / Constanats
 	cout << h("CODATA Constants") << endl;
 	cout << ap("Version", GLE_CODATA_VERSION) << endl;

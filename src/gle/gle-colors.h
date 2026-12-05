@@ -464,6 +464,12 @@ public:
 	    std::string_view column2,
 	    std::ostream& out = std::cout
 	) const;
+	void print(
+	    std::string_view column1,
+	    std::string_view column2,
+	    bool skipEmpty,
+	    std::ostream& out = std::cout
+	) const;
 
     std::size_t m_width;
     std::string m_separator;
