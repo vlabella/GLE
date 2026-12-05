@@ -2,35 +2,47 @@
 # -- Windows - build, build manual, package, and upload
 #
 name: Build & Package Windows
+
 on:
-  # run manually
   workflow_dispatch:
-  # and run on completion of "Create Release" workflow
-  # uploads artifacts to release
   repository_dispatch:
     types: [release]
+
 env:
   BUILD_TYPE: Release
-  TRIPLET: x64-windows-static-release
-  MY_VCPKG_ROOT: d:/vp
-  VCPKG_BINARY_SOURCES: "clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite"
 
 jobs:
   build:
     name: Build & Package Windows
-    runs-on: windows-latest
+    runs-on: windows-2022
+
     steps:
+
+    # --------------------------------------------------
+    # Checkout repositories
+    # --------------------------------------------------
 
     - name: Checkout GLE
       uses: actions/checkout@v7
 
-    - name: Set WS as forward slashed workspace path
-      shell: pwsh
-      run: |
-        "WS=${{ github.workspace }}".Replace('\','/') >> $env:GITHUB_ENV
+    - name: Checkout GLE Library
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-library
+        path: gle-library
+
+    - name: Checkout GLE Manual
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-manual
+        path: gle-manual
+
+    # --------------------------------------------------
+    # Packaging dependencies
+    # --------------------------------------------------
 
     - name: Add MSVC binary folder to PATH
-      shell: powershell
+      shell: pwsh
       run: |
         $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
 
@@ -44,39 +56,26 @@ jobs:
 
         Write-Host "Added MSVC binary folder $bin to PATH"
 
-      # Ghostscript and GhostPDL header files needed for building of GLE
-    - name: Setup Ghostscript
-      uses: ./.github/actions/setup-ghostscript-win
-      with:
-        checkout-ghostpdl: "true"
-
-    #   # ensure ninja is the version needed
-    # - name: Ensure Ninja >= 1.13.1 (idempotent)
-    #   shell: pwsh
-    #   run: |
-    #    $required = [version]'1.13.1' $installedVer = [version]'0.0.0' if (Get-Command ninja -ErrorAction SilentlyContinue) { try { $verText = (ninja --version).Trim() $installedVer = [version]$verText } catch { Write-Host "Could not parse ninja --version output: (_.Exception.Message)" } } Write-Host "Installed: $installedVer, Required: $required" if ($installedVer -lt $required) { choco install ninja --version=1.13.1 -y refreshenv } ninja --version
-
-      # needed for building of package
-    - name: Choco Install NSIS
+    - name: Install NSIS
       uses: crazy-max/ghaction-chocolatey@v4
       with:
         args: install nsis --no-progress
 
-    - name: Add NSIS to PATH using PowerShell
+    - name: Add NSIS to PATH
       shell: pwsh
       run: |
-        echo "C:\Program Files\NSIS;C:\Program Files(x86)\NSIS;" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        "C:\Program Files\NSIS" >> $env:GITHUB_PATH
+        "C:\Program Files(x86)\NSIS" >> $env:GITHUB_PATH
 
-      # needed for building of manual
-    - name: Choco Install MikTeX
+    - name: Install MikTeX
       uses: crazy-max/ghaction-chocolatey@v4
       with:
         args: install miktex --no-progress
 
-    - name: Add MikTeX to PATH using PowerShell
+    - name: Add MikTeX to PATH
       shell: pwsh
       run: |
-        echo "C:\Program Files\MikTeX\miktex\bin\x64;" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        "C:\Program Files\MikTeX\miktex\bin\x64" >> $env:GITHUB_PATH
 
     - name: Configure MikTeX
       shell: cmd
@@ -91,144 +90,67 @@ jobs:
         initexmf --admin --verbose --mklinks --force
         updmap --admin
 
-      # for debugging
-    # - name: List directory
-    #   run: DIR /S "${{ github.workspace }}"
-    #   shell: cmd
-      #
-      # -- same as build-windows.yml from here
-      #
-    - name: Acquire vcpkg
-      uses: actions/checkout@v7
-      with:
-        repository: "Microsoft/vcpkg"
-        path: vcpkg
+    # --------------------------------------------------
+    # Build GLE using shared composite action
+    # --------------------------------------------------
 
-      # move to shorter path for Qt6
-    - name: Move Vcpkg to MY_VCPKG_ROOT
-      shell: pwsh
-      run: |
-          Move-Item -Path "$env:GITHUB_WORKSPACE\vcpkg" -Destination "${{env.MY_VCPKG_ROOT}}"
-          "VCPKG_ROOT=${{env.MY_VCPKG_ROOT}}" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-    - name: Bootstrap vcpkg
-      run: "${{env.MY_VCPKG_ROOT}}/bootstrap-vcpkg.bat"
-      shell: cmd
-
-    - name: Configure NuGet Source for Caching
-      shell: pwsh
+    - name: Build GLE
+      uses: ./.github/actions/build-windows
       env:
-        GH_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
-        MY_VCPKG_ROOT: ${{ env.MY_VCPKG_ROOT }}
-      run: |
-        $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
-        & $nugetPath sources Add -Name github -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" -Username "${{ github.repository_owner }}" -Password "$env:GH_PAT"
-
-    - name: Install ECM package using vcpkg
-      run: "${{env.MY_VCPKG_ROOT}}/vcpkg install ecm"
-      shell: cmd
-
-    - name: Checkout GLE Library
-      uses: actions/checkout@v7
+        VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       with:
-        repository: "vlabella/gle-library"
-        path: gle-library
+        nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+        build-type: Release
+        install-examples: "ON"
 
-    - name: Checkout GLE Manual
-      uses: actions/checkout@v7
-      with:
-        repository: "vlabella/gle-manual"
-        path: gle-manual
-
-    - name: List directory
-      run: DIR "${{ github.workspace }}"
-      shell: cmd
-
-    - name: Configure CMake
-      working-directory: ${{ github.workspace }}
-      env:
-        VCPKG_INSTALLED_DIR: ${{env.MY_VCPKG_ROOT}}
-      run: >
-        cmake -B build -S src
-        -DCMAKE_TOOLCHAIN_FILE=${{env.MY_VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake
-        -DVCPKG_TARGET_TRIPLET=${{env.TRIPLET}}
-        -DGHOSTPDL_ROOT=${{github.workspace}}/ghostpdl
-        -DMSVC_USE_STATIC_RUNTIME=ON
-        -DCMAKE_INSTALL_PREFIX=stage
-        -DGLE_EXAMPLES_LIBRARY_PATH="${{ env.WS }}/gle-library"
-        -DGLE_USER_MANUAL_PATH="${{ env.WS }}/gle-manual"
-        -DECM_DIR="${{env.MY_VCPKG_ROOT}}/installed/x64-windows/share/ECM"
-        -DINSTALL_EXAMPLES=ON
-        -DBUILD_TESTS=ON
-        -DBUILD_MANIP=OFF
-        -DBUILD_DEV_TOOLS=OFF
-        -DINSTALL_DEV_TOOLS=OFF
-      shell: cmd
-
-    - name: Build
-      working-directory: ${{ github.workspace }}
-      run: |
-        cmake --build build --config ${{env.BUILD_TYPE}}
-      shell: cmd
-
-      #
-      # -- end build-windows.yml
-      #
-
-      # for debugging
-    #- name: List directory
-    #  run: DIR "${{ github.workspace }}"
-    #  shell: cmd
-
-    - name: Install GLE
-      working-directory: ${{ github.workspace }}
-      run: |
-        cmake --install build --config ${{env.BUILD_TYPE}}
-      shell: cmd
-
-      # for debugging
-    #- name: List directory
-    #  run: DIR /S "${{ github.workspace }}\stage"
-    #  shell: cmd
+    # --------------------------------------------------
+    # Build and install manual
+    # --------------------------------------------------
 
     - name: Build Manual
-      working-directory: ${{github.workspace}}\gle-manual
-      run: |
-        nmake /nologo -f Makefile.vc GLE_TOP=${{github.workspace}}\stage
+      working-directory: ${{ github.workspace }}/gle-manual
       shell: cmd
+      run: |
+        nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\stage"
 
-      # run again to install the manual
     - name: Install Manual
-      working-directory: ${{ github.workspace }}
-      run: |
-        cmake --install build --config ${{env.BUILD_TYPE}}
       shell: cmd
+      run: |
+        cmake --install build --config %BUILD_TYPE%
 
-    - name: Upload Artifacts - GLE Manual PDF
+    - name: Upload GLE Manual PDF
       uses: actions/upload-artifact@v7
       with:
         name: GLE PDF Manual
-        path: ${{github.workspace}}\gle-manual\gle-manual.pdf
+        path: ${{ github.workspace }}/gle-manual/gle-manual.pdf
         if-no-files-found: warn
         retention-days: 0
         compression-level: 0
+
+    # --------------------------------------------------
+    # Package distributions
+    # --------------------------------------------------
 
     - name: Package
-      working-directory: ${{github.workspace}}\build
+      working-directory: ${{ github.workspace }}/build
+      shell: cmd
       run: |
-        cpack -G "NSIS;ZIP;7Z" -C ${{env.BUILD_TYPE}} -B "${{github.workspace}}\stage"
+        cpack -G "NSIS;ZIP;7Z" -C %BUILD_TYPE% -B "${{ github.workspace }}\stage"
 
-    - name: Upload Artifacts - GLE Binary Distributables
+    # --------------------------------------------------
+    # Upload artifacts
+    # --------------------------------------------------
+
+    - name: Upload GLE Binary Distributables
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Binary Distributables ${{ runner.os }}
-        path: ${{github.workspace}}\stage\gle-*.*
-        if-no-files-found: warn
+        name: GLE Binary Distributables Windows
+        path: ${{ github.workspace }}/stage/gle-*.*
+        if-no-files-found: error
         retention-days: 0
         compression-level: 0
 
-      # Upload build report as an artifact
-    - name: Upload Artifact - Build Report
+    - name: Upload Build Report
       uses: actions/upload-artifact@v7
       with:
         name: GLE Build Report Windows
@@ -237,31 +159,24 @@ jobs:
         retention-days: 0
         compression-level: 0
 
-      # upload to release location if started with from release workflow
-    - name: Upload Binary Distributables to Release Location
+    # --------------------------------------------------
+    # Upload to GitHub Release
+    # --------------------------------------------------
+
+    - name: Upload Binary Distributables to Release
       if: ${{ github.event_name == 'repository_dispatch' }}
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file_glob: true
-        file: ${{github.workspace}}/stage/gle-*.*
+        file: ${{ github.workspace }}/stage/gle-*.*
         tag: ${{ github.event.client_payload.tag }}
 
-      # Upload build report to GitHub Release
-    - name: Upload Build Report to Release Location
+    - name: Upload Build Report to Release
       if: ${{ github.event_name == 'repository_dispatch' }}
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file: ${{ github.workspace }}/gle-build-report-*.txt
+        file_glob: true
+        file: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
         tag: ${{ github.event.client_payload.tag }}
-
-    # not used anymore since release action triggers manual build and upload in its own repo
-    # - name: Upload Manual to Release Location
-    #   if: ${{ github.event_name == 'repository_dispatch' }}
-    #   uses: svenstaro/upload-release-action@v2
-    #   with:
-    #     repo_token: ${{ secrets.GITHUB_TOKEN }}
-    #     file_glob: false
-    #     file: ${{github.workspace}}/gle-manual/gle-manual.pdf
-    #     tag: ${{ github.event.client_payload.tag }}

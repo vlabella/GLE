@@ -1,0 +1,129 @@
+#
+# -- Composite action: Build GLE on Windows
+#    Installs dependencies, builds and installs GLE
+#    Does not create manuals or distribution packages
+#
+
+name: Build GLE Windows
+description: Configure, build and install GLE on Windows
+
+inputs:
+  nuget-token:
+    description: GitHub NuGet package cache token
+    required: true
+
+  build-type:
+    description: CMake build configuration
+    required: false
+    default: Release
+
+  triplet:
+    description: vcpkg target triplet
+    required: false
+    default: x64-windows-static-release
+
+  vcpkg-root:
+    description: vcpkg installation directory
+    required: false
+    default: D:/vp
+
+  install-examples:
+    description: Install GLE examples
+    default: "OFF"
+
+runs:
+  using: composite
+
+  steps:
+
+    - name: Set workspace path
+      shell: pwsh
+      run: |
+        "WS=$($env:GITHUB_WORKSPACE.Replace('\','/'))" >> $env:GITHUB_ENV
+
+    - name: Acquire vcpkg
+      uses: actions/checkout@v7
+      with:
+        repository: Microsoft/vcpkg
+        path: vcpkg
+
+    - name: Move vcpkg to short path
+      shell: pwsh
+      env:
+        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
+      run: |
+        Move-Item -Path "$env:GITHUB_WORKSPACE\vcpkg" `
+                  -Destination "$env:MY_VCPKG_ROOT"
+
+        "VCPKG_ROOT=$env:MY_VCPKG_ROOT" >> $env:GITHUB_ENV
+
+    - name: Bootstrap vcpkg
+      shell: cmd
+      env:
+        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
+      run: |
+        "%MY_VCPKG_ROOT%\bootstrap-vcpkg.bat"
+
+    - name: Configure NuGet source for caching
+      shell: pwsh
+      env:
+        GH_PAT: ${{ inputs.nuget-token }}
+        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
+        VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
+      run: |
+        $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
+
+        & $nugetPath sources Add `
+          -Name github `
+          -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" `
+          -Username "${{ github.repository_owner }}" `
+          -Password "$env:GH_PAT"
+
+    - name: Setup Ghostscript
+      uses: ./.github/actions/setup-ghostscript-win
+      with:
+        checkout-ghostpdl: "true"
+
+    - name: Install ECM using vcpkg
+      shell: cmd
+      env:
+        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
+      run: |
+        "%MY_VCPKG_ROOT%\vcpkg" install ecm
+
+    - name: Configure CMake
+      shell: cmd
+      env:
+        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
+        TRIPLET: ${{ inputs.triplet }}
+        VCPKG_INSTALLED_DIR: ${{ inputs.vcpkg-root }}
+        VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
+      run: >
+        cmake -B build -S src
+        -DCMAKE_TOOLCHAIN_FILE=%MY_VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+        -DVCPKG_TARGET_TRIPLET=%TRIPLET%
+        -DGHOSTPDL_ROOT=%GITHUB_WORKSPACE%/ghostpdl
+        -DMSVC_USE_STATIC_RUNTIME=ON
+        -DCMAKE_INSTALL_PREFIX=%GITHUB_WORKSPACE%/stage
+        -DGLE_EXAMPLES_LIBRARY_PATH=%GITHUB_WORKSPACE%/gle-library
+        -DGLE_USER_MANUAL_PATH=%GITHUB_WORKSPACE%/gle-manual
+        -DECM_DIR=%MY_VCPKG_ROOT%/installed/x64-windows/share/ECM
+        -DINSTALL_EXAMPLES=${{ inputs.install-examples }}
+        -DBUILD_TESTING=ON
+        -DBUILD_MANIP=OFF
+        -DBUILD_DEV_TOOLS=OFF
+        -DINSTALL_DEV_TOOLS=OFF
+
+    - name: Build GLE
+      shell: cmd
+      env:
+        BUILD_TYPE: ${{ inputs.build-type }}
+      run: |
+        cmake --build build --config %BUILD_TYPE%
+
+    - name: Install GLE
+      shell: cmd
+      env:
+        BUILD_TYPE: ${{ inputs.build-type }}
+      run: |
+        cmake --install build --config %BUILD_TYPE%

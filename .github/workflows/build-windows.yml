@@ -1,128 +1,51 @@
 #
-# -- Windows - build GLE executable
-#     no manual or installer creation
-#     runs on commit
-#     binary installation folder saved
+# -- Build Windows
+#    No manual or installer creation
+#    Binary installation folder saved
+#    Runs manually
 #
+
 name: Build Windows
+
 on:
   workflow_dispatch:
+  #uncomment to run on push
   #pull_request:
   #push:
   #  branches: [main]
-env:
-  BUILD_TYPE: Release
-  TRIPLET: x64-windows-static-release
-  MY_VCPKG_ROOT: d:/vp
-  VCPKG_BINARY_SOURCES: "clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite"
-
 jobs:
   build:
     name: Build Windows
-    runs-on: windows-latest
+    runs-on: windows-2022
+
     steps:
 
-    - name: Set WS as forward slashed workspace path
-      shell: pwsh
-      run: |
-        "WS=${{ github.workspace }}".Replace('\','/') >> $env:GITHUB_ENV
+      - name: Checkout GLE
+        uses: actions/checkout@v7
 
-    - name: Checkout GLE
-      uses: actions/checkout@v7
+      - name: Build GLE
+        uses: ./.github/actions/build-windows
+        with:
+          nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
-    - name: Acquire vcpkg
-      uses: actions/checkout@v7
-      with:
-        repository: "Microsoft/vcpkg"
-        path: vcpkg
+      - name: Upload GLE Binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: Windows Binaries
+          path: ${{ github.workspace }}/stage
+          if-no-files-found: warn
+          retention-days: 0
+          compression-level: 0
 
-      # move to shorter path for Qt6
-    - name: Move Vcpkg to MY_VCPKG_ROOT
-      shell: pwsh
-      run: |
-          Move-Item -Path "$env:GITHUB_WORKSPACE\vcpkg" -Destination "${{env.MY_VCPKG_ROOT}}"
-          "VCPKG_ROOT=${{env.MY_VCPKG_ROOT}}" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Upload Build Report
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Build Report Windows
+          path: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-    - name: Bootstrap vcpkg
-      run: "${{env.MY_VCPKG_ROOT}}/bootstrap-vcpkg.bat"
-      shell: cmd
-
-    - name: Configure NuGet Source for Caching
-      shell: pwsh
-      env:
-        GH_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
-        MY_VCPKG_ROOT: ${{ env.MY_VCPKG_ROOT }}
-      run: |
-        $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
-        & $nugetPath sources Add -Name github -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" -Username "${{ github.repository_owner }}" -Password "$env:GH_PAT"
-
-      # Ghostscript and GhostPDL header files needed for building of GLE
-    - name: Setup Ghostscript
-      uses: ./.github/actions/setup-ghostscript-win
-      with:
-        checkout-ghostpdl: "true"
-
-      # ensure ninja is the version needed
-    # - name: Ensure Ninja >= 1.13.1 (idempotent)
-    #   shell: pwsh
-    #   run: |
-    #    $required = [version]'1.13.1' $installedVer = [version]'0.0.0' if (Get-Command ninja -ErrorAction SilentlyContinue) { try { $verText = (ninja --version).Trim() $installedVer = [version]$verText } catch { Write-Host "Could not parse ninja --version output: (_.Exception.Message)" } } Write-Host "Installed: $installedVer, Required: $required" if ($installedVer -lt $required) { choco install ninja --version=1.13.1 -y refreshenv } ninja --version
-
-    - name: Install ECM package using vcpkg
-      run: "${{env.MY_VCPKG_ROOT}}/vcpkg install ecm"
-      shell: cmd
-
-    - name: Configure CMake
-      working-directory: ${{ github.workspace }}
-      env:
-        VCPKG_INSTALLED_DIR: ${{env.MY_VCPKG_ROOT}}
-      run: >
-        cmake -B build -S src
-        -DCMAKE_TOOLCHAIN_FILE=${{env.MY_VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake
-        -DVCPKG_TARGET_TRIPLET=${{env.TRIPLET}}
-        -DGHOSTPDL_ROOT=${{ env.WS }}/ghostpdl
-        -DMSVC_USE_STATIC_RUNTIME=ON
-        -DCMAKE_INSTALL_PREFIX=${{ env.WS }}/stage
-        -DGLE_EXAMPLES_LIBRARY_PATH="${{ env.WS }}/gle-library"
-        -DGLE_USER_MANUAL_PATH="${{ env.WS }}/gle-manual"
-        -DECM_DIR="${{env.MY_VCPKG_ROOT}}/installed/x64-windows/share/ECM"
-        -DINSTALL_EXAMPLES=OFF
-        -DBUILD_TESTS=ON
-        -DBUILD_MANIP=OFF
-        -DBUILD_DEV_TOOLS=OFF
-        -DINSTALL_DEV_TOOLS=OFF
-      shell: cmd
-
-    - name: Build GLE
-      working-directory: ${{ github.workspace }}
-      run: |
-        cmake --build build --config ${{env.BUILD_TYPE}}
-      shell: cmd
-
-    - name: Install GLE
-      working-directory: ${{ github.workspace }}
-      run: |
-        cmake --install build --config ${{env.BUILD_TYPE}}
-      shell: cmd
-
-    - name: Upload Artifacts - GLE Binaries - zip file of installation folder
-      uses: actions/upload-artifact@v7
-      with:
-        name: Windows Binaries
-        path: ${{github.workspace}}/stage
-        if-no-files-found: warn
-        retention-days: 0
-        compression-level: 0
-
-      # Upload build report as an artifact
-    - name: Upload Artifact - Build Report
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE Build Report ${{ runner.os }}
-        path: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
-        if-no-files-found: error
-        retention-days: 0
-        compression-level: 0
 
 
 
