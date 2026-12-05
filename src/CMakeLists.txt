@@ -61,6 +61,8 @@ option(INSTALL_CREATE_FILETYPE_ASSOCIATION "Create filetype association for .gle
 option(WITH_GHOSTSCRIPT_LIBRARY "Build GLE with Ghostscript library (PDL) support" ON)
 option(USE_POPPLER_GLIB	"Use the Poppler GLib interface instead of the C++ interface" OFF)
 option(GLE_REGENERATE_CONSTANTS "Regenerate gle-constants.h using Python and SciPy"  OFF)
+option(BUILD_GHOSTSCRIPT_DETECTION "Probe the installed Ghostscript runtime library by compiling test code" OFF
+)
 #
 # -- List names of examples to include from gle-library in installation and distributable packages
 #
@@ -101,6 +103,10 @@ include(Testing)
 # -- external libraries user can pass ***_ROOT to modify search location
 #
 find_package(ZLIB REQUIRED)
+# -- Normalize zlib version across CMake versions
+if(NOT ZLIB_VERSION AND ZLIB_VERSION_STRING)
+    set(ZLIB_VERSION "${ZLIB_VERSION_STRING}")
+endif()
 find_package(Boost CONFIG)
 find_package(JPEG)
 

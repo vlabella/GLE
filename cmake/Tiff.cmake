@@ -1,5 +1,8 @@
 find_package(TIFF)
 if(WIN32 AND TIFF_FOUND)
+	if(NOT TIFF_VERSION AND TIFF_VERSION_STRING)
+    	set(TIFF_VERSION "${TIFF_VERSION_STRING}")
+	endif()
 	#
 	# -- find optional packages for LibTIFF only if linking against static libraries on windows
 	#

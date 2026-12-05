@@ -119,46 +119,59 @@ if(WITH_GHOSTSCRIPT_LIBRARY)
                 endif()
             endif()
         endif()
+        if(UNIX AND NOT APPLE)
+            find_program(GHOSTSCRIPT_EXECUTABLE gs)
+            if(GHOSTSCRIPT_EXECUTABLE)
+                execute_process(
+                    COMMAND "${GHOSTSCRIPT_EXECUTABLE}" --version
+                    OUTPUT_VARIABLE GHOSTPDL_VERSION
+                    OUTPUT_STRIP_TRAILING_WHITESPACE
+                    ERROR_QUIET
+                )
+            endif()
+        endif()
         #
         # -- Probe the currently installed Ghostscript runtime library.
         #
         # -- This is diagnostic only. It must not be used as the
         # -- GhostPDL headers version.
         #
-        set(GHOSTSCRIPT_VERSION_SOURCE
-            "${CMAKE_SOURCE_DIR}/dev_tools/ghostscript_version.cpp"
-        )
-        if(NOT CMAKE_CROSSCOMPILING)
-            try_run(
-                GHOSTSCRIPT_VERSION_RUN_RESULT
-                GHOSTSCRIPT_VERSION_COMPILE_RESULT
-                "${CMAKE_BINARY_DIR}/CMakeFiles/GhostscriptVersion"
-                "${GHOSTSCRIPT_VERSION_SOURCE}"
-                CMAKE_FLAGS
-                    "-DINCLUDE_DIRECTORIES=${GHOSTPDL_INCLUDE_DIRS}"
-                LINK_LIBRARIES
-                    "${CMAKE_DL_LIBS}"
-                COMPILE_OUTPUT_VARIABLE
-                    GHOSTSCRIPT_VERSION_COMPILE_OUTPUT
-                RUN_OUTPUT_VARIABLE
-                    GHOSTSCRIPT_VERSION
+        if(BUILD_GHOSTSCIPT_DECTION)
+            set(GHOSTSCRIPT_VERSION_SOURCE
+                "${CMAKE_SOURCE_DIR}/dev_tools/ghostscript_version.cpp"
             )
-            if(NOT GHOSTSCRIPT_VERSION_COMPILE_RESULT)
-                message(WARNING
-                    "Unable to compile Ghostscript runtime version probe:\n"
-                    "${GHOSTSCRIPT_VERSION_COMPILE_OUTPUT}"
+            if(NOT CMAKE_CROSSCOMPILING)
+                try_run(
+                    GHOSTSCRIPT_VERSION_RUN_RESULT
+                    GHOSTSCRIPT_VERSION_COMPILE_RESULT
+                    "${CMAKE_BINARY_DIR}/CMakeFiles/GhostscriptVersion"
+                    "${GHOSTSCRIPT_VERSION_SOURCE}"
+                    CMAKE_FLAGS
+                        "-DINCLUDE_DIRECTORIES=${GHOSTPDL_INCLUDE_DIRS}"
+                    LINK_LIBRARIES
+                        "${CMAKE_DL_LIBS}"
+                    COMPILE_OUTPUT_VARIABLE
+                        GHOSTSCRIPT_VERSION_COMPILE_OUTPUT
+                    RUN_OUTPUT_VARIABLE
+                        GHOSTSCRIPT_VERSION
                 )
-            elseif(NOT "${GHOSTSCRIPT_VERSION_RUN_RESULT}" STREQUAL "0")
-                message(WARNING
-                    "Unable to determine Ghostscript runtime version: "
-                    "probe returned ${GHOSTSCRIPT_VERSION_RUN_RESULT}"
-                )
-                set(GHOSTSCRIPT_VERSION "")
-            else()
-                string(STRIP
-                    "${GHOSTSCRIPT_VERSION}"
-                    GHOSTSCRIPT_VERSION
-                )
+                if(NOT GHOSTSCRIPT_VERSION_COMPILE_RESULT)
+                    message(WARNING
+                        "Unable to compile Ghostscript runtime version probe:\n"
+                        "${GHOSTSCRIPT_VERSION_COMPILE_OUTPUT}"
+                    )
+                elseif(NOT "${GHOSTSCRIPT_VERSION_RUN_RESULT}" STREQUAL "0")
+                    message(WARNING
+                        "Unable to determine Ghostscript runtime version: "
+                        "probe returned ${GHOSTSCRIPT_VERSION_RUN_RESULT}"
+                    )
+                    set(GHOSTSCRIPT_VERSION "")
+                else()
+                    string(STRIP
+                        "${GHOSTSCRIPT_VERSION}"
+                        GHOSTSCRIPT_VERSION
+                    )
+                endif()
             endif()
         endif()
         #
@@ -167,14 +180,14 @@ if(WITH_GHOSTSCRIPT_LIBRARY)
         message(STATUS "Ghostscript library support: ${HAVE_GHOSTSCRIPT_LIBRARY}")
         message(STATUS "GHOSTPDL_INCLUDE_DIRS: ${GHOSTPDL_INCLUDE_DIRS}")
         if(GHOSTPDL_VERSION)
-            message(STATUS     "GhostPDL headers version: ${GHOSTPDL_VERSION}"    )
+            message(STATUS "GhostPDL headers version: ${GHOSTPDL_VERSION}")
         else()
-            message(STATUS     "GhostPDL headers version: unknown"    )
+            message(STATUS "GhostPDL headers version: unknown")
         endif()
         if(GHOSTSCRIPT_VERSION)
-            message(STATUS     "Ghostscript runtime library version: ${GHOSTSCRIPT_VERSION}"    )
+            message(STATUS "Ghostscript runtime library version: ${GHOSTSCRIPT_VERSION}")
         endif()
     else()
-        message(WARNING "Ghostscript library support requested, but required API headers were not found" )
+        message(WARNING "Ghostscript library support requested, but required API headers were not found")
     endif()
 endif()
