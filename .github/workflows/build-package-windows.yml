@@ -232,7 +232,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE Build Report Windows
-        path: ${{ github.workspace }}/stage/doc/gle-build-report.txt
+        path: ${{ github.workspace }}/stage/doc/gle-build-report-windows.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -246,11 +246,6 @@ jobs:
         file_glob: true
         file: ${{github.workspace}}/stage/gle-*.*
         tag: ${{ github.event.client_payload.tag }}
-
-    - name: Rename Build Report for Release
-      if: ${{ github.event_name == 'repository_dispatch' }}
-      shell: bash
-      run: cp ${{github.workspace}}/stage/doc/gle-build-report.txt ${{ github.workspace }}/gle-build-report-windows.txt
 
       # Upload build report to GitHub Release
     - name: Upload Build Report to Release Location

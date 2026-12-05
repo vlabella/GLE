@@ -152,17 +152,11 @@ jobs:
         file: ${{github.workspace}}/stage/gle-*.*
         tag: ${{ github.event.client_payload.tag }}
 
-
-    - name: Rename Build Report for Release
-      if: ${{ github.event_name == 'repository_dispatch' }}
-      shell: bash
-      run: cp ${{github.workspace}}/stage/doc/gle-build-report.txt ${{ github.workspace }}/gle-build-report-${{ runner.os }}.txt
-
       # Upload build report to GitHub Release
     - name: Upload Build Report to Release Location
       if: ${{ github.event_name == 'repository_dispatch' }}
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file: ${{ github.workspace }}/gle-build-report-${{ runner.os }}.txt
+        file: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
         tag: ${{ github.event.client_payload.tag }}
