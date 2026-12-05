@@ -31,8 +31,6 @@ jobs:
         set -euxo pipefail
         : > configure.args
         : > build.args
-
-
         case $RUNNER_OS in
           Linux)
             sudo apt-get update
@@ -41,16 +39,15 @@ jobs:
                 libz-dev libpoppler-dev libpoppler-cpp-dev libncurses-dev extra-cmake-modules ghostscript \
                 dpkg-dev docbook-to-man qt6-base-dev libpoppler-qt6-dev \
                 texlive texlive-latex-extra texlive-science dvipng latexmk
-            jobs=$(nproc)
-            cat >> configure.args <<EOF
-            -DCMAKE_BUILD_TYPE=Release
-            -DBUILD_TESTING=ON
-            -DBUILD_GUI=ON
-            -DBUILD_MANIP=ON
-            -DBUILD_MANPAGES=ON
-            -DWITH_GHOSTSCRIPT_LIBRARY=ON
-            -DCMAKE_INSTALL_PREFIX=/usr/local
-            EOF
+            {
+              echo "-DCMAKE_BUILD_TYPE=Release"
+              echo "-DBUILD_TESTING=ON"
+              echo "-DBUILD_GUI=ON"
+              echo "-DBUILD_MANIP=ON"
+              echo "-DBUILD_MANPAGES=ON"
+              echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+              echo "-DCMAKE_INSTALL_PREFIX=/usr/local"
+            } >> configure.args
             echo "--parallel $(nproc)" >> build.args
             ;;
           macOS)
@@ -58,22 +55,24 @@ jobs:
             # cmake is preinstalled with Homebrew on GitHub Actions runners
             brew install --quiet boost cairo ghostscript jpeg-turbo libdeflate libpng libtiff \
                  pixman qt zstd poppler extra-cmake-modules
-            cat >> configure.args <<EOF
-            -DCMAKE_BUILD_TYPE=Release
-            -DBUILD_TESTING=ON
-            -DBUILD_GUI=ON
-            -DBUILD_MANIP=OFF
-            -DBUILD_MANPAGES=OFF
-            -DWITH_GHOSTSCRIPT_LIBRARY=ON
-            -DCMAKE_INSTALL_PREFIX=/usr/local
-            -DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6
-            EOF
+            {
+              echo "-DCMAKE_BUILD_TYPE=Release"
+              echo "-DBUILD_TESTING=ON"
+              echo "-DBUILD_GUI=ON"
+              echo "-DBUILD_MANIP=OFF"
+              echo "-DBUILD_MANPAGES=OFF"
+              echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+              echo "-DCMAKE_INSTALL_PREFIX=/usr/local"
+              echo "-DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6"
+            } >> configure.args
             echo "--parallel $(sysctl -n hw.activecpu)" >> build.args
             # Preserve existing paths and prepend Ghostscript
             echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
             ;;
           *)
-            jobs=1
+            echo "Unsupported operating system: $RUNNER_OS" >&2
+            exit 1
+            ;;
         esac
     - name: Configure cmake
       run: >
