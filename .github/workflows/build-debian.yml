@@ -61,7 +61,7 @@ jobs:
             build-essential cmake pkg-config \
             freeglut3-dev libboost-dev libcairo2-dev libdeflate-dev \
             libgs-dev libjpeg-dev liblzma-dev libpixman-1-dev \
-            libpng-dev libtiff-dev zlib1g-dev \
+            libpng-dev libtiff-dev zlib1g-dev libbz2-dev \
             libpoppler-dev libpoppler-cpp-dev \
             libncurses-dev extra-cmake-modules ghostscript \
             dpkg-dev docbook-to-man \
