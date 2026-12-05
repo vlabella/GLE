@@ -1,14 +1,14 @@
 #
-# -- Build and Package for Linux and macOS
-#    build, build manual, package, and upload
+# -- Build and Package Linux and macOS
+#    build, build manual, includes library include files and examples
+#    packages distribution and uploads
 #    runs manually or on completion of Create Release workflow
 #
 name: Build & Package Linux and macOS
 on:
   # run manually
   workflow_dispatch:
-  # and run on completion of "Create Release" workflow
-  # uploads artifacts to release
+  # run on completion of "Create Release" workflow
   repository_dispatch:
     types: [release]
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-15-intel, macos-15, ubuntu-22.04, ubuntu-22.04-arm]
         build_type: [Release]
         c_compiler: [gcc]
     runs-on: ${{ matrix.os }}
@@ -50,17 +50,16 @@ jobs:
             sudo apt-get update
             sudo apt-get install cmake freeglut3-dev libboost-dev libcairo-dev libdeflate-dev \
                 libgs-dev libjpeg-turbo8-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev \
-                libz-dev libpoppler-dev libpoppler-cpp-dev libpoppler-glib-dev \
+                libz-dev libpoppler-dev libpoppler-cpp-dev  \
                 libglib2.0-dev extra-cmake-modules ghostscript dpkg-dev docbook-to-man \
                 texlive texlive-latex-extra texlive-science dvipng latexmk qt6-base-dev libpoppler-qt6-dev
             jobs=$(nproc)
             ;;
           macOS)
             # liblzma and libz are already in macOS.
-            # cmake is preinstalled with Homebrew on GitHub Actions runners and
-            # trying to install it again produces an unintelligible warning.
+            # cmake is preinstalled with Homebrew on GitHub Actions runners
             brew install --quiet boost cairo ghostscript jpeg-turbo libdeflate libpng libtiff \
-                pixman qt zstd poppler glib extra-cmake-modules texlive
+                pixman qt zstd poppler extra-cmake-modules texlive
             echo "-D Qt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6" >> configure.args
             jobs=$(sysctl -n hw.activecpu)
             ;;

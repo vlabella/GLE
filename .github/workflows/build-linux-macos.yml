@@ -1,12 +1,14 @@
 #
-# -- Linux and macOS build
-#     no manual or installer creation
-#     runs on commit
-#     binary installation folder saved
+# -- Build Linux and macOS
+#    no PDF GLE manual or installer creation
+#    binary installation folder saved
+#    runs manually
 #
 name: Build Linux and macOS
 on:
+  # run manually
   workflow_dispatch:
+  # uncomment below if you want to run on each commit
   #pull_request:
   #push:
   #  branches: [main]
@@ -16,9 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
-        build_type: [Release]
-        c_compiler: [gcc]
+        os: [macos-15-intel, macos-15, ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -28,76 +28,78 @@ jobs:
       uses: actions/checkout@v7
     - name: Install dependencies
       run: |
-        set -x
-        touch configure.args
+        set -euxo pipefail
+        : > configure.args
+        : > build.args
+
 
         case $RUNNER_OS in
           Linux)
             sudo apt-get update
             sudo apt-get install cmake freeglut3-dev libboost-dev libcairo-dev libdeflate-dev \
                 libgs-dev libjpeg-turbo8-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev \
-                libz-dev libpoppler-dev libpoppler-cpp-dev libpoppler-glib-dev \
-                libglib2.0-dev extra-cmake-modules ghostscript dpkg-dev docbook-to-man \
-                texlive texlive-latex-extra texlive-science dvipng latexmk qt6-base-dev libpoppler-qt6-dev
+                libz-dev libpoppler-dev libpoppler-cpp-dev libncurses-dev extra-cmake-modules ghostscript \
+                dpkg-dev docbook-to-man qt6-base-dev libpoppler-qt6-dev \
+                texlive texlive-latex-extra texlive-science dvipng latexmk
             jobs=$(nproc)
+            cat >> configure.args <<EOF
+            -DCMAKE_BUILD_TYPE=Release
+            -DBUILD_TESTING=ON
+            -DBUILD_GUI=ON
+            -DBUILD_MANIP=ON
+            -DBUILD_MANPAGES=ON
+            -DWITH_GHOSTSCRIPT_LIBRARY=ON
+            -DCMAKE_INSTALL_PREFIX=/usr/local
+            EOF
+            echo "--parallel $(nproc)" >> build.args
             ;;
           macOS)
             # liblzma and libz are already in macOS.
-            # cmake is preinstalled with Homebrew on GitHub Actions runners and
-            # trying to install it again produces an unintelligible warning.
-            brew install --quiet boost cairo ghostscript jpeg-turbo \
-                libdeflate libpng libtiff pixman qt zstd poppler extra-cmake-modules
-            echo "-D Qt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6" >> configure.args
-            ls -la /opt/homebrew/opt/ghostscript/lib
-            ls -la /opt/homebrew/opt/ghostscript
-            ls -la /opt/homebrew/opt/ghostscript/include
-            jobs=$(sysctl -n hw.activecpu)
-            echo "=== Ghostscript prefix ==="
-            brew --prefix ghostscript
-            echo "=== Ghostscript pkg-config files ==="
-            find "$(brew --prefix ghostscript)" -name '*.pc' -print
-            echo "=== Ghostscript pkg-config entries ==="
-            pkg-config --list-all | grep -i ghost || true
-            echo "=== Ghostscript pkg-config version ==="
-            pkg-config --modversion ghostscript || true
+            # cmake is preinstalled with Homebrew on GitHub Actions runners
+            brew install --quiet boost cairo ghostscript jpeg-turbo libdeflate libpng libtiff \
+                 pixman qt zstd poppler extra-cmake-modules
+            cat >> configure.args <<EOF
+            -DCMAKE_BUILD_TYPE=Release
+            -DBUILD_TESTING=ON
+            -DBUILD_GUI=ON
+            -DBUILD_MANIP=OFF
+            -DBUILD_MANPAGES=OFF
+            -DWITH_GHOSTSCRIPT_LIBRARY=ON
+            -DCMAKE_INSTALL_PREFIX=/usr/local
+            -DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6
+            EOF
+            echo "--parallel $(sysctl -n hw.activecpu)" >> build.args
+            # Preserve existing paths and prepend Ghostscript
+            echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
             ;;
           *)
             jobs=1
         esac
-
-        echo "--parallel $jobs" >> build.args
     - name: Configure cmake
       run: >
         xargs -t < configure.args cmake -S src -B build
-        -DCMAKE_BUILD_TYPE=Release
-        -DBUILD_TESTS=ON
     - name: Build GLE
       run: |
-        case $RUNNER_OS in
-          macOS)
-            export DYLD_LIBRARY_PATH=/opt/homebrew/opt/ghostscript/lib:$DYLD_LIBRARY_PATH
-          ;;
-        esac
-        xargs -t < build.args cmake --build build --config Release
+        xargs -t < build.args cmake --build build
     - name: Install GLE
       run: |
-        DESTDIR=destroot cmake --install build --config Release
-
-    - name: Upload Artifacts - GLE Binaries - zip file of installation folder
+        DESTDIR=destroot cmake --install build
+    - name: Archive GLE Binaries (not a complete disto)
+      run: |
+        tar -czf gle-binaries-${{ matrix.os }}.tar.gz -C destroot usr/local
+    - name: Upload Artifacts - GLE Binaries
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Binary Executables ${{ runner.os }}
-        path: ${{github.workspace}}/destroot/usr/local
+        name: GLE Binaries ${{ matrix.os }}
+        path: gle-binaries-${{ matrix.os }}.tar.gz
         if-no-files-found: warn
         retention-days: 0
         compression-level: 0
-
-    # Upload build report as an artifact
     - name: Upload Artifact - Build Report
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Build Report ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}
-        path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
+        name: GLE Build Report ${{ matrix.os }}
+        path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
