@@ -99,6 +99,7 @@ runs:
           build-essential
           cmake
           pkg-config
+          file
           freeglut3-dev
           libboost-dev
           libdeflate-dev
