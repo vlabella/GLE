@@ -52,8 +52,6 @@ typedef double dbl;
 using namespace std;
 
 char *line(int i);
-#define false 0
-#define true (!false)
 
 int this_line = -1;
 int g_error_col = -1;

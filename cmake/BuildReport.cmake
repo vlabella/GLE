@@ -1,7 +1,15 @@
 #
 # -- Build report
 #
-set(_BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}.txt")
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" BUILD_ARCH)
+if(BUILD_ARCH MATCHES "^(x86_64|amd64)$")
+    set(BUILD_ARCH "x64")
+elseif(BUILD_ARCH MATCHES "^(aarch64|arm64)$")
+    set(BUILD_ARCH "arm64")
+elseif(BUILD_ARCH MATCHES "^(i[3-6]86|x86)$")
+    set(BUILD_ARCH "x86")
+endif()
+set(_BUILD_REPORT_FILENAME "gle-build-report-${CMAKE_SYSTEM_NAME}-${BUILD_ARCH}.txt")
 string(TOLOWER "${_BUILD_REPORT_FILENAME}" BUILD_REPORT_FILENAME)
 string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
 set(BUILD_REPORT "#\n")

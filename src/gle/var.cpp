@@ -52,9 +52,6 @@
 
 using namespace std;
 
-#define true (!false)
-#define false 0
-
 GLEVars* g_VarsInstance = NULL;
 
 GLEVars* getVarsInstance() {

@@ -357,8 +357,6 @@ int X11GLEDevice::getmaxcolor(void) {
 #define DASHED_LINE 2
 #define SOLID_LINE 1
 #define BLACKANDWHITE 1
-#define false 0
-#define true (!false)
 #define dbg if ((gle_debug & 64)>0)
 
 #define sx(v) ( (int) ((v) * d_xscale))

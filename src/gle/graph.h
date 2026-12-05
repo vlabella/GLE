@@ -311,8 +311,6 @@ void do_bigfile_compatibility();
 void ensureDataSetCreated(int d);
 
 #define kw(ss) if (str_i_equals(tk[ct],ss))
-#define true (!false)
-#define false 0
 
 void var_find_dn(int *idx, int *vara, int *nd);
 char *un_quote(char *ct);

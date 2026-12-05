@@ -73,6 +73,7 @@
     - Added reusable ANSI-colored command-line formatting and improved external Ghostscript error reporting.
     - Improved --mkinittex with concise colorized status output and corrected spurious error reporting during successful inittex.ini generation.
     - reorganized cmake files in to cmake directory
+    - Remove obsolete boolean macros for C++20 compatibility
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package

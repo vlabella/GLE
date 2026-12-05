@@ -164,8 +164,6 @@ static GLERC<GLEColor> path_fill[4];
 static GLERC<GLEColor> path_fill_backup[4];
 static double path_x[4],path_y[4];
 static int npath;
-#define true (!false)
-#define false 0
 int done_open = false;
 
 class GLEFile {

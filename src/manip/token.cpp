@@ -43,8 +43,6 @@ using namespace std;
 void token_init(void);
 void subscript(void);
 
-#define true (!false)
-#define false 0
 #define add_tok(pp1,n) \
 	(*ntok)++; \
 	tok[*ntok] = outbuff; \

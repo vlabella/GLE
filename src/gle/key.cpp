@@ -73,8 +73,6 @@ void doskip(char *s,int *ct);
 double get_next_exp(TOKENS tk,int ntk,int *curtok);
 
 #define kw(ss) if (str_i_equals(tk[ct],ss))
-#define true (!false)
-#define false 0
 #define skipspace doskip(tk[ct],&ct)
 #define tok(n)  (*tk)[n]
 #define next_exp (get_next_exp(tk,ntk,&ct))

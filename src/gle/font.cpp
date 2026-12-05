@@ -53,11 +53,7 @@ void font_init(void);
 
 int do_prim(uchar **in,int *out,int *lout);  /*  \frac{text}{text} */
 
-#define true (!false)
-#define false 0
-
 #define dbg if ((gle_debug & 32)>0)
-
 
 extern int gle_debug;
 /* typedef char unsigned uchar; */

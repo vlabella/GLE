@@ -82,8 +82,6 @@ class GLEDataSet;
 GLEDataSet* cloneDataSet(GLEDataSet* source);
 
 
-#define true (!false)
-#define false 0
 char *eval_str();
 void var_getstr(int varnum,char *s);
 //int pass_marker(char *s);
