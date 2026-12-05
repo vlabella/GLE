@@ -38,6 +38,7 @@
 
 #include "all.h"
 #include "unix_extra.h"
+#include <curses.h>
 
 using namespace std;
 

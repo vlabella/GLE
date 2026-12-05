@@ -39,6 +39,7 @@
 #include "all.h"
 
 #include <signal.h>
+#include <curses.h>
 
 #include "vaxconio.h"
 

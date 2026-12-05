@@ -38,6 +38,7 @@
 
 #include "all.h"
 #include "edt.h"
+#include <curses.h>
 
 #ifdef NOKEYPAD
 #include "nofnkeys.h"

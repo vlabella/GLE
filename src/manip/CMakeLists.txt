@@ -68,7 +68,7 @@ if(WIN32)
 	)
 endif()
 
-target_compile_definitions(manip PRIVATE NOKEYPAD)
+#target_compile_definitions(manip PRIVATE NOKEYPAD)
 
 target_link_libraries(manip PRIVATE ${CURSES_LIBRARIES})
 target_include_directories(manip SYSTEM PRIVATE ${CURSES_INCLUDE_DIRS})
