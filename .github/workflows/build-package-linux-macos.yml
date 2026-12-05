@@ -133,11 +133,13 @@ jobs:
         compression-level: 0
 
       # Upload build report as an artifact
+      #/Users/runner/work/GLE/GLE/build/gle-build-report-darwin.txt
+      #/Users/runner/work/GLE/GLE/stage/doc/gle-build-report-darwin.txt
     - name: Upload Artifact - Build Report
       uses: actions/upload-artifact@v7
       with:
         name: GLE Build Report ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}
-        path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
+        path: ${{github.workspace}}/stage/doc/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -158,5 +160,5 @@ jobs:
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
+        file: ${{github.workspace}}/stage/doc/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
         tag: ${{ github.event.client_payload.tag }}

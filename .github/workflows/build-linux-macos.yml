@@ -97,7 +97,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE Build Report ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}
-        path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
+        path: ${{github.workspace}}/stage/doc/gle-build-report-${{ runner.os == 'macOS' && 'darwin' || 'linux' }}.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
