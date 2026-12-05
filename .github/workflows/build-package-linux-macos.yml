@@ -42,50 +42,58 @@ jobs:
 
     - name: Install dependencies
       run: |
-        set -x
-        touch configure.args
-        jobs=1
-        case "$RUNNER_OS" in
+        set -euxo pipefail
+        : > configure.args
+        : > build.args
+        case $RUNNER_OS in
           Linux)
             sudo apt-get update
             sudo apt-get install cmake freeglut3-dev libboost-dev libcairo-dev libdeflate-dev \
                 libgs-dev libjpeg-turbo8-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev \
-                libz-dev libpoppler-dev libpoppler-cpp-dev  \
-                libglib2.0-dev extra-cmake-modules ghostscript dpkg-dev docbook-to-man \
-                texlive texlive-latex-extra texlive-science dvipng latexmk qt6-base-dev libpoppler-qt6-dev
-            jobs=$(nproc)
+                libz-dev libpoppler-dev libpoppler-cpp-dev libncurses-dev extra-cmake-modules ghostscript \
+                dpkg-dev docbook-to-man qt6-base-dev \
+                texlive texlive-latex-extra texlive-science dvipng latexmk
+            {
+              echo "-DCMAKE_BUILD_TYPE=Release"
+              echo "-DBUILD_TESTING=ON"
+              echo "-DBUILD_GUI=ON"
+              echo "-DBUILD_MANIP=ON"
+              echo "-DBUILD_MANPAGES=ON"
+              echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+              echo "-DCMAKE_INSTALL_PREFIX=/usr/local"
+            } >> configure.args
+            echo "--parallel $(nproc)" >> build.args
             ;;
           macOS)
             # liblzma and libz are already in macOS.
             # cmake is preinstalled with Homebrew on GitHub Actions runners
             brew install --quiet boost cairo ghostscript jpeg-turbo libdeflate libpng libtiff \
-                 pixman qt zstd poppler extra-cmake-modules texlive
-            echo "-D Qt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6" >> configure.args
-            jobs=$(sysctl -n hw.activecpu)
+                 pixman qt zstd poppler extra-cmake-modules
+            {
+              echo "-DCMAKE_BUILD_TYPE=Release"
+              echo "-DBUILD_TESTING=ON"
+              echo "-DBUILD_GUI=ON"
+              echo "-DBUILD_MANIP=OFF"
+              echo "-DBUILD_MANPAGES=OFF"
+              echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
+              echo "-DCMAKE_INSTALL_PREFIX=/usr/local"
+              echo "-DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6"
+            } >> configure.args
+            echo "--parallel $(sysctl -n hw.activecpu)" >> build.args
+            # Preserve existing paths and prepend Ghostscript
+            echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+            ;;
+          *)
+            echo "Unsupported operating system: $RUNNER_OS" >&2
+            exit 1
             ;;
         esac
-        echo "--parallel $jobs" >> build.args
-
     - name: Configure cmake
       run: >
         xargs -t < configure.args cmake -S src -B build
-        -DCMAKE_BUILD_TYPE=Release
-        -DGLE_EXAMPLES_LIBRARY_PATH="${{github.workspace}}/gle-library"
-        -DGLE_USER_MANUAL_PATH="${{github.workspace}}/gle-manual"
-        -DBUILD_TESTS=ON
-        -DCMAKE_INSTALL_PREFIX=stage
-        -DDEVELOPER_INSTALLATION=ON
-        -DINSTALL_EXAMPLES=ON
-
     - name: Build GLE
       run: |
-        case "$RUNNER_OS" in
-          macOS)
-            export DYLD_LIBRARY_PATH=/opt/homebrew/opt/ghostscript/lib:$DYLD_LIBRARY_PATH
-          ;;
-        esac
-        xargs -t < build.args cmake --build build --config Release
-
+        xargs -t < build.args cmake --build build
     - name: Install GLE
       run: |
         cmake --install build --config Release

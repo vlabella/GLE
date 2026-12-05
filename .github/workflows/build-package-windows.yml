@@ -232,7 +232,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE Build Report Windows
-        path: ${{ github.workspace }}/stage/doc/gle-build-report-windows.txt
+        path: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -253,7 +253,7 @@ jobs:
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file: ${{ github.workspace }}/gle-build-report-windows.txt
+        file: ${{ github.workspace }}/gle-build-report-*.txt
         tag: ${{ github.event.client_payload.tag }}
 
     # not used anymore since release action triggers manual build and upload in its own repo
