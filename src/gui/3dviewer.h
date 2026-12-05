@@ -22,7 +22,9 @@
 #ifndef _3DVIEWER_H
 #define _3DVIEWER_H
 
+#ifndef Q_MOC_RUN
 #include <filesystem>
+#endif
 #include <QDialog>
 #include <QOpenGLWidget>
 #include "mainwindow.h"

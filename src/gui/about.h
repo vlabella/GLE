@@ -25,7 +25,9 @@
 #ifndef __ABOUTBOX_H
 #define __ABOUTBOX_H
 
+#ifndef Q_MOC_RUN
 #include <filesystem>
+#endif
 #include <QtWidgets>
 
 class GLEInterface;
