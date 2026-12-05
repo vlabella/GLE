@@ -1,0 +1,100 @@
+# Build GLE, manual, and native packages in Debian Bookworm/Trixie containers.
+name: Build & Package Debian
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [release]
+permissions:
+  contents: write
+jobs:
+  package:
+    name: Debian ${{ matrix.debian }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {debian: bookworm, arch: x64, os: ubuntu-22.04}
+          - {debian: bookworm, arch: arm64, os: ubuntu-22.04-arm}
+          - {debian: trixie, arch: x64, os: ubuntu-24.04}
+          - {debian: trixie, arch: arm64, os: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.os }}
+    container:
+      image: debian:${{ matrix.debian }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install checkout prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates git
+      - name: Checkout GLE
+        uses: actions/checkout@v7
+      - name: Checkout GLE Library
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle-library
+          path: gle-library
+      - name: Checkout GLE Manual
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle-manual
+          path: gle-manual
+      - name: Build and stage GLE
+        uses: ./.github/actions/build-linux
+        with:
+          build-type: Release
+          install-prefix: /usr
+          build-tests: 'ON'
+          build-gui: 'ON'
+          build-manip: 'ON'
+          build-manpages: 'ON'
+          install-examples: 'ON'
+          examples-library-path: ${{ github.workspace }}/gle-library
+          user-manual-path: ${{ github.workspace }}/gle-manual
+      - name: Install GLE for manual generation
+        run: |
+          cmake --install build --config Release --prefix "$GITHUB_WORKSPACE/stage"
+      - name: Build GLE manual
+        working-directory: ${{ github.workspace }}/gle-manual
+        run: |
+          export PATH="${GITHUB_WORKSPACE}/stage/bin:$PATH"
+          export GLE_TOP="${GITHUB_WORKSPACE}/stage/share/gle-graphics"
+          make -f Makefile.gcc
+      - name: Create packages
+        working-directory: ${{ github.workspace }}/build
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/stage"
+          cpack -G 'DEB;ZIP;7Z;TGZ' -C Release -B "$GITHUB_WORKSPACE/stage"
+      - name: Upload distributables
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Distributables Debian ${{ matrix.debian }} ${{ matrix.arch }}
+          path: ${{ github.workspace }}/stage/gle-*.*
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
+      - name: Upload build report
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Build Report Debian ${{ matrix.debian }} ${{ matrix.arch }}
+          path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
+      - name: Upload distributables to release
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ github.workspace }}/stage/gle-*.*
+          tag: ${{ github.event.client_payload.tag }}
+      - name: Upload build report to release
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
+          tag: ${{ github.event.client_payload.tag }}
