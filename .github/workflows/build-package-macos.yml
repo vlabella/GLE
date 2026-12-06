@@ -47,10 +47,6 @@ jobs:
           examples-library-path: ${{ github.workspace }}/gle-library
           user-manual-path: ${{ github.workspace }}/gle-manual
 
-      - name: Install GLE for manual generation
-        run: |
-          cmake --install build --config Release --prefix "$GITHUB_WORKSPACE/stage"
-
       - name: Install LaTeX
         shell: bash
         run: |
@@ -65,7 +61,7 @@ jobs:
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
           export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
-          export GLE_TOP="${GITHUB_WORKSPACE}/stage/share/gle-graphics"
+          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
           make -f Makefile.gcc
 
       - name: Refresh FHS staging after manual generation
