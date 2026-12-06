@@ -186,15 +186,10 @@ runs:
 
             "${SUDO[@]}" zypper --non-interactive refresh
 
-            "${SUDO[@]}" zypper --non-interactive install --dry-run --no-recommends \
-              gcc gcc-c++ make cmake pkg-config \
-              git ca-certificates file \
-              freeglut-devel boost-devel cairo-devel \
-              libdeflate-devel ghostscript libjpeg8-devel \
-              xz-devel libpixman-1-0-devel libpng16-devel \
-              libtiff-devel libpoppler-devel ncurses-devel \
-              libbz2-devel zlib-devel extra-cmake-modules \
-              qt6-base-devel rpm-build texlive zip xz
+            # Avoid conflict between libcurl-mini4 and libcurl4
+            if rpm -q libcurl-mini4 >/dev/null 2>&1; then
+              "${SUDO[@]}" zypper --non-interactive remove libcurl-mini4
+            fi
 
             "${SUDO[@]}" zypper --non-interactive install \
               gcc gcc-c++ make cmake pkg-config \
@@ -218,6 +213,10 @@ runs:
               rpm-build \
               texlive \
               zip xz
+
+            "${SUDO[@]}" zypper info --requires libcurl-devel
+            "${SUDO[@]}" zypper search --requires --match-exact libcurl-devel
+
             ;;
 
         esac
