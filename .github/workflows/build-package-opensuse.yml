@@ -24,200 +24,199 @@ permissions:
 jobs:
   package:
     name: Package openSUSE ${{ matrix.distro }} ${{ matrix.version }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: leap
+            version: "16.1"
+            arch: x64
+            runner: ubuntu-24.04
+            image: opensuse/leap:16.1
 
-  strategy:
-    fail-fast: false
-    matrix:
-      include:
-        - distro: leap
-          version: "16.1"
-          arch: x64
-          runner: ubuntu-24.04
-          image: opensuse/leap:16.1
+          - distro: leap
+            version: "16.1"
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            image: opensuse/leap:16.1
 
-        - distro: leap
-          version: "16.1"
-          arch: arm64
-          runner: ubuntu-24.04-arm
-          image: opensuse/leap:16.1
+          - distro: tumbleweed
+            version: rolling
+            arch: x64
+            runner: ubuntu-24.04
+            image: opensuse/tumbleweed:latest
 
-        - distro: tumbleweed
-          version: rolling
-          arch: x64
-          runner: ubuntu-24.04
-          image: opensuse/tumbleweed:latest
+          - distro: tumbleweed
+            version: rolling
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            image: opensuse/tumbleweed:latest
 
-        - distro: tumbleweed
-          version: rolling
-          arch: arm64
-          runner: ubuntu-24.04-arm
-          image: opensuse/tumbleweed:latest
+      runs-on: ${{ matrix.runner }}
 
-  runs-on: ${{ matrix.runner }}
+      container:
+        image: ${{ matrix.image }}
 
-  container:
-    image: ${{ matrix.image }}
+      defaults:
+          run:
+            shell: bash
 
-  defaults:
-      run:
-        shell: bash
+      steps:
 
-  steps:
+        # --------------------------------------------------
+        # Checkout repositories
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Checkout repositories
-      # --------------------------------------------------
+        - name: Install checkout prerequisites
+          run: |
+            zypper --non-interactive refresh
+            zypper --non-interactive install git ca-certificates
 
-      - name: Install checkout prerequisites
-        run: |
-          zypper --non-interactive refresh
-          zypper --non-interactive install git ca-certificates
+        - name: Checkout GLE
+          uses: actions/checkout@v7
 
-      - name: Checkout GLE
-        uses: actions/checkout@v7
+        - name: Checkout GLE Library
+          uses: actions/checkout@v7
+          with:
+            repository: vlabella/gle-library
+            path: gle-library
 
-      - name: Checkout GLE Library
-        uses: actions/checkout@v7
-        with:
-          repository: vlabella/gle-library
-          path: gle-library
+        - name: Checkout GLE Manual
+          uses: actions/checkout@v7
+          with:
+            repository: vlabella/gle-manual
+            path: gle-manual
 
-      - name: Checkout GLE Manual
-        uses: actions/checkout@v7
-        with:
-          repository: vlabella/gle-manual
-          path: gle-manual
+        # --------------------------------------------------
+        # Build GLE
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Build GLE
-      # --------------------------------------------------
+        - name: Build GLE
+          uses: ./.github/actions/build-linux
+          with:
+            build-type: ${{ env.BUILD_TYPE }}
+            install-prefix: ${{ env.INSTALL_PREFIX }}
+            build-tests: 'ON'
+            build-gui: 'ON'
+            build-manip: 'ON'
+            build-manpages: 'ON'
+            install-examples: 'ON'
+            examples-library-path: ${{ github.workspace }}/gle-library
+            user-manual-path: ${{ github.workspace }}/gle-manual
 
-      - name: Build GLE
-        uses: ./.github/actions/build-linux
-        with:
-          build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          install-examples: 'ON'
-          examples-library-path: ${{ github.workspace }}/gle-library
-          user-manual-path: ${{ github.workspace }}/gle-manual
+        # --------------------------------------------------
+        # Build GLE manual
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Build GLE manual
-      # --------------------------------------------------
+        - name: Build GLE manual using staged executable
+          working-directory: ${{ github.workspace }}/gle-manual
+          run: |
+            set -euo pipefail
 
-      - name: Build GLE manual using staged executable
-        working-directory: ${{ github.workspace }}/gle-manual
-        run: |
-          set -euo pipefail
+            export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
+            export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
 
-          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
-          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
+            command -v gle
+            command -v latex
 
-          command -v gle
-          command -v latex
+            make -f Makefile.gcc
 
-          make -f Makefile.gcc
+        # --------------------------------------------------
+        # Refresh FHS staging
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Refresh FHS staging
-      # --------------------------------------------------
+        - name: Refresh FHS staging after manual generation
+          run: |
+            set -euo pipefail
 
-      - name: Refresh FHS staging after manual generation
-        run: |
-          set -euo pipefail
+            cmake --install build --config "$BUILD_TYPE"
 
-          cmake --install build --config "$BUILD_TYPE"
+        # --------------------------------------------------
+        # Install packaging utilities
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Install packaging utilities
-      # --------------------------------------------------
+        - name: Install packaging utilities
+          run: |
+            set -euo pipefail
 
-      - name: Install packaging utilities
-        run: |
-          set -euo pipefail
+            zypper --non-interactive install \
+              rpm-build \
+              file \
+              zip \
+              xz
 
-          zypper --non-interactive install \
-            rpm-build \
-            file \
-            zip \
-            xz
+        # --------------------------------------------------
+        # Create RPM package
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Create RPM package
-      # --------------------------------------------------
+        - name: Create RPM package
+          working-directory: ${{ github.workspace }}/build
+          env:
+            DESTDIR: ""
+          run: |
+            set -euo pipefail
 
-      - name: Create RPM package
-        working-directory: ${{ github.workspace }}/build
-        env:
-          DESTDIR: ""
-        run: |
-          set -euo pipefail
+            mkdir -p "$PACKAGING_DIR"
 
-          mkdir -p "$PACKAGING_DIR"
+            cpack -G RPM \
+              -C "$BUILD_TYPE" \
+              -B "$PACKAGING_DIR"
 
-          cpack -G RPM \
-            -C "$BUILD_TYPE" \
-            -B "$PACKAGING_DIR"
+        # --------------------------------------------------
+        # Create standalone archives
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Create standalone archives
-      # --------------------------------------------------
+        - name: Create standalone archives
+          run: |
+            set -euo pipefail
 
-      - name: Create standalone archives
-        run: |
-          set -euo pipefail
+            PACKAGE_NAME=$(cat build/gle-package-name.txt)
+            test -n "$PACKAGE_NAME"
 
-          PACKAGE_NAME=$(cat build/gle-package-name.txt)
-          test -n "$PACKAGE_NAME"
+            mkdir -p "$PACKAGING_DIR"
 
-          mkdir -p "$PACKAGING_DIR"
+            bash scripts/fhs-to-standalone.sh \
+              "${DESTDIR}${INSTALL_PREFIX}" \
+              "$PACKAGING_DIR/$PACKAGE_NAME" \
+              gz,xz,zip true
 
-          bash scripts/fhs-to-standalone.sh \
-            "${DESTDIR}${INSTALL_PREFIX}" \
-            "$PACKAGING_DIR/$PACKAGE_NAME" \
-            gz,xz,zip true
+        # --------------------------------------------------
+        # Copy documentation
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Copy documentation
-      # --------------------------------------------------
+        - name: Copy documentation to packaging
+          run: |
+            set -euo pipefail
 
-      - name: Copy documentation to packaging
-        run: |
-          set -euo pipefail
+            DOC_DIR="${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics"
 
-          DOC_DIR="${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics"
+            cp "$DOC_DIR"/gle-build-report-*.txt "$PACKAGING_DIR/"
+            cp "$DOC_DIR/ChangeLog.txt" "$PACKAGING_DIR/"
+            cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" \
+               "$PACKAGING_DIR/"
 
-          cp "$DOC_DIR"/gle-build-report-*.txt "$PACKAGING_DIR/"
-          cp "$DOC_DIR/ChangeLog.txt" "$PACKAGING_DIR/"
-          cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" \
-             "$PACKAGING_DIR/"
+        # --------------------------------------------------
+        # Upload artifacts
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Upload artifacts
-      # --------------------------------------------------
+        - name: Upload distributables
+          uses: actions/upload-artifact@v7
+          with:
+            name: GLE Distributables openSUSE ${{ matrix.runner }}
+            path: ${{ env.PACKAGING_DIR }}/*
+            if-no-files-found: error
+            retention-days: 0
+            compression-level: 0
 
-      - name: Upload distributables
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Distributables openSUSE ${{ matrix.runner }}
-          path: ${{ env.PACKAGING_DIR }}/*
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+        # --------------------------------------------------
+        # Upload to GitHub Release
+        # --------------------------------------------------
 
-      # --------------------------------------------------
-      # Upload to GitHub Release
-      # --------------------------------------------------
-
-      - name: Upload packages to release
-        if: ${{ github.event_name == 'repository_dispatch' }}
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file_glob: true
-          file: ${{ env.PACKAGING_DIR }}/*
-          tag: ${{ github.event.client_payload.tag }}
+        - name: Upload packages to release
+          if: ${{ github.event_name == 'repository_dispatch' }}
+          uses: svenstaro/upload-release-action@v2
+          with:
+            repo_token: ${{ secrets.GITHUB_TOKEN }}
+            file_glob: true
+            file: ${{ env.PACKAGING_DIR }}/*
+            tag: ${{ github.event.client_payload.tag }}
