@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [release]
+env:
+  BUILD_TYPE: Release
+  PACKAGING_DIR: ${{ github.workspace }}/packaging
+  DESTDIR: ${{ github.workspace }}/destroot
+  INSTALL_PREFIX: /usr/local
 permissions:
   contents: write
 jobs:
@@ -30,19 +35,22 @@ jobs:
         with:
           repository: vlabella/gle-manual
           path: gle-manual
+
       - name: Build and stage GLE
         uses: ./.github/actions/build-macos
         with:
-          build-type: Release
-          install-prefix: /usr/local
+          build-type: ${{ env.BUILD_TYPE }}
+          install-prefix: ${{ env.INSTALL_PREFIX }}
           build-manip: 'OFF'
           build-manpages: 'OFF'
           install-examples: 'ON'
           examples-library-path: ${{ github.workspace }}/gle-library
           user-manual-path: ${{ github.workspace }}/gle-manual
+
       - name: Install GLE for manual generation
         run: |
           cmake --install build --config Release --prefix "$GITHUB_WORKSPACE/stage"
+
       - name: Install LaTeX
         shell: bash
         run: |
@@ -52,46 +60,45 @@ jobs:
           echo "/Library/TeX/texbin" >> "$GITHUB_PATH"
           command -v latex
           command -v pdflatex
+
       - name: Build GLE manual
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
           export PATH="${GITHUB_WORKSPACE}/stage/bin:$PATH"
           export GLE_TOP="${GITHUB_WORKSPACE}/stage/share/gle-graphics"
           make -f Makefile.gcc
+
+      - name: Refresh FHS staging after manual generation
+        run: |
+          set -euo pipefail
+          DESTDIR="${DESTDIR}" cmake --install build --config ${{ env.BUILD_TYPE }}
+
       - name: Create packages
         working-directory: ${{ github.workspace }}/build
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/stage"
-          cpack -G 'DragNDrop;ZIP;7Z;TGZ' -C Release -B "$GITHUB_WORKSPACE/stage"
+          mkdir -p "$PACKAGING_DIR"
+          cpack -G 'DragNDrop;ZIP;7Z;TGZ' -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
+
+      - name: Copy build report to packaging
+        shell: bash
+        run: |
+            mkdir -p $PACKAGING_DIR
+            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-*.txt "$PACKAGING_DIR"
+
       - name: Upload distributables
         uses: actions/upload-artifact@v7
         with:
           name: GLE Distributables ${{ matrix.os }}
-          path: ${{ github.workspace }}/stage/gle-*.*
+          path: ${{ env.PACKAGING_DIR }}/*
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
-      - name: Upload build report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report ${{ matrix.os }}
-          path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+
       - name: Upload distributables to release
         if: ${{ github.event_name == 'repository_dispatch' }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file_glob: true
-          file: ${{ github.workspace }}/stage/gle-*.*
-          tag: ${{ github.event.client_payload.tag }}
-      - name: Upload build report to release
-        if: ${{ github.event_name == 'repository_dispatch' }}
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file_glob: true
-          file: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
+          file: ${{ env.PACKAGING_DIR }}/**
           tag: ${{ github.event.client_payload.tag }}

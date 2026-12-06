@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PACKAGING_DIR"
-          cpack -G DEB -C Release -B "$PACKAGING_DIR"
+          cpack -G DEB -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
 
       - name: Create standalone archives
         run: |
