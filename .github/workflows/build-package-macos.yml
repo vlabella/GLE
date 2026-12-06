@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          brew install --cask basictex
+          brew install --cask texlive
           export PATH="/Library/TeX/texbin:$PATH"
           echo "/Library/TeX/texbin" >> "$GITHUB_PATH"
           command -v latex
