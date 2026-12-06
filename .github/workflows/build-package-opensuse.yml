@@ -1,0 +1,110 @@
+# Build and package GLE on Open Suse (native x64 and ARM64).
+# CPack creates FHS-compliant .deb; fhs-to-standalone.sh creates flat archives.
+name: Build openSUSE
+
+on:
+  workflow_dispatch:
+env:
+  BUILD_TYPE: Release
+  PACKAGING_DIR: ${{ github.workspace }}/packaging
+  DESTDIR: ${{ github.workspace }}/destroot
+  INSTALL_PREFIX: /usr/local
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+    runs-on: ${{ matrix.runner }}
+
+    container:
+      image: opensuse/tumbleweed:latest
+
+    steps:
+      - name: Install checkout prerequisites
+        run: |
+          zypper --non-interactive refresh
+          zypper --non-interactive install git ca-certificates
+
+      - name: Checkout GLE
+        uses: actions/checkout@v7
+
+      - name: Build GLE
+        uses: ./.github/actions/build-linux
+        with:
+          build-type: ${{ env.BUILD_TYPE }}
+          install-prefix: ${{ env.INSTALL_PREFIX }}
+          build-manip: "ON"
+          build-manpages: "ON"
+          build-tests: 'ON'
+          build-gui: 'ON'
+          build-manip: 'ON'
+          build-manpages: 'ON'
+          install-examples: 'ON'
+          examples-library-path: ${{ github.workspace }}/gle-library
+          user-manual-path: ${{ github.workspace }}/gle-manual
+
+      - name: Build GLE manual using staged executable
+        working-directory: ${{ github.workspace }}/gle-manual
+        run: |
+          set -euo pipefail
+          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
+          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
+          make -f Makefile.gcc
+
+      - name: Refresh FHS staging after manual generation
+        run: |
+          set -euo pipefail
+          DESTDIR="${DESTDIR}" cmake --install build --config ${{ env.BUILD_TYPE }}
+
+      - name: Install packaging utilities
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y zip xz-utils file
+
+      - name: Create Debian package
+        working-directory: ${{ github.workspace }}/build
+        run: |
+          set -euo pipefail
+          mkdir -p "$PACKAGING_DIR"
+          cpack -G DEB -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
+
+      - name: Create standalone archives
+        run: |
+          set -euo pipefail
+          PACKAGE_NAME=$(cat build/gle-package-name.txt)
+          test -n "$PACKAGE_NAME"
+          mkdir -p $PACKAGING_DIR
+          bash scripts/fhs-to-standalone.sh \
+            "${DESTDIR}/${INSTALL_PREFIX}" \
+            "$PACKAGING_DIR/$PACKAGE_NAME" \
+            gz,xz,zip true
+
+      - name: Copy build report to packaging
+        shell: bash
+        run: |
+            mkdir -p $PACKAGING_DIR
+            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
+               "$PACKAGING_DIR"
+
+      - name: Upload distributables
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Distributables Debian ${{ matrix.release }}-${{ matrix.arch }}
+          path: ${{ env.PACKAGING_DIR }}/*
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
+
+      - name: Upload packages to release only if releasing
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ env.PACKAGING_DIR }}/*
+          tag: ${{ github.event.client_payload.tag }}

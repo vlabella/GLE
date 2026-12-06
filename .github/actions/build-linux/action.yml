@@ -51,7 +51,7 @@ runs:
 
   steps:
 
-    # --------------------------------------------------
+        # --------------------------------------------------
     # Detect Linux distribution
     # --------------------------------------------------
 
@@ -63,7 +63,7 @@ runs:
         source /etc/os-release
 
         case "$ID" in
-          ubuntu|debian)
+          ubuntu|debian|fedora|opensuse-tumbleweed|opensuse-leap)
             echo "Detected $PRETTY_NAME"
             ;;
           *)
@@ -73,9 +73,9 @@ runs:
         esac
 
         echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
-        echo "LINUX_VERSION=$VERSION_ID" >> "$GITHUB_ENV"
+        echo "LINUX_VERSION=${VERSION_ID:-}" >> "$GITHUB_ENV"
 
-    # --------------------------------------------------
+       # --------------------------------------------------
     # Install dependencies
     # --------------------------------------------------
 
@@ -84,71 +84,133 @@ runs:
       run: |
         set -euxo pipefail
 
-        # Containers normally run as root.
-        # GitHub Ubuntu runners require sudo.
+        # Use sudo only when not running as root
         if [[ "$(id -u)" -eq 0 ]]; then
-          APT=(apt-get)
+          SUDO=()
         else
-          APT=(sudo apt-get)
+          SUDO=(sudo)
         fi
-
-        "${APT[@]}" update
-
-        # Common dependencies
-        packages=(
-          build-essential
-          cmake
-          pkg-config
-          file
-          freeglut3-dev
-          libboost-dev
-          libdeflate-dev
-          libgs-dev
-          liblzma-dev
-          libpixman-1-dev
-          libpng-dev
-          libtiff-dev
-          libpoppler-dev
-          libpoppler-cpp-dev
-          libncurses-dev
-          libbz2-dev
-          extra-cmake-modules
-          ghostscript
-          dpkg-dev
-          docbook-to-man
-          qt6-base-dev
-          texlive
-          texlive-latex-extra
-          texlive-science
-          dvipng
-          latexmk
-          tar
-          gzip
-        )
 
         case "$LINUX_DISTRO" in
 
-          ubuntu)
-            packages+=(
+          # --------------------------------------------
+          # Ubuntu and Debian
+          # --------------------------------------------
+
+          ubuntu|debian)
+
+            packages=(
+              build-essential
+              cmake
+              pkg-config
+              file
+              git
+              ca-certificates
+              freeglut3-dev
+              libboost-dev
               libcairo2-dev
-              libjpeg-turbo8-dev
-              zlib1g-dev
+              libdeflate-dev
+              libgs-dev
+              liblzma-dev
+              libpixman-1-dev
+              libpng-dev
+              libtiff-dev
+              libpoppler-dev
+              libpoppler-cpp-dev
+              libncurses-dev
+              libbz2-dev
+              extra-cmake-modules
+              ghostscript
+              dpkg-dev
+              docbook-to-man
+              qt6-base-dev
+              texlive
+              texlive-latex-extra
+              texlive-science
+              dvipng
+              latexmk
+              zip
+              xz-utils
             )
+
+            if [[ "$LINUX_DISTRO" == "ubuntu" ]]; then
+              packages+=(libjpeg-turbo8-dev)
+            else
+              packages+=(libjpeg-dev libqt6opengl6-dev)
+            fi
+
+            packages+=(zlib1g-dev)
+
+            "${SUDO[@]}" apt-get update
+
+            DEBIAN_FRONTEND=noninteractive \
+              "${SUDO[@]}" apt-get install -y "${packages[@]}"
             ;;
 
-          debian)
-            packages+=(
-              libcairo2-dev
-              libjpeg-dev
-              zlib1g-dev
-              libqt6opengl6-dev
-            )
+          # --------------------------------------------
+          # Fedora
+          # --------------------------------------------
+
+          fedora)
+
+            "${SUDO[@]}" dnf install -y \
+              gcc gcc-c++ make cmake pkgconf-pkg-config \
+              git ca-certificates file \
+              freeglut-devel \
+              boost-devel \
+              cairo-devel \
+              libdeflate-devel \
+              ghostscript ghostscript-devel \
+              libjpeg-turbo-devel \
+              xz-devel \
+              pixman-devel \
+              libpng-devel \
+              libtiff-devel \
+              poppler-devel \
+              poppler-cpp-devel \
+              ncurses-devel \
+              bzip2-devel \
+              zlib-devel \
+              extra-cmake-modules \
+              qt6-qtbase-devel \
+              rpm-build \
+              texlive \
+              zip xz
+            ;;
+
+          # --------------------------------------------
+          # openSUSE
+          # --------------------------------------------
+
+          opensuse-tumbleweed|opensuse-leap)
+
+            "${SUDO[@]}" zypper --non-interactive refresh
+
+            "${SUDO[@]}" zypper --non-interactive install \
+              gcc gcc-c++ make cmake pkg-config \
+              git ca-certificates file \
+              freeglut-devel \
+              boost-devel \
+              cairo-devel \
+              libdeflate-devel \
+              ghostscript \
+              libjpeg8-devel \
+              xz-devel \
+              libpixman-1-0-devel \
+              libpng16-devel \
+              libtiff-devel \
+              libpoppler-devel \
+              ncurses-devel \
+              libbz2-devel \
+              zlib-devel \
+              extra-cmake-modules \
+              qt6-base-devel \
+              rpm-build \
+              texlive \
+              zip xz
             ;;
 
         esac
-
-        DEBIAN_FRONTEND=noninteractive \
-          "${APT[@]}" install -y "${packages[@]}"
 
     # --------------------------------------------------
     # Configure build arguments
