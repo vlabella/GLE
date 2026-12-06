@@ -15,7 +15,9 @@ env:
   PACKAGING_DIR: ${{ github.workspace }}/packaging
   DESTDIR: ${{ github.workspace }}/destroot
   INSTALL_PREFIX: /usr
-obs:
+permissions:
+  contents: write
+jobs:
   package:
     name: Package Fedora ${{ matrix.runner }}
 
@@ -114,7 +116,7 @@ obs:
         run: |
             set -euo pipefail
             mkdir -p $PACKAGING_DIR
-            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
+            cp "${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
                "$PACKAGING_DIR"
 
       - name: Upload distributables

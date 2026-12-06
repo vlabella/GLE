@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
             mkdir -p $PACKAGING_DIR
-            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
+            cp "${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
                "$PACKAGING_DIR"
 
       - name: Upload GLE GLE Build Artifacts
