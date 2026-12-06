@@ -43,6 +43,15 @@ jobs:
       - name: Install GLE for manual generation
         run: |
           cmake --install build --config Release --prefix "$GITHUB_WORKSPACE/stage"
+      - name: Install LaTeX
+        shell: bash
+        run: |
+          set -euxo pipefail
+          brew install --cask basictex
+          export PATH="/Library/TeX/texbin:$PATH"
+          echo "/Library/TeX/texbin" >> "$GITHUB_PATH"
+          command -v latex
+          command -v pdflatex
       - name: Build GLE manual
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
