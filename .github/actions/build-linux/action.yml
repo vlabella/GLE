@@ -14,10 +14,6 @@ inputs:
     description: CMake build configuration
     default: Release
 
-  developer-installation:
-    description: Use GLE's simplified installation layout
-    default: "OFF"
-
   install-prefix:
     description: Installation prefix
     default: /usr/local
@@ -164,7 +160,6 @@ runs:
         env:
         BUILD_TYPE: ${{ inputs.build-type }}
         INSTALL_PREFIX: ${{ inputs.install-prefix }}
-        DEVELOPER_INSTALLATION: ${{ inputs.developer-installation }}
         BUILD_TESTS: ${{ inputs.build-tests }}
         BUILD_GUI: ${{ inputs.build-gui }}
         BUILD_MANIP: ${{ inputs.build-manip }}
@@ -187,7 +182,6 @@ runs:
           echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
           echo "-DINSTALL_EXAMPLES=$INSTALL_EXAMPLES"
           echo "-DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"
-          echo "-DDEVELOPER_INSTALLATION=$DEVELOPER_INSTALLATION"
         } >> configure.args
 
         if [[ -n "$EXAMPLES_LIBRARY_PATH" ]]; then

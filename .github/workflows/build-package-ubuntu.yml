@@ -1,19 +1,22 @@
-# Build GLE, manual, and release packages on Ubuntu x64 and ARM64.
+# Build and package GLE on Ubuntu (native x64 and ARM64).
+# CPack creates FHS-compliant .deb; fhs-to-standalone.sh creates flat archives.
 name: Build & Package Ubuntu
 on:
   workflow_dispatch:
   repository_dispatch:
     types: [release]
+env:
+  PACKAGING_DIR: ${{ github.workspace }}/packaging
 permissions:
   contents: write
 jobs:
   package:
-    name: Package on ${{ matrix.os }}
+    name: Package Ubuntu ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-22.04-arm]
-    runs-on: ${{ matrix.os }}
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
@@ -30,12 +33,12 @@ jobs:
         with:
           repository: vlabella/gle-manual
           path: gle-manual
+
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
           build-type: Release
-          install-prefix: ${{ github.workspace }}/stage
-          developer-installation: "ON"
+          install-prefix: /usr/local
           build-tests: 'ON'
           build-gui: 'ON'
           build-manip: 'ON'
@@ -43,49 +46,65 @@ jobs:
           install-examples: 'ON'
           examples-library-path: ${{ github.workspace }}/gle-library
           user-manual-path: ${{ github.workspace }}/gle-manual
-      - name: Install GLE for manual generation
-        run: |
-          cmake --install build --config Release --prefix "$GITHUB_WORKSPACE/stage"
-      - name: Build GLE manual
+
+      - name: Build GLE manual using staged executable
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
-          export PATH="${GITHUB_WORKSPACE}/stage/bin:$PATH"
-          export GLE_TOP="${GITHUB_WORKSPACE}/stage/share/gle-graphics"
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/destroot/usr/local/bin:$PATH"
+          export GLE_TOP="$GITHUB_WORKSPACE/destroot/usr/local/share/gle-graphics"
           make -f Makefile.gcc
-      - name: Create packages
+
+      - name: Refresh FHS staging after manual generation
+        run: |
+          set -euo pipefail
+          DESTDIR="$GITHUB_WORKSPACE/destroot" cmake --install build --config Release
+
+      - name: Install packaging utilities
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zip xz-utils file
+
+      - name: Create Debian package
         working-directory: ${{ github.workspace }}/build
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/stage"
-          cpack -G 'DEB;ZIP;7Z;TGZ' -C Release -B "$GITHUB_WORKSPACE/stage"
-      - name: Upload distributables
+          set -euo pipefail
+          mkdir -p "$PACKAGING_DIR"
+          cpack -G DEB -C Release -B "$PACKAGING_DIR"
+
+      - name: Create standalone archives
+        run: |
+          set -euo pipefail
+          PACKAGE_NAME=$(cat build/gle-package-name.txt)
+          test -n "$PACKAGE_NAME"
+          mkdir -p $PACKAGING_DIR
+          bash scripts/fhs-to-standalone.sh \
+            "$GITHUB_WORKSPACE/destroot/usr/local" \
+            "$PACKAGING_DIR/$PACKAGE_NAME" \
+            gz,xz,zip true
+
+      - name: Copy build report to packaging
+        shell: bash
+        run: |
+            mkdir -p $PACKAGING_DIR
+            cp "$GITHUB_WORKSPACE"/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt \
+               "$PACKAGING_DIR"
+
+      - name: Upload GLE GLE Build Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: GLE Distributables ${{ matrix.os }}
-          path: ${{ github.workspace }}/stage/gle-*.*
+          name: GLE Distributables Ubuntu ${{ matrix.runner }}
+          path: ${{ env.PACKAGING_DIR }}/*
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
-      - name: Upload build report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report ${{ matrix.os }}
-          path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-      - name: Upload distributables to release
+
+      - name: Upload Packages to Release
         if: ${{ github.event_name == 'repository_dispatch' }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file_glob: true
-          file: ${{ github.workspace }}/stage/gle-*.*
-          tag: ${{ github.event.client_payload.tag }}
-      - name: Upload build report to release
-        if: ${{ github.event_name == 'repository_dispatch' }}
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file_glob: true
-          file: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
+          file: ${{ env.PACKAGING_DIR }}/*
           tag: ${{ github.event.client_payload.tag }}

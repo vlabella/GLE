@@ -10,6 +10,7 @@ on:
 
 env:
   BUILD_TYPE: Release
+  PACKAGING_DIR: ${{ github.workspace }}/packaging
 
 jobs:
   build:
@@ -118,15 +119,6 @@ jobs:
       run: |
         cmake --install build --config %BUILD_TYPE%
 
-    - name: Upload GLE Manual PDF
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE PDF Manual
-        path: ${{ github.workspace }}/gle-manual/gle-manual.pdf
-        if-no-files-found: warn
-        retention-days: 0
-        compression-level: 0
-
     # --------------------------------------------------
     # Package distributions
     # --------------------------------------------------
@@ -135,48 +127,44 @@ jobs:
       working-directory: ${{ github.workspace }}/build
       shell: cmd
       run: |
-        cpack -G "NSIS;ZIP;7Z" -C %BUILD_TYPE% -B "${{ github.workspace }}\stage"
+        if not exist "%PACKAGING_DIR%" mkdir "%PACKAGING_DIR%"
+        cpack -G "NSIS;ZIP;7Z" -C Release -B "%PACKAGING_DIR%"
+
+    - name: Copy documentation to packaging
+      shell: cmd
+      run: |
+        copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%PACKAGING_DIR%\"
+        copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%PACKAGING_DIR%\"
+        copy "${{ github.workspace }}\stage\doc\gle-build-report-*.txt" "%PACKAGING_DIR%\"
 
     # --------------------------------------------------
     # Upload artifacts
     # --------------------------------------------------
 
-    - name: Upload GLE Binary Distributables
+    # Keep manual as a separate Actions artifact
+    - name: Upload GLE Manual PDF
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Binary Distributables Windows
-        path: ${{ github.workspace }}/stage/gle-*.*
+        name: GLE PDF Manual
+        path: ${{ env.PACKAGING_DIR }}/gle-manual.pdf
+        if-no-files-found: warn
+        retention-days: 0
+        compression-level: 0
+
+    - name: Upload GLE Build Artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE Distributables Windows
+        path: ${{ env.PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
 
-    - name: Upload Build Report
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE Build Report Windows
-        path: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
-        if-no-files-found: error
-        retention-days: 0
-        compression-level: 0
-
-    # --------------------------------------------------
-    # Upload to GitHub Release
-    # --------------------------------------------------
-
-    - name: Upload Binary Distributables to Release
+    - name: Upload Packages to Release
       if: ${{ github.event_name == 'repository_dispatch' }}
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file_glob: true
-        file: ${{ github.workspace }}/stage/gle-*.*
-        tag: ${{ github.event.client_payload.tag }}
-
-    - name: Upload Build Report to Release
-      if: ${{ github.event_name == 'repository_dispatch' }}
-      uses: svenstaro/upload-release-action@v2
-      with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file_glob: true
-        file: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
+        file: ${{ env.PACKAGING_DIR }}/*
         tag: ${{ github.event.client_payload.tag }}
