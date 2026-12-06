@@ -34,7 +34,8 @@ jobs:
         uses: ./.github/actions/build-linux
         with:
           build-type: Release
-          install-prefix: /usr/local
+          install-prefix: ${{ github.workspace }}/stage
+          developer-installation: "ON"
           build-tests: 'ON'
           build-gui: 'ON'
           build-manip: 'ON'

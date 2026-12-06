@@ -420,7 +420,7 @@ install(DIRECTORY
 # -- Install include files from gle-library repo in gleinc
 #
 set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/gleinc)
-if(DEVELOPER_INSTALLATION OR WIN32)
+if(WIN32)
 	# install one directory above executable
 	set(MY_DESTINATION gleinc)
 endif()
@@ -438,11 +438,10 @@ install(DIRECTORY
 #
 if(INSTALL_EXAMPLES)
 	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/examples)
-	if(DEVELOPER_INSTALLATION OR WIN32)
+	if(WIN32)
 		# install one directory above executable
 		set(MY_DESTINATION examples)
 	endif()
-
 	foreach(ITEM IN LISTS EXAMPLES_TO_INSTALL)
 		message(STATUS "Including example ${ITEM} in installation.")
 		install(DIRECTORY
@@ -461,19 +460,19 @@ endif()
 # -- Install the installation script and run it to create filetype association
 #
 if(UNIX)
+	if(UNIX AND NOT APPLE AND BUILD_GUI)
+    install(
+        FILES "${CMAKE_SOURCE_DIR}/../packaging/linux/gle-graphics.xml"
+        DESTINATION share/mime/packages
+    )
+
+    install(
+        FILES "${CMAKE_SOURCE_DIR}/../packaging/linux/qgle.desktop"
+        DESTINATION share/applications
+    )
+endif()
 	# assume system installation FHS
 	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME})
-	if(DEVELOPER_INSTALLATION)
-		# install one directory above executable
-		set(MY_DESTINATION .)
-	endif()
-	install(FILES ../scripts/install.sh
-			CONFIGURATIONS Release Debug
-			DESTINATION ${MY_DESTINATION}
-			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-                GROUP_READ GROUP_EXECUTE
-                WORLD_READ WORLD_EXECUTE
-			)
 	if(INSTALL_CREATE_FILETYPE_ASSOCIATION)
 		message(${MY_DESTINATION})
 		install(CODE
@@ -482,12 +481,7 @@ if(UNIX)
 	endif()
 endif()
 if(WIN32)
-	# assume system installation FHS
 	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME})
-	if(DEVELOPER_INSTALLATION)
-		# install one directory above executable
-		set(MY_DESTINATION .)
-	endif()
 	install(FILES ../scripts/install.cmd
 			CONFIGURATIONS Release Debug
 			DESTINATION ${MY_DESTINATION}

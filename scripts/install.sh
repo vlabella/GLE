@@ -23,10 +23,6 @@ CREATE_ASSOCIATION=true
 INSTALL_PREFIX=
 UNINSTALL=false
 REMOVE_CONFIG=false
-APP_NAME="qgle"
-DESKTOP_FILE="$USER_HOME/.local/share/applications/qgle.desktop"
-MIME_TYPE="text/x-gle-graphics"
-MIME_XML="$USER_HOME/.local/share/mime/packages/gle.xml"
 
 
 # Parse command-line options
@@ -99,8 +95,8 @@ if $UNINSTALL; then
     rm -f "$INSTALL_PREFIX/share/man/man1/qgle.1.gz"
     rm -f "$INSTALL_PREFIX/share/man/man1/manip.1.gz"
     rm -f "$INSTALL_PREFIX/share/man/man1/glebtool.1.gz"
-    rm $DESKTOP_FILE
-    rm $MIME_XML
+    rm -f "$INSTALL_PREFIX/share/mime/packages/gle.xml"
+    rm -f "$INSTALL_PREFIX/share/applications/qgle.desktop"
     sed -i "/^$MIME_TYPE=/d" "$USER_HOME/.config/mimeapps.list"
     xdg-mime default none $MIME_TYPE
     update-desktop-database ~/.local/share/applications/
@@ -153,73 +149,17 @@ if $INSTALL; then
     sudo -u "$SUDO_USER" gle -info
 fi
 
+# -- Install desktop integration
 if $CREATE_ASSOCIATION; then
-    # does not require root privileges - but might be run as sudo
-    SUDO_CMD=
-    if [[ -n "$SUDO_USER" ]]; then
-        SUDO_CMD="sudo -u $SUDO_USER"
-    fi
-    EXEC_PATH="$INSTALL_PREFIX/bin/qgle"
-    echo "Setting up MIME type and file association for .gle files..."
-    # 1. Register MIME type for .gle files
-    $SUDO_CMD mkdir -p "$(dirname "$MIME_XML")"
-    $SUDO_CMD  cat > "$MIME_XML" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="$MIME_TYPE">
-    <comment>GLE Graphics Layout Engine file</comment>
-    <glob pattern="*.gle"/>
-  </mime-type>
-</mime-info>
-EOF
-    echo "Created MIME definition at $MIME_XML"
-
-    # 2. Update MIME database
+    MIME_DIR="$INSTALL_PREFIX/share/mime"
+    DESKTOP_DIR="$INSTALL_PREFIX/share/applications"
+    install -Dm644 integration/gle.xml "$MIME_DIR/packages/gle.xml"
+    install -Dm644 integration/qgle.desktop "$DESKTOP_DIR/qgle.desktop"
     if command -v update-mime-database >/dev/null 2>&1; then
-        $SUDO_CMD update-mime-database "$USER_HOME/.local/share/mime"
-        echo "Updated MIME database."
-    else
-        echo "update-mime-database not found. Please install 'shared-mime-info' or reboot to apply changes."
+        update-mime-database "$MIME_DIR"
     fi
-
-    # 3. Create .desktop file for QGLE
-    $SUDO_CMD mkdir -p "$(dirname "$DESKTOP_FILE")"
-    $SUDO_CMD cat > "$DESKTOP_FILE" <<EOF
-[Desktop Entry]
-Name=$APP_NAME
-Exec=$EXEC_PATH %f
-Type=Application
-MimeType=$MIME_TYPE;
-EOF
-    echo "Created $DESKTOP_FILE"
-
-    # 4. Update mimeapps.list
-    # "$USER_HOME/.local/share/applications/mimeapps.list"
-    for FILE in "$USER_HOME/.config/mimeapps.list" ; do
-        $SUDO_CMD mkdir -p "$(dirname "$FILE")"
-        if ! grep -q "$MIME_TYPE" "$FILE" 2>/dev/null; then
-            echo "[Default Applications]" >> "$FILE"
-            echo "$MIME_TYPE=qgle.desktop" >> "$FILE"
-            echo "Updated $FILE"
-        fi
-    done
-
-    # # 5. KDE-specific association
-    # KDE_FILE="$USER_HOME/.config/kde-mimeapps.list"
-    # mkdir -p "$(dirname "$KDE_FILE")"
-    # if ! grep -q "$MIME_TYPE" "$KDE_FILE" 2>/dev/null; then
-    #     echo "[Added Associations]" >> "$KDE_FILE"
-    #     echo "$MIME_TYPE=qgle.desktop;" >> "$KDE_FILE"
-    #     echo "Updated $KDE_FILE"
-    # fi
-
-    # # 6. Refresh KDE cache
-    # if command -v kbuildsycoca6 >/dev/null 2>&1; then
-    #     kbuildsycoca6
-    # elif command -v kbuildsycoca5 >/dev/null 2>&1; then
-    #     kbuildsycoca5
-    # fi
-
-    echo "filetype association complete! Log out and back in if changes don't apply immediately."
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$DESKTOP_DIR"
+    fi
 fi
 echo "GLE Installation complete."

@@ -1,6 +1,6 @@
 #
 # -- BuildPlatform.cmake
-#    Detect target architecture and operating system
+#    Detect target architecture and operating system and sets variables
 #
 
 # -- Operating system
@@ -91,3 +91,28 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     message(STATUS "GLE Linux version: ${GLE_BUILD_DISTRO_VERSION}")
     message(STATUS "GLE Linux codename: ${GLE_BUILD_DISTRO_CODENAME}")
 endif()
+#
+# -- generate the distribution filename and save to a file
+#
+set(GLE_PACKAGE_BASENAME
+    "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}"
+)
+
+if(GLE_BUILD_OS STREQUAL "Linux")
+    set(GLE_PACKAGE_BASENAME
+        "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}"
+    )
+endif()
+
+string(TOLOWER "${GLE_PACKAGE_BASENAME}" GLE_PACKAGE_BASENAME)
+
+# -- CPack uses the same base filename
+set(CPACK_PACKAGE_FILE_NAME "${GLE_PACKAGE_BASENAME}")
+
+# -- Export filename for shell scripts and GitHub Actions
+file(WRITE
+    "${CMAKE_BINARY_DIR}/gle-package-name.txt"
+    "${GLE_PACKAGE_BASENAME}\n"
+)
+
+message(STATUS "GLE package name: ${GLE_PACKAGE_BASENAME}")

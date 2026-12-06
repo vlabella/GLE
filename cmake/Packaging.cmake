@@ -31,8 +31,8 @@ set(CPACK_NSIS_MENU_LINKS
 )
 # extra commands include finddeps and setting file associations
 set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
-	Exec \"$INSTDIR\\bin\\qgle.exe -finddeps '$INSTDIR\\glerc.old'\"
-	WriteRegStr HKCR '.gle' '' 'GLEFile'
+  Exec \"$INSTDIR\\bin\\qgle.exe -finddeps '$INSTDIR\\glerc.old'\"
+  WriteRegStr HKCR '.gle' '' 'GLEFile'
   WriteRegStr HKCR 'GLEFile' '' 'GLE Script'
   WriteRegStr HKCR 'GLEFile\\DefaultIcon' '' '$INSTDIR\\bin\\qgle.exe,0'
   WriteRegStr HKCR 'GLEFile\\shell\\open\\command' '' '$INSTDIR\\bin\\qgle.exe \"%1\"'
@@ -41,12 +41,13 @@ set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
   System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
 ")
 set (CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
-	DeleteRegKey HKCR '.gle'
+  DeleteRegKey HKCR '.gle'
   DeleteRegKey HKCR 'GLEFile'
 ")
 #
 # -- Debian package specific settings
 #
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
