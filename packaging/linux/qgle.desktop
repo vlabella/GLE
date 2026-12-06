@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QGLE
+Comment=GLE Graphics Layout Engine Previewer
+Exec=qgle %f
+Terminal=false
+Categories=Graphics;VectorGraphics;
+MimeType=application/x-gle;
