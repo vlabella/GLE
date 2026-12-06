@@ -1,6 +1,10 @@
-# Build and package GLE on Fedora (native x64 and ARM64).
-# CPack creates FHS-compliant .deb; fhs-to-standalone.sh creates flat archives.
-name: Build Fedora
+#
+# -- Build and Package Fedora
+#    Native x64 and ARM64
+#    CPack creates RPM packages
+#    fhs-to-standalone.sh creates standalone archives
+#
+name: Build & Package Fedora
 
 on:
   workflow_dispatch:
@@ -10,9 +14,11 @@ env:
   BUILD_TYPE: Release
   PACKAGING_DIR: ${{ github.workspace }}/packaging
   DESTDIR: ${{ github.workspace }}/destroot
-  INSTALL_PREFIX: /usr/local
-jobs:
-  build:
+  INSTALL_PREFIX: /usr
+obs:
+  package:
+    name: Package Fedora ${{ matrix.runner }}
+
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +31,10 @@ jobs:
     container:
       image: fedora:45
 
+    defaults:
+      run:
+        shell: bash
+
     steps:
       - name: Install checkout prerequisites
         run: |
@@ -33,13 +43,22 @@ jobs:
       - name: Checkout GLE
         uses: actions/checkout@v7
 
+      - name: Checkout GLE Library
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle-library
+          path: gle-library
+      - name: Checkout GLE Manual
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle-manual
+          path: gle-manual
+
       - name: Build GLE
         uses: ./.github/actions/build-linux
         with:
           build-type: ${{ env.BUILD_TYPE }}
           install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-manip: "ON"
-          build-manpages: "ON"
           build-tests: 'ON'
           build-gui: 'ON'
           build-manip: 'ON'
@@ -64,15 +83,20 @@ jobs:
       - name: Install packaging utilities
         run: |
           set -euo pipefail
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y zip xz-utils file
+          dnf install -y rpm-build file zip xz
 
-      - name: Create Debian package
+      - name: Create RPM package
         working-directory: ${{ github.workspace }}/build
+        env:
+          DESTDIR: ""
         run: |
           set -euo pipefail
+
           mkdir -p "$PACKAGING_DIR"
-          cpack -G DEB -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
+
+          cpack -G RPM \
+            -C "$BUILD_TYPE" \
+            -B "$PACKAGING_DIR"
 
       - name: Create standalone archives
         run: |
@@ -81,13 +105,14 @@ jobs:
           test -n "$PACKAGE_NAME"
           mkdir -p $PACKAGING_DIR
           bash scripts/fhs-to-standalone.sh \
-            "${DESTDIR}/${INSTALL_PREFIX}" \
+            "${DESTDIR}${INSTALL_PREFIX}" \
             "$PACKAGING_DIR/$PACKAGE_NAME" \
             gz,xz,zip true
 
       - name: Copy build report to packaging
         shell: bash
         run: |
+            set -euo pipefail
             mkdir -p $PACKAGING_DIR
             cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
                "$PACKAGING_DIR"
@@ -95,7 +120,7 @@ jobs:
       - name: Upload distributables
         uses: actions/upload-artifact@v7
         with:
-          name: GLE Distributables Debian ${{ matrix.release }}-${{ matrix.arch }}
+          name: GLE Distributables Fedora ${{ matrix.runner }}
           path: ${{ env.PACKAGING_DIR }}/*
           if-no-files-found: error
           retention-days: 0

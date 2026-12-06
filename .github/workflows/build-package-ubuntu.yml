@@ -89,7 +89,7 @@ jobs:
           test -n "$PACKAGE_NAME"
           mkdir -p $PACKAGING_DIR
           bash scripts/fhs-to-standalone.sh \
-            "${DESTDIR}/${INSTALL_PREFIX}" \
+            "${DESTDIR}${INSTALL_PREFIX}" \
             "$PACKAGING_DIR/$PACKAGE_NAME" \
             gz,xz,zip true
 
