@@ -64,7 +64,7 @@ jobs:
       - name: Build GLE manual
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
-          export PATH="${GITHUB_WORKSPACE}/stage/bin:$PATH"
+          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
           export GLE_TOP="${GITHUB_WORKSPACE}/stage/share/gle-graphics"
           make -f Makefile.gcc
 

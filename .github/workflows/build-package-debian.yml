@@ -84,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PACKAGING_DIR"
-          cpack -G DEB -C Release -B "$PACKAGING_DIR"
+          cpack -G DEB -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
 
       - name: Create standalone archives
         run: |
@@ -101,7 +101,7 @@ jobs:
         shell: bash
         run: |
             mkdir -p $PACKAGING_DIR
-            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-*.txt \
+            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
                "$PACKAGING_DIR"
 
       - name: Upload distributables
