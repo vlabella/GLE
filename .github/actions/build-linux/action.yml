@@ -214,7 +214,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        xargs -t < build.args cmake --build build
+        xargs -t < build.args cmake --build build --config ${{ inputs.build-type }}
 
     # --------------------------------------------------
     # Install GLE into staging directory
@@ -225,5 +225,5 @@ runs:
       run: |
         set -euo pipefail
 
-        DESTDIR="${GITHUB_WORKSPACE}/destroot" \
-          cmake --install build
+        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/destroot}" \
+          cmake --install build --config ${{ inputs.build-type }}

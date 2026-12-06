@@ -6,7 +6,10 @@ on:
   repository_dispatch:
     types: [release]
 env:
+  BUILD_TYPE: Release
   PACKAGING_DIR: ${{ github.workspace }}/packaging
+  DESTDIR: ${{ github.workspace }}/destroot
+  INSTALL_PREFIX: /usr/local
 permissions:
   contents: write
 jobs:
@@ -37,8 +40,8 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: Release
-          install-prefix: /usr/local
+          build-type: ${{ env.BUILD_TYPE }}
+          install-prefix: ${{ env.INSTALL_PREFIX }}
           build-tests: 'ON'
           build-gui: 'ON'
           build-manip: 'ON'
@@ -51,14 +54,14 @@ jobs:
         working-directory: ${{ github.workspace }}/gle-manual
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/destroot/usr/local/bin:$PATH"
-          export GLE_TOP="$GITHUB_WORKSPACE/destroot/usr/local/share/gle-graphics"
+          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
+          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
           make -f Makefile.gcc
 
       - name: Refresh FHS staging after manual generation
         run: |
           set -euo pipefail
-          DESTDIR="$GITHUB_WORKSPACE/destroot" cmake --install build --config Release
+          DESTDIR="${DESTDIR}" cmake --install build --config ${{ env.BUILD_TYPE }}
 
       - name: Install packaging utilities
         run: |
@@ -80,7 +83,7 @@ jobs:
           test -n "$PACKAGE_NAME"
           mkdir -p $PACKAGING_DIR
           bash scripts/fhs-to-standalone.sh \
-            "$GITHUB_WORKSPACE/destroot/usr/local" \
+            "${DESTDIR}/${INSTALL_PREFIX}" \
             "$PACKAGING_DIR/$PACKAGE_NAME" \
             gz,xz,zip true
 
@@ -88,7 +91,7 @@ jobs:
         shell: bash
         run: |
             mkdir -p $PACKAGING_DIR
-            cp "$GITHUB_WORKSPACE"/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt \
+            cp "${DESTDIR}/${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-*.txt \
                "$PACKAGING_DIR"
 
       - name: Upload GLE GLE Build Artifacts
