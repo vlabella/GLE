@@ -52,16 +52,16 @@ jobs:
             runner: ubuntu-24.04-arm
             image: opensuse/tumbleweed:latest
 
-      runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
 
-      container:
+    container:
         image: ${{ matrix.image }}
 
-      defaults:
+    defaults:
           run:
             shell: bash
 
-      steps:
+    steps:
 
         # --------------------------------------------------
         # Checkout repositories
