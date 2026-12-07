@@ -56,7 +56,7 @@ foreach(name IN LISTS MAN_SOURCES)
             --standalone
             --from=markdown
             --to=man
-            --output="${man}"
+            --output "${man}"
             "${md_configured}"
         DEPENDS "${md_configured}"
         VERBATIM
