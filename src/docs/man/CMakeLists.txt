@@ -66,13 +66,12 @@ foreach(name IN LISTS MAN_SOURCES)
     # -- Compress man page
     #
     add_custom_command(
-        OUTPUT "${man_gz}"
-        COMMAND "${GZIP_EXECUTABLE}"
-            -f -c "${man}"
-        COMMAND_EXPAND_LISTS
-        DEPENDS "${man}"
-        VERBATIM
-        COMMENT "Compressing ${name}.1"
+      OUTPUT "${man_gz}"
+      COMMAND "${GZIP_EXECUTABLE}"
+          -f "${man}"
+      DEPENDS "${man}"
+      VERBATIM
+      COMMENT "Compressing ${name}.1"
     )
     list(APPEND MAN1_GENERATED "${man_gz}")
 endforeach()
