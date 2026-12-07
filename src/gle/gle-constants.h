@@ -544,7 +544,6 @@ static void gle_set_math_and_physical_constants(bool numerical=true,bool physica
 		var_findadd_set("PC_ZERO_CELSIUS",273.15);
 	}
 }
-
 //
 // -- CODATA lookup
 //

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<title>GLE Alt2 document dark</title>
+<defs><clipPath id="panel-clip"><rect x="52" y="172" width="408" height="280" rx="16"/></clipPath></defs>
+<path d="M72 14 H362 L490 138 V452 Q490 496 446 496 H72 Q20 496 20 444 V66 Q20 14 72 14 Z" fill="#ffffff" stroke="#06183e" stroke-width="14" stroke-linejoin="round"/><path d="M362 16 V104 Q362 138 396 138 H486" fill="none" stroke="#06183e" stroke-width="14" stroke-linejoin="round"/><rect x="52" y="172" width="408" height="280" rx="16" fill="#06183e"/>
+<g clip-path="url(#panel-clip)" stroke="#8cb2d8" stroke-width="1.6" opacity="0.78" fill="none"><path d="M186.64 184 V440"/><path d="M321.28 184 V440"/><path d="M62 222.40 H450"/><path d="M62 317.60 H450"/><path d="M62 401.60 H450"/></g>
+<g font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="175.44" text-anchor="middle"><text x="151.96" y="337.20" fill="#ff1717">G</text><text x="256.00" y="337.20" fill="#7cfc00">L</text><text x="360.04" y="337.20" fill="#1e90ff">E</text></g>
+<path d="M88.72 429.60 Q256.00 270.00 423.28 429.60" fill="none" stroke="white" stroke-width="8.98" stroke-linecap="round"/>
+</svg>

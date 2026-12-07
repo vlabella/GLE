@@ -57,7 +57,10 @@ AboutBox::AboutBox(QWidget* par, GLEInterface* gleInterface) : QDialog(par) {
 	QHBoxLayout *top = new QHBoxLayout();
 	QVBoxLayout *left = new QVBoxLayout();
 	QLabel* icon = new QLabel(this);
-	icon->setPixmap(QPixmap(":/images/gle_shadow.png").scaled(QSize(64, 64)));
+	icon->setPixmap(
+    QPixmap(":/icons/gle-icon-dark-256.png")
+        .scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+	);
 	left->addWidget(icon);
 	left->addStretch(1);
 	top->addLayout(left);
@@ -121,14 +124,14 @@ QWidget* AboutBox::createContributorsPanel()
 	"<li>Chris Pugmire: original program creation and design</li>"
 	"<li>Christoph Brendes: programming</li>"
 	"<li>David Parfitt: documentation (GLE users guide)</li>"
-	"<li>Edd Edmondson: packager for macOS"
-	"<li>Jan Struyf: programming (and current 4.x series maintainer)</li>"
+	"<li>Edd Edmondson: packager for macOS</li>"
+	"<li>Jan Struyf: programming and principal developer of the 4.x series</li>"
 	"<li>Laurence Abbott: programming</li>"
 	"<li>Michal Vyskocil: packager for openSUSE</li>"
 	"<li>Stephen Blundell: documentation (GLE users guide)</li>"
 	"<li>Steve Wilkinson: programming (user interface)</li>"
 	"<li>Terje R&oslash;sten: packager for Fedora Core</li>"
-	"<li>Vincent LaBella: resurrected 3.3h to GLE 4.0 C++ code base</li>"
+	"<li>Vincent LaBella: longtime contributor and current maintainer</li>"
 	"<li>Zbigniew Kisiel: testing</li>"
 	"</ul>"
 	"<p>&nbsp;</p>"

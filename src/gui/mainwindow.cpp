@@ -58,7 +58,7 @@ GLEMainWindow::GLEMainWindow(int argc, char *argv[])
 	resize(500,300);
 
 	// Set the Window Icon
-	setWindowIcon(QIcon(":images/gle.png"));
+	setWindowIcon(QIcon(":/icons/gle-icon-dark-32.png"));
 
 	// Coordinate display default
 	coordView = CoordinateCart;

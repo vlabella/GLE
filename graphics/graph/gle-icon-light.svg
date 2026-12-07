@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<title>GLE Alt2 icon light</title>
+<defs><clipPath id="panel-clip"><rect x="12" y="12" width="488" height="488" rx="96"/></clipPath></defs>
+<rect x="12" y="12" width="488" height="488" rx="96" fill="#ffffff" stroke="#06183e" stroke-width="8"/>
+<g clip-path="url(#panel-clip)" stroke="#8ca8c5" stroke-width="1.6" opacity="0.78" fill="none"><path d="M173.04 24 V488"/><path d="M334.08 24 V488"/><path d="M22 99.84 H490"/><path d="M22 265.76 H490"/><path d="M22 412.16 H490"/></g>
+<g font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="209.84" text-anchor="middle"><text x="131.56" y="299.92" fill="#ff1717">G</text><text x="256.00" y="299.92" fill="#7cfc00">L</text><text x="380.44" y="299.92" fill="#1e90ff">E</text></g>
+<path d="M55.92 460.96 Q256.00 182.80 456.08 460.96" fill="none" stroke="#06183e" stroke-width="10.74" stroke-linecap="round"/>
+</svg>

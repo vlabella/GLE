@@ -466,11 +466,11 @@ void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 			     << " ["
 			     << gle::colors::ansi::paint(
 			            source,
-			            gle::colors::ansi::BRIGHT_CYAN)
+			            gle::colors::ansi::semantic::INPUT_FILE)
 			     << "] -> ["
 			     << gle::colors::ansi::paint(
 			            target,
-			            gle::colors::ansi::BRIGHT_GREEN)
+			            gle::colors::ansi::semantic::OUTPUT_FILE)
 			     << "] Success" << endl;
 		}
 

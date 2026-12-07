@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>GLE document icon - transparent</title>
+
+<path d="M220 105 H650 L825 280 V915 Q825 930 810 930 H220 Q205 930 205 915 V120 Q205 105 220 105 Z" fill="#ffffff" stroke="#777777" stroke-width="18" stroke-linejoin="round"/><path d="M650 105 V280 H825 Z" fill="#e8e8e8" stroke="#777777" stroke-width="15" stroke-linejoin="round"/>
+<g transform="translate(163 250) scale(0.68)">
+<path d="M872 270V555H670V803H1130V119Q1045 46 942.5 8.5Q840 -29 723 -29Q433 -29 275.0 172.5Q117 374 117 745Q117 1122 276.5 1321.0Q436 1520 737 1520Q827 1520 914.0 1494.5Q1001 1469 1077 1421V1094Q1015 1174 934.5 1214.5Q854 1255 758 1255Q590 1255 507.0 1128.5Q424 1002 424 745Q424 496 504.0 366.0Q584 236 737 236Q783 236 817.0 244.5Q851 253 872 270Z" transform="translate(117.0000 671.4309) scale(0.2135712 -0.2135712)" fill="#d90c18"/>
+<path d="M225 0V1493H520V260H1151V0Z" transform="translate(380.3333 671.4309) scale(0.2135712 -0.2135712)" fill="#008e2a"/>
+<path d="M1098 0H168V1493H1098V1233H463V911H1038V651H463V260H1098Z" transform="translate(643.6667 671.4309) scale(0.2135712 -0.2135712)" fill="#0868ed"/>
+</g>
+</svg>

@@ -976,11 +976,11 @@ std::string gleLogo(bool color)
     if (!color)
         return "GLE";
 
-    return std::string(BRIGHT_RED) +
+    return foreground(gle::colors::RED) +
            "G" +
-           std::string(BRIGHT_GREEN) +
+           foreground(gle::colors::LIMEGREEN) +
            "L" +
-           std::string(BRIGHT_BLUE) +
+           foreground(gle::colors::DODGERBLUE) +
            "E" +
            std::string(RESET);
 }

@@ -407,6 +407,14 @@ namespace ansi {
 	inline constexpr std::string_view BG_BRIGHT_MAGENTA = ANSI_COLOR("105");
 	inline constexpr std::string_view BG_BRIGHT_CYAN    = ANSI_COLOR("106");
 	inline constexpr std::string_view BG_BRIGHT_WHITE   = ANSI_COLOR("107");
+	namespace semantic {
+		inline constexpr std::string_view INPUT_FILE		= BRIGHT_BLUE;
+		inline constexpr std::string_view OUTPUT_FILE		= BRIGHT_GREEN;
+		inline constexpr std::string_view GLE_CODE			= BRIGHT_GREEN;
+		inline constexpr std::string_view LINE_NUMBER		= BRIGHT_CYAN;
+		inline constexpr std::string_view ERROR_MESSAGE		= BRIGHT_RED;
+		inline constexpr std::string_view WARNING_MESSAGE	= BRIGHT_YELLOW;
+	}
 	std::string style(Style);
 	std::string foreground(BasicColor,bool bright=false);
 	std::string background(BasicColor,bool bright=false);
@@ -420,14 +428,6 @@ namespace ansi {
 	std::optional<std::string> background(std::string_view gleColorName);
 	std::string paint(std::string_view text,std::string_view color,bool reset=true);
 	std::string paint(std::string_view text, PackedColor color, bool reset = true);
-	namespace semantic {
-		inline constexpr std::string_view INPUT_FILE		= BRIGHT_BLUE;
-		inline constexpr std::string_view OUTPUT_FILE		= BRIGHT_GREEN;
-		inline constexpr std::string_view GLE_CODE			= BRIGHT_GREEN;
-		inline constexpr std::string_view LINE_NUMBER		= BRIGHT_CYAN;
-		inline constexpr std::string_view ERROR_MESSAGE		= BRIGHT_RED;
-		inline constexpr std::string_view WARNING_MESSAGE	= BRIGHT_YELLOW;
-	}
 	std::string colorInputFile(std::string_view);
 	std::string colorOutputFile(std::string_view);
 	std::string colorGLECode(std::string_view);
@@ -435,7 +435,52 @@ namespace ansi {
 	std::string colorErrorMessage(std::string_view);
 	std::string colorWarningMessage(std::string_view);
 	std::string gleLogo(bool color = true);
+
 } // namespace ansi
+
+/// Format a file conversion message with independently colored filenames.
+// Colors are GLE named colors, e.g. "DODGERBLUE" or "LIMEGREEN".
+inline std::string FormatFileConversion(
+    std::string_view inputFile,
+    std::string_view outputFile,
+    std::string_view inputColor = "",
+    std::string_view outputColor = "")
+{
+    // [file1] ==> [file2]
+    std::string result;
+
+    result += "[";
+
+    if (!inputColor.empty()) {
+        if (auto color = ansi::foreground(inputColor)) {
+            result += *color;
+            result += inputFile;
+            result += ansi::RESET;
+        } else {
+            result += inputFile;
+        }
+    } else {
+        result += inputFile;
+    }
+
+    result += "] ==> [";
+
+    if (!outputColor.empty()) {
+        if (auto color = ansi::foreground(outputColor)) {
+            result += *color;
+            result += outputFile;
+            result += ansi::RESET;
+        } else {
+            result += outputFile;
+        }
+    } else {
+        result += outputFile;
+    }
+
+    result += "]";
+
+    return result;
+}
 
 
 class AlignedPrint {

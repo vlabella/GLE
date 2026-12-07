@@ -1,13 +1,15 @@
 #
-# -- CODATA constant generation via python scipy (normally off)
+# -- CODATA constant generation using Python and SciPy
 #
+find_package(Python3 QUIET COMPONENTS Interpreter)
+
 add_custom_target(generate_constants
-    COMMAND ${CMAKE_COMMAND}
-        -DGLE_SOURCE_DIR=${CMAKE_SOURCE_DIR}
-        -P ${CMAKE_SOURCE_DIR}/../cmake/GenerateConstants.cmake
+    COMMAND "${Python3_EXECUTABLE}" constants.py
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../scripts"
     COMMENT "Regenerating GLE constants using Python and SciPy"
     VERBATIM
 )
-if(GLE_REGENERATE_CONSTANTS)
+
+if(REGENERATE_CONSTANTS)
     add_dependencies(gle generate_constants)
 endif()

@@ -14,10 +14,10 @@ set(CPACK_PACKAGE_INSTALL_DIRECTORY ${PROJECT_NAME})
 # - NSIS specific settings
 #
 set(CPACK_NSIS_COMPRESSOR "lzma")
-set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images\\gle.ico")
-set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images\\gle.ico")
-set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}/../graphics\\nsis_banner_image.bmp")
-set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${CMAKE_CURRENT_SOURCE_DIR}/../graphics\\nsis_welcome_image.bmp")
+set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images/gle.ico")
+set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images/gle.ico")
+set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows/nsis_banner_image.bmp")
+set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows/nsis_welcome_image.bmp")
 set(CPACK_NSIS_WELCOME_TITLE "GLE ${GLE_VERSION}")
 set(CPACK_NSIS_BRANDING_TEXT "GLE ${GLE_VERSION}")
 set(CPACK_NSIS_DISPLAY_NAME "GLE ${GLE_VERSION}")
@@ -30,20 +30,23 @@ set(CPACK_NSIS_MENU_LINKS
 	"https://github.com/vlabella/GLE" "GLE GitHub page"
 )
 # extra commands include finddeps and setting file associations
-set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
-  Exec \"$INSTDIR\\bin\\qgle.exe -finddeps '$INSTDIR\\glerc.old'\"
-  WriteRegStr HKCR '.gle' '' 'GLEFile'
-  WriteRegStr HKCR 'GLEFile' '' 'GLE Script'
-  WriteRegStr HKCR 'GLEFile\\DefaultIcon' '' '$INSTDIR\\bin\\qgle.exe,0'
-  WriteRegStr HKCR 'GLEFile\\shell\\open\\command' '' '$INSTDIR\\bin\\qgle.exe \"%1\"'
-  WriteRegStr HKCR 'GLEFile\\shell\\edit' '' 'Edit GLE Script'
-  WriteRegStr HKCR 'GLEFile\\shell\\edit\\command' '' '$INSTDIR\\bin\\qgle.exe \"%1\"'
+set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [=[
+  Exec '"$INSTDIR\bin\qgle.exe" -finddeps "$INSTDIR\glerc.old"'
+  WriteRegStr HKCR ".gle" "" "GLEFile"
+  WriteRegStr HKCR "GLEFile" "" "GLE Script"
+  WriteRegStr HKCR "GLEFile\DefaultIcon" "" "$INSTDIR\bin\qgle.exe,-102"
+  WriteRegStr HKCR "GLEFile\shell\open\command" "" '"$INSTDIR\bin\qgle.exe" "%1"'
+  WriteRegStr HKCR "GLEFile\shell\edit" "" "Edit GLE Script"
+  WriteRegStr HKCR "GLEFile\shell\edit\command" "" '"$INSTDIR\bin\qgle.exe" "%1"'
   System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
-")
-set (CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
-  DeleteRegKey HKCR '.gle'
-  DeleteRegKey HKCR 'GLEFile'
-")
+]=])
+
+set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [=[
+  DeleteRegKey HKCR ".gle"
+  DeleteRegKey HKCR "GLEFile"
+  System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
+]=])
+
 #
 # -- Debian package specific settings
 #

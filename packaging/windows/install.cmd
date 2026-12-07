@@ -150,7 +150,8 @@ if %CREATE_FILETYPE_ASSOCIATION% == "1" (
     REG ADD HKCR\glefile /f /v EditFlags /t REG_DWORD /d 0
     REG ADD HKCR\glefile /f /v BrowserFlags /t REG_DWORD /d 8
     REG ADD HKCR\glefile /f /v AlwaysShowExt /t REG_SZ
-    REG ADD HKCR\glefile\DefaultIcon /f /ve /d "%INSTALL_DIR%\bin\qgle.exe,0"
+    :: note icon id is specified in src\qgle\qgle.rc.in and must be negative here
+    REG ADD HKCR\glefile\DefaultIcon /f /ve /d "%INSTALL_DIR%\bin\qgle.exe,-102"
     REG ADD HKCR\glefile\shell\open\command /f /v " " /d "\"%INSTALL_DIR%\bin\qgle.exe\" -f %%1" /t REG_SZ
     reg add HKCR\glefile\shell\edit /v MUIVerb /d "Edit" /f
     REG ADD HKCR\glefile\shell\edit\command /f /v " " /d "\"%MY_EDITOR%\" %%1" /t REG_SZ

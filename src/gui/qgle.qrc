@@ -52,6 +52,6 @@
 	<file>images/reload.png</file>
 	<file>images/reload_red.png</file>
 	<file>readme.txt</file>
-	<file>about.html</file>	
+	<file>about.html</file>
 </qresource>
 </RCC>

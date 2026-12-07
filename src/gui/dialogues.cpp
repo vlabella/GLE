@@ -490,7 +490,8 @@ CrashRecoverDialogue::CrashRecoverDialogue(const QString& file) : QDialog(NULL)
 //	http = NULL;
 	crashLog = file;
 	requestID = -1;
-	setWindowIcon(QIcon(":images/gle_shadow.png"));
+	setWindowIcon(QIcon(":/icons/gle-icon-dark-32.png"));
+
 	setWindowTitle(tr("GLE Internal Error"));
 	crashLogLines.append(QString("The following is the error code and memory location of the error."));
 	crashLogLines.append(QString("We use this to find the line in GLE's source code where the error occurred."));

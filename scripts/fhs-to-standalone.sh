@@ -160,13 +160,22 @@ if [[ -d "$SOURCE/share/man" ]]; then
     mkdir -p "$TEMP/man"
     cp -a "$SOURCE/share/man/." "$TEMP/man/"
 fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PACKAGING_DIR="$REPO_ROOT/packaging/linux"
+INSTALL_SCRIPT="$PACKAGING_DIR/install.sh"
+
 # -- Include desktop integration files
 mkdir -p "$TEMP/integration"
 cp -a "$SOURCE/share/mime/packages/gle-graphics.xml" "$TEMP/integration/"
 cp -a "$SOURCE/share/applications/qgle.desktop" "$TEMP/integration/"
+
+# -- Include application and document icons
+cp -a "$PACKAGING_DIR/qgle.png" "$TEMP/integration/"
+cp -a "$PACKAGING_DIR/gle-document.png" "$TEMP/integration/"
+
 # -- Include standalone installation script
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INSTALL_SCRIPT="$SCRIPT_DIR/install.sh"
 if [[ ! -f "$INSTALL_SCRIPT" ]]; then
     echo "Error: Installation script not found: $INSTALL_SCRIPT" >&2
     exit 1

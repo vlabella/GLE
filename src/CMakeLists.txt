@@ -60,9 +60,9 @@ option(CONSOLE_COLORS "Use ANSI color codes for console output." ON)
 option(INSTALL_CREATE_FILETYPE_ASSOCIATION "Create filetype association for .gle files during installation phase" OFF)
 option(WITH_GHOSTSCRIPT_LIBRARY "Build GLE with Ghostscript library (PDL) support" ON)
 option(USE_POPPLER_GLIB	"Use the Poppler GLib interface instead of the C++ interface" OFF)
-option(GLE_REGENERATE_CONSTANTS "Regenerate gle-constants.h using Python and SciPy"  OFF)
-option(BUILD_GHOSTSCRIPT_DETECTION "Probe the installed Ghostscript runtime library by compiling test code" OFF
-)
+option(REGENERATE_CONSTANTS "Regenerate gle-constants.h using Python and SciPy"  OFF)
+option(BUILD_GHOSTSCRIPT_DETECTION "Probe the installed Ghostscript runtime library by compiling test code" OFF)
+option(REGENERATE_ICONS "Regenerate QGLE icons from SVG sources (requires BUILD_GUI=ON)" OFF)
 #
 # -- List names of examples to include from gle-library in installation and distributable packages
 #
@@ -146,7 +146,7 @@ endif()
 include(BuildPlatform)
 include(BuildReport)
 include(BuildConfig)
-include(BuildConstants)
+
 
 include_directories(
 	${ZLIB_INCLUDE_DIRS}
@@ -354,6 +354,7 @@ if(NOT CONSOLE_COLORS)
 	add_compile_definitions(NO_CONSOLE_COLORS)
 endif()
 add_subdirectory(gle)
+include(BuildConstants)
 if(BUILD_MANIP)
 	add_subdirectory(manip)
 endif()
@@ -379,28 +380,21 @@ endif()
 #
 # -- Install supporting files
 #
-# documentation file installation in doc folder
-# assume system installation FHS
-set(MY_DESTINATION ${CMAKE_INSTALL_DOCDIR})
-if(DEVELOPER_INSTALLATION OR WIN32)
-	# install one directory above executable
-	set(MY_DESTINATION doc)
-endif()
 install(FILES
 	../doc/LICENSE.txt
 	../doc/README.txt
 	../doc/ChangeLog.txt
 	"${CMAKE_BINARY_DIR}/${BUILD_REPORT_FILENAME}"
 	CONFIGURATIONS Release Debug
-	DESTINATION ${MY_DESTINATION}
+	DESTINATION "$<IF:$<PLATFORM_ID:Windows>,doc,${CMAKE_INSTALL_DOCDIR}>"
 )
 #
 # -- Install manual from gle-manual repo
 #
 install(FILES
 	${GLE_USER_MANUAL_PATH}/gle-manual.pdf
-	DESTINATION ${MY_DESTINATION}
 	CONFIGURATIONS Release Debug
+	DESTINATION "$<IF:$<PLATFORM_ID:Windows>,doc,${CMAKE_INSTALL_DOCDIR}>"
 	OPTIONAL
 )
 #
@@ -408,7 +402,7 @@ install(FILES
 #
 install(DIRECTORY
 	${GLE_EXAMPLES_LIBRARY_PATH}/include/
-	DESTINATION ${MY_DESTINATION}
+	DESTINATION "$<IF:$<PLATFORM_ID:Windows>,doc,${CMAKE_INSTALL_DOCDIR}>"
 	CONFIGURATIONS Release Debug
 	OPTIONAL
 	FILES_MATCHING
@@ -419,15 +413,9 @@ install(DIRECTORY
 #
 # -- Install include files from gle-library repo in gleinc
 #
-set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/gleinc)
-if(WIN32)
-	# install one directory above executable
-	set(MY_DESTINATION gleinc)
-endif()
-
 install(DIRECTORY
 	${GLE_EXAMPLES_LIBRARY_PATH}/include/
-	DESTINATION ${MY_DESTINATION}
+	DESTINATION "$<$<NOT:$<PLATFORM_ID:Windows>>:${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/>gleinc"
 	CONFIGURATIONS Release Debug
 	OPTIONAL
 	FILES_MATCHING
@@ -437,16 +425,11 @@ install(DIRECTORY
 # -- Install examples
 #
 if(INSTALL_EXAMPLES)
-	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/examples)
-	if(WIN32)
-		# install one directory above executable
-		set(MY_DESTINATION examples)
-	endif()
 	foreach(ITEM IN LISTS EXAMPLES_TO_INSTALL)
 		message(STATUS "Including example ${ITEM} in installation.")
 		install(DIRECTORY
 			${GLE_EXAMPLES_LIBRARY_PATH}/src/${ITEM}
-			DESTINATION ${MY_DESTINATION}
+			DESTINATION "$<$<NOT:$<PLATFORM_ID:Windows>>:${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/>examples"
 			CONFIGURATIONS Release Debug
 			OPTIONAL
 			FILES_MATCHING
@@ -457,39 +440,23 @@ if(INSTALL_EXAMPLES)
 	endforeach()
 endif()
 #
-# -- Install the installation script and run it to create filetype association
+# -- Install platform specific stuff
 #
-if(UNIX)
-	if(UNIX AND NOT APPLE AND BUILD_GUI)
+if(UNIX AND NOT APPLE AND BUILD_GUI)
     install(
         FILES "${CMAKE_SOURCE_DIR}/../packaging/linux/gle-graphics.xml"
-        DESTINATION share/mime/packages
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/mime/packages
     )
 
     install(
         FILES "${CMAKE_SOURCE_DIR}/../packaging/linux/qgle.desktop"
-        DESTINATION share/applications
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
     )
-endif()
-	# assume system installation FHS
-	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME})
-	if(INSTALL_CREATE_FILETYPE_ASSOCIATION)
-		message(${MY_DESTINATION})
-		install(CODE
-			"execute_process(COMMAND ${CMAKE_INSTALL_PREFIX}/${MY_DESTINATION}/install.sh --create_filetype_association)"
-    )
-	endif()
 endif()
 if(WIN32)
-	set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME})
-	install(FILES ../scripts/install.cmd
-			CONFIGURATIONS Release Debug
-			DESTINATION ${MY_DESTINATION}
-			)
-	if(INSTALL_CREATE_FILETYPE_ASSOCIATION)
-		message(${MY_DESTINATION})
-		install(CODE
-			"execute_process(COMMAND ${CMAKE_INSTALL_PREFIX}/${MY_DESTINATION}/install.cmd --create_filetype_association)"
+    install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows/install.cmd"
+        CONFIGURATIONS Release Debug
+        DESTINATION "."
     )
-	endif()
 endif()

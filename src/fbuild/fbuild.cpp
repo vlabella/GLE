@@ -58,6 +58,7 @@
 #include "../gle/token.h"
 #include "../gle/cutils.h"
 #include "../gle/file_io.h"
+#include "../gle/gle-colors.h"
 
 #define gprint printf
 
@@ -99,7 +100,8 @@ int main(int argc, char **argv) {
 	if (strchr(fname,':')!=NULL) strcpy(outfile,strchr(fname,':')+1);
 	strcat(outfile,".fve");
 	strcat(fname,".gle");
-	printf("[%s]==>[%s]\n",fname,outfile);
+	//printf("[%s] ==> [%s]\n",fname,outfile);
+	printf("%s\n",gle::colors::FormatFileConversion(fname,outfile,"DODGERBLUE", "LIMEGREEN").c_str());
 	outbuff = (unsigned char*) malloc(64000);
 	GLEFileIO fout;
 	fout.open(outfile, WRITE_BIN);

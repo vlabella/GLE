@@ -6,6 +6,7 @@ add_executable(fbuild
 	../gle/token.cpp
 	../gle/cutils.cpp
 	../gle/file_io.cpp
+	../gle/gle-colors.cpp
 )
 if(WIN32)
 	target_link_libraries(fbuild LINK_PUBLIC Ws2_32.lib )

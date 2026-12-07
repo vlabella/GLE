@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>GLE minimal document transparent</title>
+  <path d="M 82 22 H 348 L 488 162 V 441 Q 488 490 439 490 H 77 Q 24 490 24 437 V 78 Q 24 22 82 22 Z" fill="none" stroke="#06183E" stroke-width="15" stroke-linejoin="round"/><path d="M 348 25 V 116 Q 348 162 394 162 H 484" fill="none" stroke="#06183E" stroke-width="15" stroke-linejoin="round"/><g transform="translate(74 206) scale(1.216667 1.063636)">
+    <path d="M 93 30 A 39 39 0 1 0 94 77 L 94 59 L 66 59" fill="none" stroke="#FF1717" stroke-width="24" stroke-linejoin="miter" stroke-linecap="butt"/>
+    <path d="M 120 12 V 98 H 185 V 75 H 145 V 12 Z" fill="#7CFC00"/>
+    <path d="M 205 12 H 291 V 35 H 231 V 45 H 282 V 66 H 231 V 76 H 291 V 99 H 205 Z" fill="#1E90FF"/>
+    </g><path d="M 90 410 Q 256 270 422 410" fill="none" stroke="#06183E" stroke-width="15" stroke-linecap="round"/>
+</svg>

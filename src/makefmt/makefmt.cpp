@@ -38,10 +38,12 @@
 
 #include <fstream>
 #include <map>
+#include <filesystem>
 
 #include "../gle/basicconf.h"
 #include "../gle/tokens/stokenizer.h"
 #include "../gle/file_io.h"
+#include "../gle/gle-colors.h"
 #include "parseAFM.h"
 
 using namespace std;
@@ -115,6 +117,14 @@ int find_accent(const string& accent) {
 	return -1;
 }
 
+static std::string display_path(const char* path)
+{
+    namespace fs = std::filesystem;
+
+    fs::path p(path);
+    return p.filename().string();
+}
+
 int main(int argc, char *argv[]) {
 	char filename[200];
 	char fmtname[200];
@@ -139,7 +149,7 @@ int main(int argc, char *argv[]) {
 		strcat(fmtname,".fmt");
 		strcat(filename,".afm");
 	}
-	printf("[%s]==>[%s]\n",filename,fmtname);
+	printf("%s\n",gle::colors::FormatFileConversion(display_path(filename),display_path(fmtname),"DODGERBLUE", "LIMEGREEN").c_str());
 	if (!filename[0]) {
 		printf ("*** ERROR: can't open. filename is missing.\n");
 		return 0;

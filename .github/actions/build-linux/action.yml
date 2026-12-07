@@ -186,17 +186,13 @@ runs:
 
             "${SUDO[@]}" zypper --non-interactive refresh
 
-            # Avoid conflict between libcurl-mini4 and libcurl4
-            if rpm -q libcurl-mini4 >/dev/null 2>&1; then
-              "${SUDO[@]}" zypper --non-interactive remove libcurl-mini4
-            fi
-
             "${SUDO[@]}" zypper --non-interactive install \
               gcc gcc-c++ make cmake pkg-config \
               git ca-certificates file \
               freeglut-devel \
               boost-devel \
               cairo-devel \
+              libcurl-devel \
               libdeflate-devel \
               ghostscript \
               libjpeg8-devel \

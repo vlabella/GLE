@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>GLE minimal icon light</title>
+  <rect x="20" y="20" width="472" height="472" rx="88" fill="#FFFFFF" stroke="#06183E" stroke-width="8"/><g transform="translate(64 166) scale(1.280000 1.290909)">
+    <path d="M 93 30 A 39 39 0 1 0 94 77 L 94 59 L 66 59" fill="none" stroke="#FF1717" stroke-width="24" stroke-linejoin="miter" stroke-linecap="butt"/>
+    <path d="M 120 12 V 98 H 185 V 75 H 145 V 12 Z" fill="#7CFC00"/>
+    <path d="M 205 12 H 291 V 35 H 231 V 45 H 282 V 66 H 231 V 76 H 291 V 99 H 205 Z" fill="#1E90FF"/>
+    </g><path d="M 77 401 Q 256 216 435 401" fill="none" stroke="#06183E" stroke-width="17" stroke-linecap="round"/>
+</svg>

@@ -129,8 +129,13 @@ set(ADOBE_FMT_FILES
 	pszd.fmt
 )
 
-set(MAKEFMT ${CMAKE_CURRENT_BINARY_DIR}/../makefmt/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/makefmt$<$<CONFIG:Debug>:d> )
-set(FBUILD  ${CMAKE_CURRENT_BINARY_DIR}/../fbuild/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/fbuild$<$<CONFIG:Debug>:d> )
+set(MAKEFMT
+	${CMAKE_CURRENT_BINARY_DIR}/../makefmt/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/makefmt$<$<CONFIG:Debug>:d>
+)
+set(FBUILD
+	${CMAKE_CURRENT_BINARY_DIR}/../fbuild/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/fbuild$<$<CONFIG:Debug>:d>
+)
+
 set(ADOBE35 Adobe-Core35_AFMs-314)
 # all font files are built and put in the binary dir
 set(OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/../gle/font)
@@ -302,19 +307,12 @@ add_custom_target(fve_fonts DEPENDS
 	fbuild
 )
 
-# assume system installation FHS
-set(MY_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/font)
-if(DEVELOPER_INSTALLATION OR WIN32)
-	# install one directory above executable
-	set(MY_DESTINATION font)
-endif()
-
 install(FILES
-	font.dat
-	psfont.dat
-	${ADOBE_FMT_FILES}
-	${FMT_FILES}
-	${FVE_FILES}
-	CONFIGURATIONS Release Debug
-	DESTINATION ${MY_DESTINATION})
-
+    font.dat
+    psfont.dat
+    ${ADOBE_FMT_FILES}
+    ${FMT_FILES}
+    ${FVE_FILES}
+    CONFIGURATIONS Release Debug
+    DESTINATION "$<$<NOT:$<PLATFORM_ID:Windows>>:${CMAKE_INSTALL_DATAROOTDIR}/${PROJECT_NAME}/>font"
+)

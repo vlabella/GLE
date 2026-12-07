@@ -6,6 +6,7 @@ add_executable(makefmt
 	parseAFM.cpp
 	../gle/cutils.cpp
 	../gle/file_io.cpp
+	../gle/gle-colors.cpp
 )
 
 if(WIN32)
