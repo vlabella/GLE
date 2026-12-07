@@ -153,6 +153,8 @@ runs:
 
           fedora)
 
+            "${SUDO[@]}" dnf provides '*/docbook-to-man'
+
             "${SUDO[@]}" dnf install -y \
               gcc gcc-c++ make cmake pkgconf-pkg-config \
               git ca-certificates file \
@@ -185,7 +187,10 @@ runs:
 
           opensuse-tumbleweed|opensuse-leap)
 
+
             "${SUDO[@]}" zypper --non-interactive refresh
+
+            "${SUDO[@]}" zypper search --provides docbook-to-man
 
             "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
 
