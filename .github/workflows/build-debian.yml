@@ -3,6 +3,10 @@ name: Build Debian
 on:
   workflow_dispatch:
 
+env:
+  BUILD_TYPE: Release
+  INSTALL_PREFIX: /usr
+
 jobs:
   build:
     name: Debian ${{ matrix.debian }} ${{ matrix.arch }}
@@ -32,8 +36,8 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: Release
-          install-prefix: /usr
+          build-type: ${{ env.BUILD_TYPE }}
+          install-prefix: ${{ env.INSTALL_PREFIX }}
           build-tests: 'ON'
           build-gui: 'ON'
           build-manip: 'ON'

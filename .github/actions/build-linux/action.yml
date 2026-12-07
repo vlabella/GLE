@@ -196,7 +196,7 @@ runs:
               cairo-devel \
               libcurl-devel \
               libdeflate-devel \
-              ghostscript \
+              ghostscript ghostscript-devel \
               libjpeg8-devel \
               xz-devel \
               libpixman-1-0-devel \
