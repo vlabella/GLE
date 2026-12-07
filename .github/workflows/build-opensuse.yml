@@ -81,13 +81,13 @@ jobs:
 
         - name: Archive staged binaries (not a distribution)
           run: |
-          tar -czf "gle-binaries-debian-${{ matrix.distro }}-${{ matrix.arch }}.tar.gz" -C destroot usr
+            tar -czf "gle-binaries=opensuse-${{ matrix.distro }}-${{ matrix.version }}-${{ matrix.arch }}.tar.gz" -C destroot usr
 
         - name: Upload GLE binaries
           uses: actions/upload-artifact@v7
           with:
-            name: GLE Binaries OpenSUSE ${{ matrix.distro }} ${{ matrix.arch }}
-            path: gle-binaries-opensuse-${{ matrix.distro }}-${{ matrix.arch }}.tar.gz
+            name: GLE Binaries OpenSUSE ${{ matrix.distro }} ${{ matrix.version }} ${{ matrix.arch }}
+            path: gle-binaries-opensuse-${{ matrix.distro }}-${{ matrix.version }}-${{ matrix.arch }}.tar.gz
             if-no-files-found: error
             retention-days: 0
             compression-level: 0
@@ -95,7 +95,7 @@ jobs:
         - name: Upload build report
           uses: actions/upload-artifact@v7
           with:
-            name: GLE Build Report OpenSUSE ${{ matrix.distro }} ${{ matrix.arch }}
+            name: GLE Build Report OpenSUSE ${{ matrix.distro }} ${{ matrix.version }} ${{ matrix.arch }}
             path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
             if-no-files-found: error
             retention-days: 0
