@@ -5,7 +5,6 @@
 #    Installs dependencies, builds and installs GLE
 #    Does not build manual or packages
 #
-
 name: Build GLE Linux
 description: Configure, build, and install GLE on Ubuntu or Debian
 

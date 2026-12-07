@@ -8,152 +8,225 @@ on:
   repository_dispatch:
     types: [release]
 
+
 env:
-  BUILD_TYPE: Release
-  PACKAGING_DIR: ${{ github.workspace }}/packaging
+  PACKAGING_DIR: packages
+  STAGING_DIR: stage
+  GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
   build:
-    name: Build & Package Windows
+    name: Build Windows
     runs-on: windows-2022
 
     steps:
 
-    # --------------------------------------------------
-    # Checkout repositories
-    # --------------------------------------------------
+      - name: Checkout GLE
+        uses: actions/checkout@v7
 
-    - name: Checkout GLE
-      uses: actions/checkout@v7
+      - name: Build GLE
+        uses: ./.github/actions/build-windows
+        with:
+          triplet: x64-windows-static-release
+          build-type: Release
+          mode: package
 
-    # --------------------------------------------------
-    # Packaging dependencies
-    # --------------------------------------------------
+      - name: Upload GLE Binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: Windows Binaries
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-    - name: Add MSVC binary folder to PATH
-      shell: pwsh
-      run: |
-        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+      - name: Upload Build Report
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Build Report Windows
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-        $msvc = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory |
-          Sort-Object Name -Descending |
-          Select-Object -First 1
+      # --------------------------------------------------
+      # Upload packages
+      # --------------------------------------------------
 
-        $bin = Join-Path $msvc.FullName "bin\Hostx64\x64"
+      # Keep manual as a separate Actions artifact
+      - name: Upload GLE Manual PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE PDF Manual
+          path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/gle-manual.pdf
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-        $bin >> $env:GITHUB_PATH
+      - name: Upload GLE Build Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE Distributables Windows
+          path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
 
-        Write-Host "Added MSVC binary folder $bin to PATH"
+      - name: Upload Packages to Release
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+          tag: ${{ github.event.client_payload.tag }}
 
-    - name: Install NSIS
-      uses: crazy-max/ghaction-chocolatey@v4
-      with:
-        args: install nsis --no-progress
+# env:
+#   BUILD_TYPE: Release
+#   PACKAGING_DIR: ${{ github.workspace }}/packaging
 
-    - name: Add NSIS to PATH
-      shell: pwsh
-      run: |
-        "C:\Program Files\NSIS" >> $env:GITHUB_PATH
-        "C:\Program Files(x86)\NSIS" >> $env:GITHUB_PATH
+# jobs:
+#   build:
+#     name: Build & Package Windows
+#     runs-on: windows-2022
 
-    - name: Install MikTeX
-      uses: crazy-max/ghaction-chocolatey@v4
-      with:
-        args: install miktex --no-progress
+#     steps:
 
-    - name: Add MikTeX to PATH
-      shell: pwsh
-      run: |
-        "C:\Program Files\MikTeX\miktex\bin\x64" >> $env:GITHUB_PATH
+#     # --------------------------------------------------
+#     # Checkout repositories
+#     # --------------------------------------------------
 
-    - name: Configure MikTeX
-      shell: cmd
-      run: |
-        initexmf --admin --verbose --set-config-value=[MPM]AutoInstall=1
-        miktex --admin --verbose packages update-package-database
-        miktex --admin --verbose packages update
-        miktex --verbose packages update
-        miktex --admin --verbose packages install cm-super
-        miktex --admin --verbose fndb refresh
-        initexmf --admin --verbose --update-fndb
-        initexmf --admin --verbose --mklinks --force
-        updmap --admin
+#     - name: Checkout GLE
+#       uses: actions/checkout@v7
 
-    # --------------------------------------------------
-    # Build GLE using shared composite action
-    # --------------------------------------------------
+#     # --------------------------------------------------
+#     # Packaging dependencies
+#     # --------------------------------------------------
 
-    - name: Build GLE
-      uses: ./.github/actions/build-windows
-      env:
-        VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
-      with:
-        nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
-        build-type: Release
-        include-examples: "ON"
-        include-manual: "ON"
+#     - name: Add MSVC binary folder to PATH
+#       shell: pwsh
+#       run: |
+#         $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
 
-    # --------------------------------------------------
-    # Build and install manual
-    # --------------------------------------------------
+#         $msvc = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory |
+#           Sort-Object Name -Descending |
+#           Select-Object -First 1
 
-    - name: Build Manual
-      working-directory: ${{ github.workspace }}/gle-manual
-      shell: cmd
-      run: |
-        nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\stage"
+#         $bin = Join-Path $msvc.FullName "bin\Hostx64\x64"
 
-    - name: Install Manual
-      shell: cmd
-      run: |
-        cmake --install build --config %BUILD_TYPE%
+#         $bin >> $env:GITHUB_PATH
 
-    # --------------------------------------------------
-    # Package distributions
-    # --------------------------------------------------
+#         Write-Host "Added MSVC binary folder $bin to PATH"
 
-    - name: Package
-      working-directory: ${{ github.workspace }}/build
-      shell: cmd
-      run: |
-        if not exist "%PACKAGING_DIR%" mkdir "%PACKAGING_DIR%"
-        cpack -G "NSIS;ZIP;7Z" -C Release -B "%PACKAGING_DIR%"
+#     - name: Install NSIS
+#       uses: crazy-max/ghaction-chocolatey@v4
+#       with:
+#         args: install nsis --no-progress
 
-    - name: Copy documentation to packaging
-      shell: cmd
-      run: |
-        copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%PACKAGING_DIR%\"
-        copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%PACKAGING_DIR%\"
-        copy "${{ github.workspace }}\stage\doc\gle-build-report-*.txt" "%PACKAGING_DIR%\"
+#     - name: Add NSIS to PATH
+#       shell: pwsh
+#       run: |
+#         "C:\Program Files\NSIS" >> $env:GITHUB_PATH
+#         "C:\Program Files(x86)\NSIS" >> $env:GITHUB_PATH
 
-    # --------------------------------------------------
-    # Upload artifacts
-    # --------------------------------------------------
+#     - name: Install MikTeX
+#       uses: crazy-max/ghaction-chocolatey@v4
+#       with:
+#         args: install miktex --no-progress
 
-    # Keep manual as a separate Actions artifact
-    - name: Upload GLE Manual PDF
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE PDF Manual
-        path: ${{ env.PACKAGING_DIR }}/gle-manual.pdf
-        if-no-files-found: warn
-        retention-days: 0
-        compression-level: 0
+#     - name: Add MikTeX to PATH
+#       shell: pwsh
+#       run: |
+#         "C:\Program Files\MikTeX\miktex\bin\x64" >> $env:GITHUB_PATH
 
-    - name: Upload GLE Build Artifacts
-      uses: actions/upload-artifact@v7
-      with:
-        name: GLE Distributables Windows
-        path: ${{ env.PACKAGING_DIR }}/*
-        if-no-files-found: error
-        retention-days: 0
-        compression-level: 0
+#     - name: Configure MikTeX
+#       shell: cmd
+#       run: |
+#         initexmf --admin --verbose --set-config-value=[MPM]AutoInstall=1
+#         miktex --admin --verbose packages update-package-database
+#         miktex --admin --verbose packages update
+#         miktex --verbose packages update
+#         miktex --admin --verbose packages install cm-super
+#         miktex --admin --verbose fndb refresh
+#         initexmf --admin --verbose --update-fndb
+#         initexmf --admin --verbose --mklinks --force
+#         updmap --admin
 
-    - name: Upload Packages to Release
-      if: ${{ github.event_name == 'repository_dispatch' }}
-      uses: svenstaro/upload-release-action@v2
-      with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file_glob: true
-        file: ${{ env.PACKAGING_DIR }}/*
-        tag: ${{ github.event.client_payload.tag }}
+#     # --------------------------------------------------
+#     # Build GLE using shared composite action
+#     # --------------------------------------------------
+
+#     - name: Build GLE
+#       uses: ./.github/actions/build-windows
+#       env:
+#         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
+#       with:
+#         nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+#         build-type: Release
+#         include-examples: "ON"
+#         include-manual: "ON"
+
+#     # --------------------------------------------------
+#     # Build and install manual
+#     # --------------------------------------------------
+
+#     - name: Build Manual
+#       working-directory: ${{ github.workspace }}/gle-manual
+#       shell: cmd
+#       run: |
+#         nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\stage"
+
+#     - name: Install Manual
+#       shell: cmd
+#       run: |
+#         cmake --install build --config %BUILD_TYPE%
+
+#     # --------------------------------------------------
+#     # Package distributions
+#     # --------------------------------------------------
+
+#     - name: Package
+#       working-directory: ${{ github.workspace }}/build
+#       shell: cmd
+#       run: |
+#         if not exist "%PACKAGING_DIR%" mkdir "%PACKAGING_DIR%"
+#         cpack -G "NSIS;ZIP;7Z" -C Release -B "%PACKAGING_DIR%"
+
+#     - name: Copy documentation to packaging
+#       shell: cmd
+#       run: |
+#         copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%PACKAGING_DIR%\"
+#         copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%PACKAGING_DIR%\"
+#         copy "${{ github.workspace }}\stage\doc\gle-build-report-*.txt" "%PACKAGING_DIR%\"
+
+#     # --------------------------------------------------
+#     # Upload artifacts
+#     # --------------------------------------------------
+
+#     # Keep manual as a separate Actions artifact
+#     - name: Upload GLE Manual PDF
+#       uses: actions/upload-artifact@v7
+#       with:
+#         name: GLE PDF Manual
+#         path: ${{ env.PACKAGING_DIR }}/gle-manual.pdf
+#         if-no-files-found: warn
+#         retention-days: 0
+#         compression-level: 0
+
+#     - name: Upload GLE Build Artifacts
+#       uses: actions/upload-artifact@v7
+#       with:
+#         name: GLE Distributables Windows
+#         path: ${{ env.PACKAGING_DIR }}/*
+#         if-no-files-found: error
+#         retention-days: 0
+#         compression-level: 0
+
+#     - name: Upload Packages to Release
+#       if: ${{ github.event_name == 'repository_dispatch' }}
+#       uses: svenstaro/upload-release-action@v2
+#       with:
+#         repo_token: ${{ secrets.GITHUB_TOKEN }}
+#         file_glob: true
+#         file: ${{ env.PACKAGING_DIR }}/*
+#         tag: ${{ github.event.client_payload.tag }}

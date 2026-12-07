@@ -4,7 +4,6 @@
 #    Binary installation folder saved
 #    Runs manually
 #
-
 name: Build Windows
 
 on:
@@ -15,6 +14,8 @@ on:
   #  branches: [main]
 
 env:
+  PACKAGING_DIR: packages
+  STAGING_DIR: stage
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
@@ -32,15 +33,14 @@ jobs:
         with:
           triplet: x64-windows-static-release
           build-type: Release
-          include-manual: 'OFF'
-          include-examples: 'OFF'
+          mode: build
 
       - name: Upload GLE Binaries
         uses: actions/upload-artifact@v7
         with:
           name: Windows Binaries
-          path: ${{ github.workspace }}/stage
-          if-no-files-found: warn
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}
+          if-no-files-found: error
           retention-days: 0
           compression-level: 0
 
@@ -48,7 +48,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: GLE Build Report Windows
-          path: ${{ github.workspace }}/stage/doc/gle-build-report-*.txt
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
