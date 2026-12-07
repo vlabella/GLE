@@ -186,6 +186,8 @@ runs:
 
             "${SUDO[@]}" zypper --non-interactive refresh
 
+            "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
+
             "${SUDO[@]}" zypper --non-interactive install \
               gcc gcc-c++ make cmake pkg-config \
               git ca-certificates file \
@@ -207,6 +209,7 @@ runs:
               extra-cmake-modules \
               qt6-base-devel \
               rpm-build \
+              file \
               texlive \
               zip xz
 

@@ -1,0 +1,102 @@
+#
+# -- Build openSUSE
+#    Native x64 and ARM64
+#    CPack creates FHS-compliant RPM packages
+#    fhs-to-standalone.sh creates flat archives
+#
+
+name: Build openSUSE
+
+on:
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+  INSTALL_PREFIX: /usr
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build openSUSE ${{ matrix.distro }} ${{ matrix.version }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: leap
+            version: "16.1"
+            arch: x64
+            runner: ubuntu-24.04
+            image: opensuse/leap:16.1
+
+          - distro: leap
+            version: "16.1"
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            image: opensuse/leap:16.1
+
+          - distro: tumbleweed
+            version: rolling
+            arch: x64
+            runner: ubuntu-24.04
+            image: opensuse/tumbleweed:latest
+
+          - distro: tumbleweed
+            version: rolling
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            image: opensuse/tumbleweed:latest
+
+    runs-on: ${{ matrix.runner }}
+
+    container:
+        image: ${{ matrix.image }}
+
+    defaults:
+          run:
+            shell: bash
+
+    steps:
+        - name: Install checkout prerequisites
+          run: |
+            zypper --non-interactive refresh
+            zypper --non-interactive install git ca-certificates
+
+        - name: Checkout GLE
+          uses: actions/checkout@v7
+
+        - name: Build GLE stage GLE
+          uses: ./.github/actions/build-linux
+          with:
+            build-type: ${{ env.BUILD_TYPE }}
+            install-prefix: ${{ env.INSTALL_PREFIX }}
+            build-tests: 'ON'
+            build-gui: 'ON'
+            build-manip: 'ON'
+            build-manpages: 'ON'
+            install-examples: 'ON'
+            examples-library-path: ${{ github.workspace }}/gle-library
+            user-manual-path: ${{ github.workspace }}/gle-manual
+
+        - name: Archive staged binaries (not a distribution)
+          run: |
+          tar -czf "gle-binaries-debian-${{ matrix.distro }}-${{ matrix.arch }}.tar.gz" -C destroot usr
+
+        - name: Upload GLE binaries
+          uses: actions/upload-artifact@v7
+          with:
+            name: GLE Binaries OpenSUSE ${{ matrix.distro }} ${{ matrix.arch }}
+            path: gle-binaries-opensuse-${{ matrix.distro }}-${{ matrix.arch }}.tar.gz
+            if-no-files-found: error
+            retention-days: 0
+            compression-level: 0
+
+        - name: Upload build report
+          uses: actions/upload-artifact@v7
+          with:
+            name: GLE Build Report OpenSUSE ${{ matrix.distro }} ${{ matrix.arch }}
+            path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
+            if-no-files-found: error
+            retention-days: 0
+            compression-level: 0
