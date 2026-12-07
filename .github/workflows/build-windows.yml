@@ -13,6 +13,10 @@ on:
   #pull_request:
   #push:
   #  branches: [main]
+
+env:
+  GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+
 jobs:
   build:
     name: Build Windows
@@ -28,7 +32,7 @@ jobs:
         with:
           nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
           build-type: Release
-          install-prefix: /usr/local
+          install-prefix: /stage
           build-manip: 'OFF'
           build-manpages: 'OFF'
           include-manual: 'OFF'

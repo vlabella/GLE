@@ -3,18 +3,13 @@
 #    Installs dependencies, builds and installs GLE
 #    Does not create manuals or distribution packages
 #
-
 name: Build GLE Windows
 description: Configure, build and install GLE on Windows
 
 env:
   MY_VCPKG_ROOT: D:/vp
-  GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 inputs:
-  nuget-token:
-    description: GitHub NuGet package cache token
-    required: true
 
   build-type:
     description: CMake build configuration
@@ -39,9 +34,10 @@ runs:
 
   steps:
 
-    - name: Set workspace path
+    - name: Initialize environment
       shell: pwsh
       run: |
+        "MY_VCPKG_ROOT=D:/vp" >> $env:GITHUB_ENV
         "WS=$($env:GITHUB_WORKSPACE.Replace('\','/'))" >> $env:GITHUB_ENV
 
     - name: Acquire vcpkg
@@ -50,13 +46,15 @@ runs:
         repository: Microsoft/vcpkg
         path: vcpkg
 
-    - name: Move vcpkg to short path
+    - name: Move vcpkg to short path - needed for Qt
       shell: pwsh
       run: |
-        Move-Item -Path "$env:GITHUB_WORKSPACE\vcpkg" `
-                  -Destination "$env:MY_VCPKG_ROOT"
-
-        "VCPKG_ROOT=$env:MY_VCPKG_ROOT" >> $env:GITHUB_ENV
+        if (Test-Path $env:MY_VCPKG_ROOT) {
+            throw "vcpkg destination already exists: $env:MY_VCPKG_ROOT"
+        }
+        Move-Item `
+            -Path "$env:GITHUB_WORKSPACE/vcpkg" `
+            -Destination $env:MY_VCPKG_ROOT
 
     - name: Bootstrap vcpkg
       shell: cmd
@@ -69,7 +67,6 @@ runs:
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
         $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
-
         & $nugetPath sources Add `
           -Name github `
           -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" `
@@ -81,10 +78,16 @@ runs:
       with:
         checkout-ghostpdl: "true"
 
-    - name: Install ECM using vcpkg
-      shell: cmd
-      run: |
-        "%MY_VCPKG_ROOT%\vcpkg" install ecm
+    # - name: Install ECM using vcpkg
+    #   shell: pwsh
+    #   env:
+    #     TRIPLET: ${{ inputs.triplet }}
+    #   run: |
+    #     & "$env:MY_VCPKG_ROOT/vcpkg.exe" install "ecm:$env:TRIPLET"
+
+    #     if ($LASTEXITCODE -ne 0) {
+    #         exit $LASTEXITCODE
+    #     }
 
     - name: Checkout GLE manual
       if: inputs.include-manual == 'ON'
@@ -129,7 +132,7 @@ runs:
             "-DCMAKE_INSTALL_PREFIX=$env:GITHUB_WORKSPACE/stage",
             "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
             "-DGLE_USER_MANUAL_PATH=$manualPath",
-            "-DECM_DIR=$env:MY_VCPKG_ROOT/installed/x64-windows/share/ECM",
+           # "-DECM_DIR=$env:MY_VCPKG_ROOT/installed/$env:TRIPLET/share/ECM,
             "-DINSTALL_EXAMPLES=$env:INCLUDE_EXAMPLES",
             "-DBUILD_TESTING=ON",
             "-DBUILD_MANIP=OFF",
