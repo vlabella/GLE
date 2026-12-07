@@ -159,7 +159,7 @@ runs:
               freeglut-devel \
               boost-devel \
               cairo-devel \
-              docbook-to-man \
+              docbook-utils \
               libdeflate-devel \
               ghostscript ghostscript-devel \
               libjpeg-turbo-devel \
@@ -195,7 +195,7 @@ runs:
               freeglut-devel \
               boost-devel \
               cairo-devel \
-              docbook-to-man \
+              docbook-utils \
               libcurl-devel \
               libdeflate-devel \
               ghostscript ghostscript-devel \
