@@ -21,16 +21,7 @@ function(gle_report_field label value)
     set(BUILD_REPORT "${BUILD_REPORT}" PARENT_SCOPE)
 endfunction()
 
-# -- Build report filename
-if(GLE_BUILD_OS STREQUAL "Linux")
-    set(BUILD_REPORT_FILENAME
-        "gle-build-report-${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}.txt")
-else()
-    set(BUILD_REPORT_FILENAME
-        "gle-build-report-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}.txt")
-endif()
-
-string(TOLOWER "${BUILD_REPORT_FILENAME}" BUILD_REPORT_FILENAME)
+# -- Build report filename -- see BuildPlatform.cmake
 
 # -- Build date
 string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")

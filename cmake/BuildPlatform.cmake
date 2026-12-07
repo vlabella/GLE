@@ -94,8 +94,13 @@ endif()
 #
 # -- generate the distribution filename and save to a file
 #
+set(GLE_PACKAGE_RUNTIME_SUFFIX "")
+if(WIN32 AND MSVC AND USE_STATIC_RUNTIME)
+    set(GLE_PACKAGE_RUNTIME_SUFFIX "s")
+endif()
+
 set(GLE_PACKAGE_BASENAME
-    "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}"
+    "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}${GLE_PACKAGE_RUNTIME_SUFFIX}"
 )
 
 if(GLE_BUILD_OS STREQUAL "Linux")
@@ -108,6 +113,12 @@ string(TOLOWER "${GLE_PACKAGE_BASENAME}" GLE_PACKAGE_BASENAME)
 
 # -- CPack uses the same base filename
 set(CPACK_PACKAGE_FILE_NAME "${GLE_PACKAGE_BASENAME}")
+
+# -- Override Debian's default naming convention
+set(CPACK_DEBIAN_FILE_NAME "${GLE_PACKAGE_BASENAME}.deb")
+
+# -- Build report filename
+set(BUILD_REPORT_FILENAME "${GLE_PACKAGE_BASENAME}-build-report.txt")
 
 # -- Export filename for shell scripts and GitHub Actions
 file(WRITE

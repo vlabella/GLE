@@ -3,7 +3,6 @@
 #
 #    Platform information comes from BuildPlatform.cmake
 #
-
 set(GLE_BUILD_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(GLE_BUILD_CONFIG_HEADER "${GLE_BUILD_CONFIG_DIR}/gle-build-config.h")
 
