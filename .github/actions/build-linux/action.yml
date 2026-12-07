@@ -50,11 +50,9 @@ runs:
   using: composite
 
   steps:
-
-        # --------------------------------------------------
+    # --------------------------------------------------
     # Detect Linux distribution
     # --------------------------------------------------
-
     - name: Detect Linux distribution
       shell: bash
       run: |
@@ -75,10 +73,9 @@ runs:
         echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
         echo "LINUX_VERSION=${VERSION_ID:-}" >> "$GITHUB_ENV"
 
-       # --------------------------------------------------
+    # --------------------------------------------------
     # Install dependencies
     # --------------------------------------------------
-
     - name: Install dependencies
       shell: bash
       run: |
@@ -121,8 +118,9 @@ runs:
               libbz2-dev
               extra-cmake-modules
               ghostscript
+              gzip
               dpkg-dev
-              docbook-to-man
+              pandoc
               qt6-base-dev
               texlive
               texlive-latex-extra
@@ -161,7 +159,8 @@ runs:
               freeglut-devel \
               boost-devel \
               cairo-devel \
-              docbook-utils \
+              pandoc \
+              gzip \
               libdeflate-devel \
               ghostscript ghostscript-devel \
               libjpeg-turbo-devel \
@@ -190,8 +189,6 @@ runs:
 
             "${SUDO[@]}" zypper --non-interactive refresh
 
-            "${SUDO[@]}" zypper search --provides docbook-to-man
-
             "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
 
             "${SUDO[@]}" zypper --non-interactive install \
@@ -200,7 +197,8 @@ runs:
               freeglut-devel \
               boost-devel \
               cairo-devel \
-              docbook-utils \
+              pandoc \
+              gzip \
               libcurl-devel \
               libdeflate-devel \
               ghostscript ghostscript-devel \
