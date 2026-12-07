@@ -11,11 +11,6 @@ env:
 
 inputs:
 
-  build-type:
-    description: CMake build configuration
-    required: false
-    default: Release
-
   triplet:
     description: vcpkg target triplet
     required: false
@@ -28,6 +23,11 @@ inputs:
   include-examples:
     description: Checkout and include the GLE examples library
     default: 'OFF'
+
+  build-type:
+    description: CMake build configuration
+    required: false
+    default: Release
 
 runs:
   using: composite
@@ -78,17 +78,6 @@ runs:
       with:
         checkout-ghostpdl: "true"
 
-    # - name: Install ECM using vcpkg
-    #   shell: pwsh
-    #   env:
-    #     TRIPLET: ${{ inputs.triplet }}
-    #   run: |
-    #     & "$env:MY_VCPKG_ROOT/vcpkg.exe" install "ecm:$env:TRIPLET"
-
-    #     if ($LASTEXITCODE -ne 0) {
-    #         exit $LASTEXITCODE
-    #     }
-
     - name: Checkout GLE manual
       if: inputs.include-manual == 'ON'
       uses: actions/checkout@v7
@@ -132,7 +121,6 @@ runs:
             "-DCMAKE_INSTALL_PREFIX=$env:GITHUB_WORKSPACE/stage",
             "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
             "-DGLE_USER_MANUAL_PATH=$manualPath",
-           # "-DECM_DIR=$env:MY_VCPKG_ROOT/installed/$env:TRIPLET/share/ECM,
             "-DINSTALL_EXAMPLES=$env:INCLUDE_EXAMPLES",
             "-DBUILD_TESTING=ON",
             "-DBUILD_MANIP=OFF",

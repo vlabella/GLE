@@ -30,11 +30,8 @@ jobs:
       - name: Build GLE
         uses: ./.github/actions/build-windows
         with:
-          nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+          triplet: x64-windows-static-release
           build-type: Release
-          install-prefix: /stage
-          build-manip: 'OFF'
-          build-manpages: 'OFF'
           include-manual: 'OFF'
           include-examples: 'OFF'
 
