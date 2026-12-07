@@ -76,8 +76,8 @@ jobs:
             build-manip: 'ON'
             build-manpages: 'ON'
             install-examples: 'ON'
-            examples-library-path: ${{ github.workspace }}/gle-library
-            user-manual-path: ${{ github.workspace }}/gle-manual
+            include-manual: 'OFF'
+            include-examples: 'OFF'
 
         - name: Archive staged binaries (not a distribution)
           run: |

@@ -41,7 +41,8 @@ jobs:
           build-gui: 'ON'
           build-manip: 'ON'
           build-manpages: 'ON'
-          install-examples: 'OFF'
+          include-manual: 'OFF'
+          include-examples: 'OFF'
 
       - name: Archive staged binaries (not a distribution)
         run: |

@@ -24,17 +24,13 @@ inputs:
     description: Build manpages
     default: "OFF"
 
-  install-examples:
-    description: Install GLE examples
-    default: "OFF"
+  include-manual:
+    description: Checkout and include the prebuilt GLE PDF manual
+    default: 'OFF'
 
-  examples-library-path:
-    description: Path to GLE examples library
-    default: ""
-
-  user-manual-path:
-    description: Path to GLE manual
-    default: ""
+  include-examples:
+    description: Checkout and include the GLE examples library
+    default: 'OFF'
 
 runs:
   using: composite

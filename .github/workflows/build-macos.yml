@@ -25,7 +25,8 @@ jobs:
           install-prefix: /usr/local
           build-manip: 'OFF'
           build-manpages: 'OFF'
-          install-examples: 'OFF'
+          include-manual: 'OFF'
+          include-examples: 'OFF'
 
       - name: Archive staged binaries (not a distribution)
         run: |

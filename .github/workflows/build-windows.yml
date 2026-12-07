@@ -27,6 +27,12 @@ jobs:
         uses: ./.github/actions/build-windows
         with:
           nuget-token: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+          build-type: Release
+          install-prefix: /usr/local
+          build-manip: 'OFF'
+          build-manpages: 'OFF'
+          include-manual: 'OFF'
+          include-examples: 'OFF'
 
       - name: Upload GLE Binaries
         uses: actions/upload-artifact@v7

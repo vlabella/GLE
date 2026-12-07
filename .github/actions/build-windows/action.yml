@@ -7,6 +7,10 @@
 name: Build GLE Windows
 description: Configure, build and install GLE on Windows
 
+env:
+  MY_VCPKG_ROOT: D:/vp
+  GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+
 inputs:
   nuget-token:
     description: GitHub NuGet package cache token
@@ -22,14 +26,13 @@ inputs:
     required: false
     default: x64-windows-static-release
 
-  vcpkg-root:
-    description: vcpkg installation directory
-    required: false
-    default: D:/vp
+  include-manual:
+    description: Checkout and include the prebuilt GLE PDF manual
+    default: 'OFF'
 
-  install-examples:
-    description: Install GLE examples
-    default: "OFF"
+  include-examples:
+    description: Checkout and include the GLE examples library
+    default: 'OFF'
 
 runs:
   using: composite
@@ -49,8 +52,6 @@ runs:
 
     - name: Move vcpkg to short path
       shell: pwsh
-      env:
-        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
       run: |
         Move-Item -Path "$env:GITHUB_WORKSPACE\vcpkg" `
                   -Destination "$env:MY_VCPKG_ROOT"
@@ -59,16 +60,12 @@ runs:
 
     - name: Bootstrap vcpkg
       shell: cmd
-      env:
-        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
       run: |
         "%MY_VCPKG_ROOT%\bootstrap-vcpkg.bat"
 
     - name: Configure NuGet source for caching
       shell: pwsh
       env:
-        GH_PAT: ${{ inputs.nuget-token }}
-        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
         $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
@@ -77,7 +74,7 @@ runs:
           -Name github `
           -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" `
           -Username "${{ github.repository_owner }}" `
-          -Password "$env:GH_PAT"
+          -Password "$env:GLE_NUGET_CACHE_PAT"
 
     - name: Setup Ghostscript
       uses: ./.github/actions/setup-ghostscript-win
@@ -86,33 +83,65 @@ runs:
 
     - name: Install ECM using vcpkg
       shell: cmd
-      env:
-        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
       run: |
         "%MY_VCPKG_ROOT%\vcpkg" install ecm
 
+    - name: Checkout GLE manual
+      if: inputs.include-manual == 'ON'
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-manual
+        path: gle-manual
+
+    - name: Checkout GLE examples
+      if: inputs.include-examples == 'ON'
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-examples
+        path: gle-library
+
     - name: Configure CMake
-      shell: cmd
+      shell: pwsh
       env:
-        MY_VCPKG_ROOT: ${{ inputs.vcpkg-root }}
         TRIPLET: ${{ inputs.triplet }}
-        VCPKG_INSTALLED_DIR: ${{ inputs.vcpkg-root }}
+        INCLUDE_MANUAL: ${{ inputs.include-manual }}
+        INCLUDE_EXAMPLES: ${{ inputs.include-examples }}
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
-      run: >
-        cmake -B build -S src
-        -DCMAKE_TOOLCHAIN_FILE=%MY_VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
-        -DVCPKG_TARGET_TRIPLET=%TRIPLET%
-        -DGHOSTPDL_ROOT=%GITHUB_WORKSPACE%/ghostpdl
-        -DMSVC_USE_STATIC_RUNTIME=ON
-        -DCMAKE_INSTALL_PREFIX=%GITHUB_WORKSPACE%/stage
-        -DGLE_EXAMPLES_LIBRARY_PATH=%GITHUB_WORKSPACE%/gle-library
-        -DGLE_USER_MANUAL_PATH=%GITHUB_WORKSPACE%/gle-manual
-        -DECM_DIR=%MY_VCPKG_ROOT%/installed/x64-windows/share/ECM
-        -DINSTALL_EXAMPLES=${{ inputs.install-examples }}
-        -DBUILD_TESTING=ON
-        -DBUILD_MANIP=OFF
-        -DBUILD_DEV_TOOLS=OFF
-        -DINSTALL_DEV_TOOLS=OFF
+      run: |
+        $manualPath = ""
+        $examplesPath = ""
+
+        if ($env:INCLUDE_MANUAL -eq "ON") {
+            $manualPath = "$env:GITHUB_WORKSPACE/gle-manual"
+        }
+
+        if ($env:INCLUDE_EXAMPLES -eq "ON") {
+            $examplesPath = "$env:GITHUB_WORKSPACE/gle-library"
+        }
+
+        $cmakeArgs = @(
+            "-S", "src",
+            "-B", "build",
+            "-DCMAKE_TOOLCHAIN_FILE=$env:MY_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
+            "-DVCPKG_TARGET_TRIPLET=$env:TRIPLET",
+            "-DGHOSTPDL_ROOT=$env:GITHUB_WORKSPACE/ghostpdl",
+            "-DMSVC_USE_STATIC_RUNTIME=ON",
+            "-DCMAKE_INSTALL_PREFIX=$env:GITHUB_WORKSPACE/stage",
+            "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
+            "-DGLE_USER_MANUAL_PATH=$manualPath",
+            "-DECM_DIR=$env:MY_VCPKG_ROOT/installed/x64-windows/share/ECM",
+            "-DINSTALL_EXAMPLES=$env:INCLUDE_EXAMPLES",
+            "-DBUILD_TESTING=ON",
+            "-DBUILD_MANIP=OFF",
+            "-DBUILD_DEV_TOOLS=OFF",
+            "-DINSTALL_DEV_TOOLS=OFF"
+        )
+
+        & cmake @cmakeArgs
+
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
 
     - name: Build GLE
       shell: cmd
