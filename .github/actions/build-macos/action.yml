@@ -7,29 +7,29 @@
 name: Build GLE macOS
 description: Configure, build, and install GLE on macOS
 
- mode:
-    description: "build or package"
-    required: true
+mode:
+  description: "build or package"
+  required: true
 
-  build-type:
-    description: "Release or Debug"
-    required: false
-    default: Release
+build-type:
+  description: "Release or Debug"
+  required: false
+  default: Release
 
-  staging-dir:
-    description: "Directory for staged installation"
-    required: false
-    default: stage
+staging-dir:
+  description: "Directory for staged installation"
+  required: false
+  default: stage
 
-  packaging-dir:
-    description: "Directory for generated packages"
-    required: false
-    default: packaging
+packaging-dir:
+  description: "Directory for generated packages"
+  required: false
+  default: packaging
 
-  upload-artifacts:
-    description: "Upload staged binaries & build report"
-    required: false
-    default: "false"
+upload-artifacts:
+  description: "Upload staged binaries & build report"
+  required: false
+  default: "false"
 
 runs:
   using: composite
