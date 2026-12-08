@@ -44,6 +44,11 @@ runs:
         echo "MACOS_DISTRO=macos" >> "$GITHUB_ENV"
         echo "MACOS_VERSION=$(sw_vers -productVersion | cut -d. -f1)" >> "$GITHUB_ENV"
         echo "MACOS_ARCH=$(uname -m)" >> "$GITHUB_ENV"
+        echo "INPUT_MODE=${{ inputs.mode }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> "$GITHUB_ENV"
+        echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
 
     - name: Install dependencies
       shell: bash
