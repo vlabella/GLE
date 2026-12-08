@@ -261,14 +261,14 @@ runs:
       run: |
         copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
         copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        copy "${{ github.workspace }}\stage\doc\*build-report-*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+        copy "${{ github.workspace }}\stage\doc\*build-report*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
 
     - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
         name: GLE Distributables Windows
-        path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0

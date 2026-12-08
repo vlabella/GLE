@@ -182,7 +182,7 @@ runs:
         examplesPath=""
         installExamples="OFF"
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
-        if [[ "$MODE" == "package" ]]; then
+        if [[ "$INPUT_MODE" == "package" ]]; then
           manualPath="$GITHUB_WORKSPACE/gle-manual"
           examplesPath="$GITHUB_WORKSPACE/gle-library"
           installExamples="ON"
@@ -191,7 +191,7 @@ runs:
           -S src
           -B build
           "-DCMAKE_BUILD_TYPE=$INPUT_BUILD_TYPE"
-          "-DCMAKE_INSTALL_PREFIX=$stageDir"
+          "-DCMAKE_INSTALL_PREFIX=/usr"
           "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
           "-DGLE_USER_MANUAL_PATH=$manualPath"
           "-DINSTALL_EXAMPLES=$installExamples"
@@ -225,9 +225,12 @@ runs:
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
-        export PATH=${{github.workspace}}/$INPUT_STAGING_DIR/bin:$PATH; make -f Makefile.gcc
-        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
-          cmake --install build --config $INPUT_BUILD_TYPE --component UserManual
+        export PATH=${{github.workspace}}/$INPUT_STAGING_DIR/usr/bin:$PATH
+        make -f Makefile.gcc
+        DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
+        cmake --install "$GITHUB_WORKSPACE/build" \
+          --config "$INPUT_BUILD_TYPE" \
+          --component UserManual
 
     # optional - uploading of artifacts
     - name: Upload GLE Binaries
@@ -259,13 +262,30 @@ runs:
         mkdir -p "$packageDir"
         case "$LINUX_DISTRO" in
           ubuntu|debian)
-            generators="DEB;TGZ"
+            generators="DEB"
             ;;
           fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
-            generators="RPM;TGZ"
+            generators="RPM"
             ;;
         esac
         cpack --config build/CPackConfig.cmake -G "$generators" -C "$INPUT_BUILD_TYPE" -B "$packageDir"
+
+
+    - name: Create standalone archives
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        packageName="$(cat build/gle-package-name.txt)"
+
+        "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
+          "$stageDir/usr" \
+          "$packageDir/$packageName" \
+          gz,xz,bz2,zip \
+          true \
+          --force
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package'
@@ -274,16 +294,17 @@ runs:
         set -euxo pipefail
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        docDir="$stageDir/usr/share/doc/gle-graphics"
         cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
-        cp "$stageDir/doc/ChangeLog.txt" "$packageDir/"
-        cp "$stageDir"/doc/*build-report-*.txt" "$packageDir/"
+        cp "$docDir/ChangeLog.txt" "$packageDir/"
+        cp "$docDir/*build-report*.txt" "$packageDir/"
 
     - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Distributables Windows
-        path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+        name: GLE-Packages-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
