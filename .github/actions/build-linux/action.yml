@@ -29,6 +29,10 @@ inputs:
     required: false
     default: packaging
 
+  upload-artifacts:
+    description: "Upload staged binaries & build report"
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -58,6 +62,7 @@ runs:
         echo "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> "$GITHUB_ENV"
         echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
@@ -251,3 +256,24 @@ runs:
         cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
         cp "$stageDir/doc/ChangeLog.txt" "$packageDir/"
         cp "$stageDir"/doc/*build-report-*.txt" "$packageDir/"
+
+      # optional - uploading of artifacts
+      - name: Upload GLE Binaries
+        if: inputs.upload-artifacts == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE-Binaries-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
+          path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0
+
+      - name: Upload GLE Build Report
+        if: inputs.upload-artifacts == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLE-Build-Report-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
+          path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report-*.txt
+          if-no-files-found: error
+          retention-days: 0
+          compression-level: 0

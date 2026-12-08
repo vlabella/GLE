@@ -34,7 +34,7 @@ jobs:
           mode: build
           build-type: Release
           staging-dir: ${{env.STAGING_DIR}}
-          pacakging-dir: ${{env.PACKAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
           triplet: x64-windows-static-release
 
       - name: Upload GLE Binaries as Artefacts - not a distribution

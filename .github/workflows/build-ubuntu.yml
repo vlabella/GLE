@@ -2,18 +2,23 @@
 name: Build Ubuntu
 on:
   workflow_dispatch:
-
+  # uncomment to run on push
+  #pull_request:
+  #push:
+  #  branches: [main]
 
 env:
   BUILD_TYPE: Release
-  PACKAGING_DIR: ${{ github.workspace }}/packaging
-  DESTDIR: ${{ github.workspace }}/destroot
-  INSTALL_PREFIX: /usr/local
+  STAGING_DIR: stage
+  PACAKGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
 permissions:
   contents: write
+
 jobs:
   build:
-    name: Build on ${{ matrix.os }}
+    name: Build on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,33 +40,8 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          include-manual: 'OFF'
-          include-examples: 'OFF'
-
-      - name: Archive staged binaries (not a distribution)
-        run: |
-          tar -czf "gle-binaries-${{ matrix.os }}.tar.gz" -C destroot usr/local
-
-      - name: Upload GLE binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Binaries ${{ matrix.os }}
-          path: gle-binaries-${{ matrix.os }}.tar.gz
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload build report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report ${{ matrix.os }}
-          path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+          mode: build
+          build-type: ${{env.BUILD_TYPE}}
+          staging-dir: ${{env.STAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}

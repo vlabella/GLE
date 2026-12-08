@@ -2,32 +2,41 @@
 name: Build Fedora
 on:
   workflow_dispatch:
+# uncomment to run on push
+  #pull_request:
+  #push:
+  #  branches: [main]
 
 env:
   BUILD_TYPE: Release
-  INSTALL_PREFIX: /usr
+  STAGING_DIR: stage
+  PACAKGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Fedora ${{ matrix.fedora }} ${{ matrix.arch }}
+    name: Build ${{ matrix.image }} on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {fedora: '42', arch: x64, os: ubuntu-22.04}
-          - {fedora: '42', arch: arm64, os: ubuntu-22.04-arm}
-          - {fedora: '43', arch: x64, os: ubuntu-24.04}
-          - {fedora: '43', arch: arm64, os: ubuntu-24.04-arm}
-    runs-on: ${{ matrix.os }}
+          - {runner: ubuntu-latest, image: fedora:42}
+          - {runner: ubuntu-24.04-arm, image: fedora:42}
+          - {runner: ubuntu-latest, image: fedora:43}
+          - {runner: ubuntu-24.04-arm, image: fedora:43}
+
+    runs-on: ${{ matrix.runner }}
+
     container:
-      image: fedora:${{ matrix.fedora }}
+      image: ${{ matrix.image }}
+
     defaults:
       run:
         shell: bash
     steps:
-      - name: Install checkout prerequisites
-        run: |
-          dnf install -y ca-certificates git tar gzip
 
       - name: Checkout GLE
         uses: actions/checkout@v7
@@ -35,33 +44,10 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          include-manual: 'OFF'
-          include-examples: 'OFF'
+          mode: build
+          build-type: ${{env.BUILD_TYPE}}
+          staging-dir: ${{env.STAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
-      - name: Archive staged binaries (not a distribution)
-        run: |
-          tar -czf "gle-binaries-fedora-${{ matrix.fedora }}-${{ matrix.arch }}.tar.gz" -C destroot usr
 
-      - name: Upload GLE binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Binaries Fedora ${{ matrix.fedora }} ${{ matrix.arch }}
-          path: gle-binaries-fedora-${{ matrix.fedora }}-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload build report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report Fedora ${{ matrix.fedora }} ${{ matrix.arch }}
-          path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0

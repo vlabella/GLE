@@ -31,7 +31,7 @@ jobs:
           build-type: Release
           mode: package
           staging-dir: ${{env.STAGING_DIR}}
-          pacakging-dir: ${{env.PACKAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
 
       # -- Upload artifacts
       - name: Upload GLE Binaries
