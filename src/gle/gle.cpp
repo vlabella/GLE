@@ -333,6 +333,7 @@ void do_show_info()
 	print_file_status("GLERC (user)", iface->getUserConfigLocation());
 	print_file_status("inittex.ini", GLE_TOP_DIR + DIR_SEP + "inittex.ini");
 
+	const bool hide_empty = true;
 	ConfigSection* tools = g_Config.getSection(GLE_CONFIG_TOOLS);
 	// -- Rendering support.
 	cout << h("Rendering") << endl;
@@ -351,9 +352,9 @@ void do_show_info()
     ap.print("OS", GLE_BUILD_OS);
     ap.print("OS Version", GLE_BUILD_OS_VERSION);
     // -- Linux distribution
-    ap.print("Distribution", GLE_BUILD_DISTRO, true);
-    ap.print("Distribution Version", GLE_BUILD_DISTRO_VERSION, true);
-    ap.print("Distribution Codename", GLE_BUILD_DISTRO_CODENAME, true);
+    ap.print("Distribution", GLE_BUILD_DISTRO,hide_empty);
+    ap.print("Distribution Version", GLE_BUILD_DISTRO_VERSION,hide_empty);
+    ap.print("Distribution Codename", GLE_BUILD_DISTRO_CODENAME,hide_empty);
     // -- Architecture
     ap.print("Architecture", GLE_BUILD_ARCH);
     ap.print("Architecture Tag", GLE_BUILD_ARCH_TAG);
@@ -363,7 +364,9 @@ void do_show_info()
     // -- Build date
     ap.print("Date", bdate);
     // -- macOS deployment target
-    ap.print("macOS deployment target", GLE_BUILD_DEPLOYMENT_TARGET, true);
+    ap.print("macOS deployment target", GLE_BUILD_DEPLOYMENT_TARGET,hide_empty);
+    // -- MSVC runtime
+    ap.print("MSVC Runtime", GLE_BUILD_MSVC_RUNTIME,hide_empty);
 #ifdef GLE_DEBUG_BUILD
     auto cs = ap.m_color2;
     ap.m_color2 = gle::colors::ansi::BRIGHT_RED;
@@ -373,18 +376,18 @@ void do_show_info()
     //
     // -- Build-time external library versions
     //
-    ap.print("GhostPDL headers", GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION, true);
-    ap.print("ZLIB version", GLE_BUILD_ZLIB_VERSION, true);
-    ap.print("JPEG version", GLE_BUILD_JPEG_VERSION, true);
-    ap.print("Boost version", GLE_BUILD_BOOST_VERSION, true);
-    ap.print("TIFF version", GLE_BUILD_TIFF_VERSION, true);
-    ap.print("PNG version", GLE_BUILD_PNG_VERSION, true);
-    ap.print("Cairo version", GLE_BUILD_CAIRO_VERSION, true);
-    ap.print("Pixman version", GLE_BUILD_PIXMAN_VERSION, true);
-    ap.print("GhostPDL version", GLE_BUILD_GHOSTPDL_VERSION, true);
-    ap.print("Poppler version", GLE_BUILD_POPPLER_VERSION, true);
-    ap.print("Qt version", GLE_BUILD_QT_VERSION, true);
-    ap.print("GLib2 version", GLE_BUILD_GLIB2_VERSION, true);
+    ap.print("GhostPDL headers", GLE_BUILD_GHOSTSCRIPT_HEADERS_VERSION,hide_empty);
+    ap.print("ZLIB version", GLE_BUILD_ZLIB_VERSION,hide_empty);
+    ap.print("JPEG version", GLE_BUILD_JPEG_VERSION,hide_empty);
+    ap.print("Boost version", GLE_BUILD_BOOST_VERSION,hide_empty);
+    ap.print("TIFF version", GLE_BUILD_TIFF_VERSION,hide_empty);
+    ap.print("PNG version", GLE_BUILD_PNG_VERSION,hide_empty);
+    ap.print("Cairo version", GLE_BUILD_CAIRO_VERSION,hide_empty);
+    ap.print("Pixman version", GLE_BUILD_PIXMAN_VERSION,hide_empty);
+    ap.print("GhostPDL version", GLE_BUILD_GHOSTPDL_VERSION,hide_empty);
+    ap.print("Poppler version", GLE_BUILD_POPPLER_VERSION,hide_empty);
+    ap.print("Qt version", GLE_BUILD_QT_VERSION,hide_empty);
+    ap.print("GLib2 version", GLE_BUILD_GLIB2_VERSION,hide_empty);
 
 	// -- Ghostscript support.
 	cout << h("Ghostscript") << endl;
@@ -416,15 +419,15 @@ void do_show_info()
 	ap.print("LaTeX executable", latex.configuredLocation);
 	ap.print("LaTeX runnable", latex.runnable ? "Yes" : "No");
 	ap.print("LaTeX version", latex.version);
-	ap.print("Executable error",latex.error,true);
+	ap.print("Executable error",latex.error,hide_empty);
 	ap.print("PDFLaTeX executable", pdflatex.configuredLocation);
 	ap.print("PDFLaTeX runnable", pdflatex.runnable ? "Yes" : "No");
 	ap.print("PDFLaTeX version", pdflatex.version);
-	ap.print("Executable error",pdflatex.error,true);
+	ap.print("Executable error",pdflatex.error,hide_empty);
 	ap.print("DVIPS executable", dvips.configuredLocation);
 	ap.print("DVIPS runnable", dvips.runnable ? "Yes" : "No");
 	ap.print("DVIPS version", dvips.version);
-	ap.print("Executable error",dvips.error,true);
+	ap.print("Executable error",dvips.error,hide_empty);
 	// -- CODATA / Constanats
 	cout << h("CODATA Constants") << endl;
 	cout << ap("Version", GLE_CODATA_VERSION) << endl;

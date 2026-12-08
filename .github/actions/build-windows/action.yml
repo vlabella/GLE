@@ -166,8 +166,6 @@ runs:
     - name: Configure & Run CMake
       shell: pwsh
       env:
-        TRIPLET: ${{ inputs.triplet }}
-        MODE: ${{ inputs.mode }}
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
         $manualPath = ""
@@ -180,7 +178,7 @@ runs:
             $installExamples = "ON"
         }
         $staticRuntime = "OFF"
-        if ($env:TRIPLET -match "static") {
+        if ($env:INPUT_TRIPLET -match "static") {
             $staticRuntime = "ON"
         }
         $cmakeArgs = @(
@@ -218,7 +216,7 @@ runs:
       if: inputs.upload-artifacts == 'true'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Binaries Windows
+        name: GLE-Binaries-${{ matrix.runner }}-${{ matrix.triplet }}
         path: ${{ github.workspace }}/${{env.STAGING_DIR}}
         if-no-files-found: error
         retention-days: 0
@@ -228,7 +226,7 @@ runs:
       if: inputs.upload-artifacts == 'true' && inputs.mode != 'package'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Build Report Windows
+        name: GLE-Build-Report-${{ matrix.runner }}-${{ matrix.triplet }}
         path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
         if-no-files-found: error
         retention-days: 0
@@ -263,7 +261,7 @@ runs:
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE Distributables Windows
+        name: GLE-Distributables-${{ matrix.runner }}-${{ matrix.triplet }}
         path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0

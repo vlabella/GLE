@@ -48,15 +48,17 @@ if(GLE_BUILD_OS STREQUAL "Linux")
     gle_report_field("Distribution Codename" "${GLE_BUILD_DISTRO_CODENAME}")
 endif()
 
-gle_report_field("Target Architecture"
-    "${GLE_BUILD_ARCH} (${GLE_BUILD_BITNESS}-bit)")
+gle_report_field("Target Architecture" "${GLE_BUILD_ARCH} (${GLE_BUILD_BITNESS}-bit)")
 gle_report_field("Architecture Tag" "${GLE_BUILD_ARCH_TAG}")
-gle_report_field("Compiler"
-    "${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+gle_report_field("Compiler" "${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
 
 if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
-    gle_report_field("Deployment Target"
-        "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+    gle_report_field("Deployment Target" "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+endif()
+
+if(WIN32 AND MSVC)
+     # Report MSVC runtime linkage
+    gle_report_field("MSVC Runtime" "${GLE_BUILD_MSVC_RUNTIME}")
 endif()
 
 # -- External libraries

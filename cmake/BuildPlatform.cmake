@@ -7,6 +7,56 @@
 set(GLE_BUILD_OS "${CMAKE_SYSTEM_NAME}")
 set(GLE_BUILD_OS_VERSION "${CMAKE_SYSTEM_VERSION}")
 
+# -- Windows version and edition
+set(GLE_BUILD_OS_NAME "${GLE_BUILD_OS}")
+set(GLE_BUILD_OS_TAG "")
+set(GLE_BUILD_MSVC_RUNTIME "")
+if(WIN32 AND CMAKE_HOST_WIN32)
+
+    # Query Windows for its actual product name
+    execute_process(
+        COMMAND powershell.exe -NoProfile -NonInteractive
+            -Command "(Get-CimInstance Win32_OperatingSystem).Caption"
+        OUTPUT_VARIABLE GLE_BUILD_OS_NAME
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+
+    if(NOT GLE_BUILD_OS_NAME)
+        set(GLE_BUILD_OS_NAME "Windows")
+    endif()
+
+    # Remove Microsoft prefix
+    string(REGEX REPLACE
+        "^Microsoft[ ]+"
+        ""
+        GLE_BUILD_OS_NAME
+        "${GLE_BUILD_OS_NAME}"
+    )
+
+    # Normalize for filenames
+    if(GLE_BUILD_OS_NAME MATCHES "Windows Server ([0-9]+)")
+        set(GLE_BUILD_OS_TAG "windows-server-${CMAKE_MATCH_1}")
+
+    elseif(GLE_BUILD_OS_NAME MATCHES "Windows ([0-9]+)")
+        set(GLE_BUILD_OS_TAG "windows-${CMAKE_MATCH_1}")
+
+    else()
+        set(GLE_BUILD_OS_TAG "windows")
+    endif()
+
+    # -- MSVC runtime linkage
+    set(GLE_BUILD_MSVC_RUNTIME "N/A")
+    if(MSVC)
+        if(MSVC_USE_STATIC_RUNTIME)
+            set(GLE_BUILD_MSVC_RUNTIME "Static (/MT)")
+        else()
+            set(GLE_BUILD_MSVC_RUNTIME "Dynamic (/MD)")
+        endif()
+    endif()
+
+endif()
+
 # -- Target architecture
 #    Support macOS universal binaries
 if(APPLE AND CMAKE_OSX_ARCHITECTURES)
@@ -84,6 +134,11 @@ message(STATUS "GLE build architecture: ${GLE_BUILD_ARCH}")
 message(STATUS "GLE build architecture tag: ${GLE_BUILD_ARCH_TAG}")
 message(STATUS "GLE build bitness: ${GLE_BUILD_BITNESS}")
 message(STATUS "GLE build compiler: ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+if(WIN32)
+    message(STATUS "GLE Windows name: ${GLE_BUILD_OS_NAME}")
+    message(STATUS "GLE Windows tag: ${GLE_BUILD_OS_TAG}")
+    message(STATUS "GLE MSVC runtime: ${GLE_BUILD_MSVC_RUNTIME}")
+endif()
 
 if(APPLE)
     message(STATUS "GLE macOS deployment target: ${GLE_BUILD_DEPLOYMENT_TARGET}")

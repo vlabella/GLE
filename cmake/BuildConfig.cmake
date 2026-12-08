@@ -27,6 +27,9 @@ file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
 #define GLE_BUILD_COMPILER \"${GLE_BUILD_COMPILER}\"
 #define GLE_BUILD_COMPILER_VER \"${GLE_BUILD_COMPILER_VER}\"
 
+// -- MSVC runtime
+#define GLE_BUILD_MSVC_RUNTIME \"${GLE_BUILD_MSVC_RUNTIME}\"
+
 // -- Linux distribution
 #define GLE_BUILD_DISTRO \"${GLE_BUILD_DISTRO}\"
 #define GLE_BUILD_DISTRO_VERSION \"${GLE_BUILD_DISTRO_VERSION}\"
@@ -68,6 +71,10 @@ if(GLE_BUILD_OS STREQUAL "Linux")
     message(STATUS "  Distribution version: ${GLE_BUILD_DISTRO_VERSION}")
     message(STATUS "  Distribution codename: ${GLE_BUILD_DISTRO_CODENAME}")
 endif()
+if(MSVC)
+    message(STATUS "  MSVC runtime:         ${GLE_BUILD_MSVC_RUNTIME}")
+endif()
+
 #
 # -- Generate project_info.mak
 #    Project and distribution information for Makefiles
@@ -89,4 +96,5 @@ file(WRITE
 "BUILD_ARCH         = ${GLE_BUILD_ARCH_TAG}\n"
 "BUILD_DISTRO       = ${GLE_BUILD_DISTRO}\n"
 "BUILD_DISTRO_VER   = ${GLE_BUILD_DISTRO_VERSION}\n"
+"MSVC_RUNTIME       = ${GLE_BUILD_MSVC_RUNTIME}\n"
 )
