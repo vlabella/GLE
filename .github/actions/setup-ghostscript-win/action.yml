@@ -18,7 +18,7 @@ runs:
     # GhostPDL sources/headers are only needed when building software
     # that links against GhostPDL.
     - name: Acquire GhostPDL
-      if: ${{ inputs.checkout-ghostpdl == 'true' }}
+      if: inputs.checkout-ghostpdl == 'true'
       uses: actions/checkout@v7
       with:
         repository: ArtifexSoftware/ghostpdl

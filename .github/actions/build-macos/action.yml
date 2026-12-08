@@ -7,35 +7,41 @@
 name: Build GLE macOS
 description: Configure, build, and install GLE on macOS
 
-inputs:
+ mode:
+    description: "build or package"
+    required: true
+
   build-type:
-    description: CMake build configuration
+    description: "Release or Debug"
+    required: false
     default: Release
 
-  install-prefix:
-    description: Installation prefix
-    default: /usr/local
+  staging-dir:
+    description: "Directory for staged installation"
+    required: false
+    default: stage
 
-  build-manip:
-    description: Build manip
-    default: "OFF"
+  packaging-dir:
+    description: "Directory for generated packages"
+    required: false
+    default: packaging
 
-  build-manpages:
-    description: Build manpages
-    default: "OFF"
-
-  include-manual:
-    description: Checkout and include the prebuilt GLE PDF manual
-    default: 'OFF'
-
-  include-examples:
-    description: Checkout and include the GLE examples library
-    default: 'OFF'
+  upload-artifacts:
+    description: "Upload staged binaries & build report"
+    required: false
+    default: "false"
 
 runs:
   using: composite
 
   steps:
+
+    - name: Detect macOS platform
+      shell: bash
+      run: |
+        echo "MACOS_DISTRO=macos" >> "$GITHUB_ENV"
+        echo "MACOS_VERSION=$(sw_vers -productVersion | cut -d. -f1)" >> "$GITHUB_ENV"
+        echo "MACOS_ARCH=$(uname -m)" >> "$GITHUB_ENV"
 
     - name: Install dependencies
       shell: bash
@@ -50,55 +56,153 @@ runs:
         # Preserve existing paths and prepend Ghostscript
         echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
-    - name: Configure build arguments
+    - name: Checkout GLE manual
+      if: inputs.mode == 'package'
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-manual
+        path: gle-manual
+
+    - name: Checkout GLE library
+      if: inputs.mode == 'package'
+      uses: actions/checkout@v7
+      with:
+        repository: vlabella/gle-library
+        path: gle-library
+    #
+    # -- Configure & run cmake
+    #
+    - name: Configure & Run CMake
       shell: bash
-      env:
-        BUILD_TYPE: ${{ inputs.build-type }}
-        INSTALL_PREFIX: ${{ inputs.install-prefix }}
-        BUILD_MANIP: ${{ inputs.build-manip }}
-        BUILD_MANPAGES: ${{ inputs.build-manpages }}
-        INSTALL_EXAMPLES: ${{ inputs.install-examples }}
-        EXAMPLES_LIBRARY_PATH: ${{ inputs.examples-library-path }}
-        USER_MANUAL_PATH: ${{ inputs.user-manual-path }}
       run: |
         set -euxo pipefail
-
-        : > configure.args
-        : > build.args
-
-        {
-          echo "-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
-          echo "-DBUILD_TESTING=ON"
-          echo "-DBUILD_GUI=ON"
-          echo "-DBUILD_MANIP=$BUILD_MANIP"
-          echo "-DBUILD_MANPAGES=$BUILD_MANPAGES"
-          echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
-          echo "-DINSTALL_EXAMPLES=$INSTALL_EXAMPLES"
-          echo "-DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"
-          echo "-DQt6_DIR=$(brew --prefix qt)/lib/cmake/Qt6"
-        } >> configure.args
-
-        if [[ -n "$EXAMPLES_LIBRARY_PATH" ]]; then
-          echo "-DGLE_EXAMPLES_LIBRARY_PATH=$EXAMPLES_LIBRARY_PATH" >> configure.args
+        manualPath=""
+        examplesPath=""
+        installExamples="OFF"
+        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        if [[ "$INPUT_MODE" == "package" ]]; then
+          manualPath="$GITHUB_WORKSPACE/gle-manual"
+          examplesPath="$GITHUB_WORKSPACE/gle-library"
+          installExamples="ON"
         fi
-
-        if [[ -n "$USER_MANUAL_PATH" ]]; then
-          echo "-DGLE_USER_MANUAL_PATH=$USER_MANUAL_PATH" >> configure.args
-        fi
-
-        echo "--parallel $(sysctl -n hw.activecpu)" >> build.args
-
-    - name: Configure CMake
-      shell: bash
-      run: |
-        xargs -t < configure.args cmake -S src -B build
-
+        cmakeArgs=(
+          -S src
+          -B build
+          "-DCMAKE_BUILD_TYPE=$INPUT_BUILD_TYPE"
+          "-DCMAKE_INSTALL_PREFIX=/usr"
+          "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
+          "-DGLE_USER_MANUAL_PATH=$manualPath"
+          "-DINSTALL_EXAMPLES=$installExamples"
+          -DBUILD_TESTING=ON
+          -DBUILD_MANIP=ON
+          -DBUILD_MANPAGES=ON
+          -DBUILD_DEV_TOOLS=OFF
+          -DINSTALL_DEV_TOOLS=OFF
+        )
+        cmake "${cmakeArgs[@]}"
+    #
+    # -- Build GLE
+    #
     - name: Build GLE
       shell: bash
       run: |
-        xargs -t < build.args cmake --build build
-
+        set -euo pipefail
+        cmake --build build --config $INPUT_BUILD_TYPE
+    #
+    # -- Install GLE into staging directory
+    #
     - name: Install GLE
       shell: bash
       run: |
-        DESTDIR="${GITHUB_WORKSPACE}/destroot" cmake --install build
+        set -euo pipefail
+        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
+          cmake --install build --config $INPUT_BUILD_TYPE
+
+    - name: Build & Install Manual
+      if: inputs.mode == 'package'
+      shell: bash
+      working-directory: ${{github.workspace}}/gle-manual
+      run: |
+        export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
+        make -f Makefile.gcc
+        DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
+        cmake --install "$GITHUB_WORKSPACE/build" \
+          --config "$INPUT_BUILD_TYPE" \
+          --component UserManual
+
+    # optional - uploading of artifacts
+    - name: Upload GLE Binaries
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-Binaries-${{ env.MACOS_DISTRO }}-${{ env.MACOS_VERSION }}-${{ env.MACOS_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+    - name: Upload GLE Build Report
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-Build-Report-${{ env.MACOS_DISTRO }}-${{ env.MACOS_VERSION }}-${{ env.MACOS_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report*.txt
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+    - name: Package
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        mkdir -p "$packageDir"
+        case "$LINUX_DISTRO" in
+          ubuntu|debian)
+            generators="DEB"
+            ;;
+          fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
+            generators="RPM"
+            ;;
+        esac
+        cpack --config build/CPackConfig.cmake -G "$generators" -C "$INPUT_BUILD_TYPE" -B "$packageDir"
+
+
+    - name: Create standalone archives
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        packageName="$(cat build/gle-package-name.txt)"
+
+        "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
+          "$stageDir/usr" \
+          "$packageDir/$packageName" \
+          gz,xz,bz2,zip \
+          true \
+          --force
+
+    - name: Copy documentation to packaging
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        docDir="$stageDir/usr/share/doc/gle-graphics"
+        cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
+        cp "$docDir/ChangeLog.txt" "$packageDir/"
+        cp "$docDir/"*build-report*.txt "$packageDir/"
+
+    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+      if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-Packages-${{ env.MACOS_DISTRO }}-${{ env.MACOS_VERSION }}-${{ env.MACOS_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0

@@ -1,16 +1,28 @@
-# Build-only macOS workflow. Intel and Apple Silicon.
+# Build GLE, manual, and release packages on Intel and Apple Silicon Macs.
 name: Build macOS
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [release]
+env:
+  BUILD_TYPE: Release
+  STAGING_DIR: stage
+  PACKAGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Build on ${{ matrix.os }}
+    name: Package on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
-    runs-on: ${{ matrix.os }}
+        runner:
+          - macos-15-intel
+          - macos-15
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
@@ -19,33 +31,11 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build and stage GLE
-        uses: ./.github/actions/build-macos
+        uses: ./.github/actions/build-linux
         with:
-          build-type: Release
-          install-prefix: /usr/local
-          build-manip: 'OFF'
-          build-manpages: 'OFF'
-          include-manual: 'OFF'
-          include-examples: 'OFF'
+          mode: build
+          build-type: ${{env.BUILD_TYPE}}
+          staging-dir: ${{env.STAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
-      - name: Archive staged binaries (not a distribution)
-        run: |
-          tar -czf "gle-binaries-${{ matrix.os }}.tar.gz" -C destroot usr/local
-
-      - name: Upload GLE binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Binaries ${{ matrix.os }}
-          path: gle-binaries-${{ matrix.os }}.tar.gz
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload build report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report ${{ matrix.os }}
-          path: ${{ github.workspace }}/destroot/usr/local/share/doc/gle-graphics/gle-build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
