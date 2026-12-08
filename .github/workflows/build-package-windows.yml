@@ -18,8 +18,20 @@ env:
 
 jobs:
   build:
-    name: Build & Package Windows
-    runs-on: windows-2022
+    name: Build on ${{ matrix.runner }} (${{ matrix.triplet }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - windows-2022
+      #    - windows-2025
+
+        triplet:
+          - x64-windows-static
+          - x64-windows-static-md
+
+    runs-on: ${{ matrix.runner }}
 
     steps:
 

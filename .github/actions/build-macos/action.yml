@@ -37,7 +37,7 @@ runs:
 
   steps:
 
-    - name: Detect macOS platform
+    - name: Initialize environment
       shell: bash
       run: |
         echo "CPACK_OUTPUT=cpack_output" >> "$GITHUB_ENV"
