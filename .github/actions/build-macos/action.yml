@@ -40,6 +40,7 @@ runs:
     - name: Detect macOS platform
       shell: bash
       run: |
+        echo "CPACK_OUTPUT=cpack_output" >> "$GITHUB_ENV"
         echo "MACOS_DISTRO=macos" >> "$GITHUB_ENV"
         echo "MACOS_VERSION=$(sw_vers -productVersion | cut -d. -f1)" >> "$GITHUB_ENV"
         echo "MACOS_ARCH=$(uname -m)" >> "$GITHUB_ENV"
@@ -157,24 +158,39 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
-        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
-        mkdir -p "$packageDir"
-        case "$LINUX_DISTRO" in
-          ubuntu|debian)
-            generators="DEB"
-            ;;
-          fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
-            generators="RPM"
-            ;;
-        esac
-        cpack --config build/CPackConfig.cmake -G "$generators" -C "$INPUT_BUILD_TYPE" -B "$packageDir"
 
+        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+
+        # Clean previous packaging output
+        rm -rf "$cpackDir" "$packageDir"
+        mkdir -p "$cpackDir" "$packageDir"
+
+        # Generate macOS DMG package
+        cpack --config build/CPackConfig.cmake \
+          -G "DragNDrop" \
+          -C "$INPUT_BUILD_TYPE" \
+          -B "$cpackDir"
+
+    - name: Collect GLE packages
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+
+        # Copy only finished packages, excluding _CPack_Packages
+        find "$cpackDir" -maxdepth 1 -type f \
+          -exec cp -v {} "$packageDir/" \;
 
     - name: Create standalone archives
       if: inputs.mode == 'package'
       shell: bash
       run: |
         set -euxo pipefail
+
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         packageName="$(cat build/gle-package-name.txt)"
@@ -191,21 +207,21 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
+
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         docDir="$stageDir/usr/share/doc/gle-graphics"
+
         cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
         cp "$docDir/ChangeLog.txt" "$packageDir/"
         cp "$docDir/"*build-report*.txt "$packageDir/"
 
-    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+    - name: Upload Packages as GLE Build Artifacts
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.MACOS_DISTRO }}-${{ env.MACOS_VERSION }}-${{ env.MACOS_ARCH }}
-        path: |
-          ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
-          !${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/_CPack_Packages/**
+        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0

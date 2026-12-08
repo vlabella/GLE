@@ -55,6 +55,7 @@ runs:
             exit 1
             ;;
         esac
+        echo "CPACK_OUTPUT=cpack_output" >> "$GITHUB_ENV"
         echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
         echo "LINUX_VERSION=${VERSION_ID:-}" >> "$GITHUB_ENV"
         echo "LINUX_ARCH=$(uname -m)" >> "$GITHUB_ENV"
@@ -258,8 +259,11 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
+        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
-        mkdir -p "$packageDir"
+        # Clean previous packaging output
+        rm -rf "$cpackDir" "$packageDir"
+        mkdir -p "$cpackDir" "$packageDir"
         case "$LINUX_DISTRO" in
           ubuntu|debian)
             generators="DEB"
@@ -267,9 +271,26 @@ runs:
           fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
             generators="RPM"
             ;;
+          *)
+            echo "Unsupported Linux distribution: $LINUX_DISTRO" >&2
+            exit 1
+            ;;
         esac
-        cpack --config build/CPackConfig.cmake -G "$generators" -C "$INPUT_BUILD_TYPE" -B "$packageDir"
+        cpack --config build/CPackConfig.cmake \
+          -G "$generators" \
+          -C "$INPUT_BUILD_TYPE" \
+          -B "$cpackDir"
 
+    - name: Collect GLE packages
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
+        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        # Copy only top-level files, excluding _CPack_Packages
+        find "$cpackDir" -maxdepth 1 -type f \
+          -exec cp -v {} "$packageDir/" \;
 
     - name: Create standalone archives
       if: inputs.mode == 'package'
@@ -279,7 +300,6 @@ runs:
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         packageName="$(cat build/gle-package-name.txt)"
-
         "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
           "$stageDir/usr" \
           "$packageDir/$packageName" \
@@ -299,14 +319,12 @@ runs:
         cp "$docDir/ChangeLog.txt" "$packageDir/"
         cp "$docDir/"*build-report*.txt "$packageDir/"
 
-    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+    - name: Upload Packages as GLE Build Artifacts
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-        path: |
-          ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
-          !${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/_CPack_Packages/**
+        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
