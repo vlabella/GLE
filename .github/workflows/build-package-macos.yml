@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    name: Package on ${{ matrix.os }}
+    name: Build & Package on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:

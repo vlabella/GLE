@@ -58,7 +58,7 @@ runs:
         brew install --quiet \
           boost cairo ghostscript jpeg-turbo \
           libdeflate libpng libtiff pixman \
-          qt zstd poppler extra-cmake-modules
+          qt zstd poppler extra-cmake-modules pandoc texlive
 
         # Preserve existing paths and prepend Ghostscript
         echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"

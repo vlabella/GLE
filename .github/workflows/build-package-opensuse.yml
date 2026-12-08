@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.image }} on ${{ matrix.runner }}
+    name: Build & Package ${{ matrix.image }} on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
