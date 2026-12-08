@@ -72,6 +72,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
 
     string(REPLACE "\"" "" GLE_BUILD_DISTRO_CODENAME
         "${GLE_BUILD_DISTRO_CODENAME}")
+    if(NOT GLE_BUILD_DISTRO_CODENAME)
+        set(GLE_BUILD_DISTRO_CODENAME "N/A")
+    endif()
 endif()
 
 # -- Report detected platform

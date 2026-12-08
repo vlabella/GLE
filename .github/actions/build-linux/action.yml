@@ -125,7 +125,7 @@ runs:
             if [[ "$INPUT_MODE" == "package" ]]; then
               packages+=(
                 texlive texlive-collection-latexextra texlive-collection-mathscience \
-                texlive-dvipng texlive-latexmk
+                texlive-dvipng latexmk
               )
             fi
             "${SUDO[@]}" dnf install -y "${packages[@]}"
@@ -145,7 +145,7 @@ runs:
             if [[ "$INPUT_MODE" == "package" ]]; then
               packages+=(
                 texlive texlive-collection-latexextra texlive-collection-mathscience \
-                texlive-dvipng texlive-latexmk
+                texlive-dvipng latexmk
               )
             fi
             "${SUDO[@]}" zypper --non-interactive refresh
