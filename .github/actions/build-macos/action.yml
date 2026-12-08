@@ -58,7 +58,7 @@ runs:
         brew install --quiet \
           boost cairo ghostscript jpeg-turbo \
           libdeflate libpng libtiff pixman \
-          qt zstd poppler extra-cmake-modules pandoc texlive
+          qt zstd poppler extra-cmake-modules pandoc texlive bash
 
         # Preserve existing paths and prepend Ghostscript
         echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
@@ -200,7 +200,8 @@ runs:
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         packageName="$(cat build/gle-package-name.txt)"
 
-        "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
+        "$(brew --prefix bash)/bin/bash" \
+          "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
           "$stageDir/usr" \
           "$packageDir/$packageName" \
           gz,xz,bz2,zip \
