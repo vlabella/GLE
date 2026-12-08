@@ -213,17 +213,6 @@ runs:
       run: |
         cmake --install build --config %INPUT_BUILD_TYPE%
 
-    # --------------------------------------------------
-    # Build and install manual
-    # --------------------------------------------------
-    - name: Build & Install Manual
-      if: inputs.mode == 'package'
-      working-directory: ${{ github.workspace }}/gle-manual
-      shell: cmd
-      run: |
-        nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\%INPUT_STAGING_DIR%"
-        cmake --install %GITHUB_WORKSPACE%\build --config %INPUT_BUILD_TYPE% --component UserManual
-
     # upload binary artifacts and build log if desired
     - name: Upload GLE Binaries as Artifacts - not a distribution
       if: inputs.upload-artifacts == 'true'
@@ -245,23 +234,30 @@ runs:
         retention-days: 0
         compression-level: 0
 
-
     # - for package workflows
+
+    - name: Build & Install Manual
+      if: inputs.mode == 'package'
+      working-directory: ${{ github.workspace }}/gle-manual
+      shell: cmd
+      run: |
+        nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\%INPUT_STAGING_DIR%"
+        cmake --install %GITHUB_WORKSPACE%\build --config %INPUT_BUILD_TYPE% --component UserManual
 
     - name: Package
       if: inputs.mode == 'package'
       shell: cmd
       run: |
         if not exist "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%" mkdir "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        cd build & cpack -G "NSIS;ZIP;7Z" -C %INPUT_BUILD_TYPE% -B "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+        cpack --config build\CPackConfig.cmake -G "NSIS;ZIP;7Z" -C "%INPUT_BUILD_TYPE%" -B "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package'
       shell: cmd
       run: |
-        copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        copy "${{ github.workspace }}\stage\doc\*build-report*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+        copy "%GITHUB_WORKSPACE%\gle-manual\gle-manual.pdf" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+        copy "%GITHUB_WORKSPACE%\stage\doc\ChangeLog.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+        copy "%GITHUB_WORKSPACE%\stage\doc\*build-report*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
 
     - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
