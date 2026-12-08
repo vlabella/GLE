@@ -217,6 +217,7 @@ runs:
 
     - name: Build & Install Manual
       if: inputs.mode == 'package'
+      shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
         export PATH=${{github.workspace}}/$INPUT_STAGING_DIR/bin:$PATH; make -f Makefile.gcc
