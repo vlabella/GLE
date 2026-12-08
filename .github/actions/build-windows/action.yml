@@ -59,12 +59,18 @@ runs:
       env:
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
-        $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
-        & $nugetPath sources Add `
-          -Name github `
-          -Source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
-          -Username "${{ github.repository_owner }}" `
-          -Password "$env:GLE_NUGET_CACHE_PAT"
+       $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
+
+        $nugetArgs = @(
+          "sources", "Add",
+          "-Name", "github",
+          "-Source", "https://nuget.pkg.github.com/vlabella/index.json",
+          "-Username", "vlabella",
+          "-Password", $env:GLE_NUGET_CACHE_PAT,
+          "-StorePasswordInClearText"
+        )
+
+        & $nugetPath @nugetArgs
 
     - name: Setup Ghostscript
       uses: ./.github/actions/setup-ghostscript-win
