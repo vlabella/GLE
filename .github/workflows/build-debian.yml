@@ -5,7 +5,8 @@ on:
 
 env:
   BUILD_TYPE: Release
-  INSTALL_PREFIX: /usr
+  STAGING_DIR: stage
+  PACAKGING_DIR: packages
 
 jobs:
   build:
@@ -36,24 +37,20 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
+          mode: build
           build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          include-manual: 'OFF'
-          include-examples: 'OFF'
+          staging-dir: ${{env.STAGING_DIR}}
+          pacakging-dir: ${{env.PACKAGING_DIR}}
 
       - name: Archive staged binaries (not a distribution)
         run: |
           tar -czf "gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz" -C destroot usr
 
-      - name: Upload GLE binaries
+      - name: Upload GLE Binaries as Artefacts - not a distribution
         uses: actions/upload-artifact@v7
         with:
           name: GLE Binaries Debian ${{ matrix.debian }} ${{ matrix.arch }}
-          path: gle-binaries-debian-${{ matrix.debian }}-${{ matrix.arch }}.tar.gz
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
@@ -62,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: GLE Build Report Debian ${{ matrix.debian }} ${{ matrix.arch }}
-          path: ${{ github.workspace }}/destroot/usr/share/doc/gle-graphics/gle-build-report-*.txt
+          path: ${{ github.workspace }}/${{env.STAGING_DIR}}/usr/share/doc/gle-graphics/*build-report-*.txt
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
