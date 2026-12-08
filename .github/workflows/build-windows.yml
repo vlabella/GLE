@@ -8,7 +8,7 @@ name: Build Windows
 
 on:
   workflow_dispatch:
-  #uncomment to run on push
+  # uncomment to run on push
   #pull_request:
   #push:
   #  branches: [main]
@@ -16,6 +16,8 @@ on:
 env:
   PACKAGING_DIR: packages
   STAGING_DIR: stage
+  UPLOAD_ARTIFACTS: "true"
+  TRIPLET: x64-windows-static-release
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
@@ -35,25 +37,9 @@ jobs:
           build-type: Release
           staging-dir: ${{env.STAGING_DIR}}
           packaging-dir: ${{env.PACKAGING_DIR}}
-          triplet: x64-windows-static-release
+          triplet: ${{env.TRIPLET}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
-      - name: Upload GLE Binaries as Artefacts - not a distribution
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Binaries Windows
-          path: ${{ github.workspace }}/${{env.STAGING_DIR}}
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload Build Report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report Windows
-          path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
 
 
 

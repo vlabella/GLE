@@ -12,6 +12,8 @@ on:
 env:
   PACKAGING_DIR: packages
   STAGING_DIR: stage
+  UPLOAD_ARTIFACTS: "true"
+  TRIPLET: x64-windows-static-release
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
@@ -27,52 +29,16 @@ jobs:
       - name: Build GLE
         uses: ./.github/actions/build-windows
         with:
-          triplet: x64-windows-static-release
-          build-type: Release
           mode: package
+          build-type: Release
           staging-dir: ${{env.STAGING_DIR}}
           packaging-dir: ${{env.PACKAGING_DIR}}
+          triplet: ${{env.TRIPLET}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
-      # -- Upload artifacts
-      - name: Upload GLE Binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: Windows Binaries
-          path: ${{ github.workspace }}/${{env.STAGING_DIR}}
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload Build Report
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Build Report Windows
-          path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload GLE Manual PDF
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE PDF Manual
-          path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/gle-manual.pdf
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-      - name: Upload GLE Build Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Distributables Windows
-          path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
-
-        # -- Upload To Release - everything in packaging folder
+      # -- Upload To Release - everything in packaging folder
       - name: Upload Packages to Release
-        if: ${{ github.event_name == 'repository_dispatch' }}
+        if: github.event_name == 'repository_dispatch' && github.event.action == 'release'
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}

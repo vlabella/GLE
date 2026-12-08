@@ -229,6 +229,27 @@ runs:
         DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
           cmake --install build --config $INPUT_BUILD_TYPE --component UserManual
 
+    # optional - uploading of artifacts
+    - name: Upload GLE Binaries
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-Binaries-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+    - name: Upload GLE Build Report
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-Build-Report-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
+        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report-*.txt
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
     - name: Package
       if: inputs.mode == 'package'
       shell: bash
@@ -257,23 +278,13 @@ runs:
         cp "$stageDir/doc/ChangeLog.txt" "$packageDir/"
         cp "$stageDir"/doc/*build-report-*.txt" "$packageDir/"
 
-      # optional - uploading of artifacts
-      - name: Upload GLE Binaries
-        if: inputs.upload-artifacts == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE-Binaries-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-          path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+      if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE Distributables Windows
+        path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
 
-      - name: Upload GLE Build Report
-        if: inputs.upload-artifacts == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE-Build-Report-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-          path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report-*.txt
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0

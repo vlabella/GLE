@@ -33,6 +33,12 @@ inputs:
     required: false
     default: "x64-windows-static-release"
 
+  upload-artifacts:
+    description: "Upload staged binaries & build report"
+    required: false
+    default: "false"
+
+
 runs:
   using: composite
 
@@ -48,6 +54,7 @@ runs:
         "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> $env:GITHUB_ENV
         "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> $env:GITHUB_ENV
         "INPUT_TRIPLET=${{ inputs.triplet }}" >> $env:GITHUB_ENV
+        "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> $env:GITHUB_ENV
 
     - name: Acquire vcpkg
       uses: actions/checkout@v7
@@ -217,9 +224,29 @@ runs:
         nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\%INPUT_STAGING_DIR%"
         cmake --install build --config %INPUT_BUILD_TYPE% --component UserManual
 
-    # --------------------------------------------------
-    # Package distributions
-    # --------------------------------------------------
+    # upload binary artifacts and build log if desired
+    - name: Upload GLE Binaries as Artifacts - not a distribution
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE Binaries Windows
+        path: ${{ github.workspace }}/${{env.STAGING_DIR}}
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+    - name: Upload Build Report
+      if: inputs.upload-artifacts == 'true' && inputs.mode != 'package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE Build Report Windows
+        path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+
+    # - for package workflows
 
     - name: Package
       if: inputs.mode == 'package'
@@ -235,3 +262,15 @@ runs:
         copy "${{ github.workspace }}\gle-manual\gle-manual.pdf" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
         copy "${{ github.workspace }}\stage\doc\ChangeLog.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
         copy "${{ github.workspace }}\stage\doc\*build-report-*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+
+    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+      if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE Distributables Windows
+        path: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+        if-no-files-found: error
+        retention-days: 0
+        compression-level: 0
+
+
