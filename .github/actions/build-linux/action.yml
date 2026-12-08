@@ -82,7 +82,7 @@ runs:
         #
         common_packages=(
           ca-certificates cmake extra-cmake-modules file git \
-          ghostscript gzip pandoc texlive xz zip
+          ghostscript gzip pandoc zip
         )
         case "$LINUX_DISTRO" in
           #
@@ -107,7 +107,7 @@ runs:
             if [[ "$INPUT_MODE" == "package" ]]; then
               packages+=(dvipng latexmk texlive texlive-latex-extra texlive-science)
             fi
-            ${SUDO[@]}" apt-get update
+            "${SUDO[@]}" apt-get update
             DEBIAN_FRONTEND=noninteractive "${SUDO[@]}" apt-get install -y "${packages[@]}"
             ;;
           #

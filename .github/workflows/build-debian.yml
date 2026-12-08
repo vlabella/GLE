@@ -11,7 +11,7 @@ on:
 env:
   BUILD_TYPE: Release
   STAGING_DIR: stage
-  PACAKGING_DIR: packages
+  PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
 permissions:
