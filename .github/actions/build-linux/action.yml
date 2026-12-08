@@ -1,66 +1,49 @@
 #
 # -- Composite action: Build GLE on Linux
-#    Supports Ubuntu and Debian
+#
+#    Supports Ubuntu and Debian opensuse and redhat
 #    Supports x64 and ARM64
-#    Installs dependencies, builds and installs GLE
-#    Does not build manual or packages
+#    mode=build:   Build and install GLE
+#    mode=package: Build GLE, manual, and distribution packages
 #
 name: Build GLE Linux
-description: Configure, build, and install GLE on Ubuntu or Debian
+description: Configure, build, and install GLE on any Linux Distro
 
 inputs:
+  mode:
+    description: "build or package"
+    required: true
+
   build-type:
-    description: CMake build configuration
+    description: "Release or Debug"
+    required: false
     default: Release
 
-  install-prefix:
-    description: Installation prefix
-    default: /usr/local
+  staging-dir:
+    description: "Directory for staged installation"
+    required: false
+    default: stage
 
-  build-tests:
-    description: Build regression tests
-    default: "ON"
+  packaging-dir:
+    description: "Directory for generated packages"
+    required: false
+    default: packaging
 
-  build-gui:
-    description: Build QGLE
-    default: "ON"
-
-  build-manip:
-    description: Build manip
-    default: "ON"
-
-  build-manpages:
-    description: Build manpages
-    default: "ON"
-
-  install-examples:
-    description: Install GLE examples
-    default: "OFF"
-
-  examples-library-path:
-    description: Path to GLE examples library
-    default: ""
-
-  user-manual-path:
-    description: Path to GLE manual
-    default: ""
 
 runs:
   using: composite
 
   steps:
-    # --------------------------------------------------
-    # Detect Linux distribution
-    # --------------------------------------------------
-    - name: Detect Linux distribution
+    #
+    # -- Detect Linux distribution
+    #
+    - name: Initialize environment
       shell: bash
       run: |
         set -euxo pipefail
-
         source /etc/os-release
-
         case "$ID" in
-          ubuntu|debian|fedora|opensuse-tumbleweed|opensuse-leap)
+            ubuntu|debian|fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
             echo "Detected $PRETTY_NAME"
             ;;
           *)
@@ -68,236 +51,136 @@ runs:
             exit 1
             ;;
         esac
-
         echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
         echo "LINUX_VERSION=${VERSION_ID:-}" >> "$GITHUB_ENV"
+        echo "LINUX_ARCH=$(uname -m)" >> "$GITHUB_ENV"
+        echo "INPUT_MODE=${{ inputs.mode }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> "$GITHUB_ENV"
+        echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
 
-    # --------------------------------------------------
-    # Install dependencies
-    # --------------------------------------------------
+    #
+    # -- Install dependencies
+    #
     - name: Install dependencies
       shell: bash
       run: |
         set -euxo pipefail
-
         # Use sudo only when not running as root
         if [[ "$(id -u)" -eq 0 ]]; then
           SUDO=()
         else
           SUDO=(sudo)
         fi
-
+        #
+        # -- Common Linux packages
+        #
+        common_packages=(
+          ca-certificates cmake extra-cmake-modules file git \
+          ghostscript gzip pandoc texlive xz zip
+        )
         case "$LINUX_DISTRO" in
-
-          # --------------------------------------------
-          # Ubuntu and Debian
-          # --------------------------------------------
-
+          #
+          # -- Ubuntu and Debian
+          #
           ubuntu|debian)
-
             packages=(
-              build-essential
-              cmake
-              pkg-config
-              file
-              git
-              ca-certificates
-              freeglut3-dev
-              libboost-dev
-              libcairo2-dev
-              libdeflate-dev
-              libgs-dev
-              liblzma-dev
-              libpixman-1-dev
-              libpng-dev
-              libtiff-dev
-              libpoppler-dev
-              libpoppler-cpp-dev
-              libncurses-dev
-              libbz2-dev
-              extra-cmake-modules
-              ghostscript
-              gzip
-              dpkg-dev
-              pandoc
-              qt6-base-dev
-              texlive
-              texlive-latex-extra
-              texlive-science
-              dvipng
-              latexmk
-              zip
-              xz-utils
+              "${common_packages[@]}"
+              build-essential dpkg-dev dvipng freeglut3-dev latexmk \
+              libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev \
+              liblzma-dev libncurses-dev libpixman-1-dev libpng-dev libpoppler-cpp-dev \
+              libpoppler-dev libtiff-dev pkg-config qt6-base-dev texlive-latex-extra \
+              texlive-science xz-utils zlib1g-dev
             )
-
+            # Ubuntu and Debian specific packages
             if [[ "$LINUX_DISTRO" == "ubuntu" ]]; then
               packages+=(libjpeg-turbo8-dev)
             else
               packages+=(libjpeg-dev libqt6opengl6-dev)
             fi
-
-            packages+=(zlib1g-dev)
-
-            "${SUDO[@]}" apt-get update
-
-            DEBIAN_FRONTEND=noninteractive \
-              "${SUDO[@]}" apt-get install -y "${packages[@]}"
+            ${SUDO[@]}" apt-get update
+            DEBIAN_FRONTEND=noninteractive "${SUDO[@]}" apt-get install -y "${packages[@]}"
             ;;
-
-          # --------------------------------------------
-          # Fedora
-          # --------------------------------------------
-
+          #
+          # -- Fedora
+          #
           fedora)
-
-            "${SUDO[@]}" dnf provides '*/docbook-to-man'
-
-            "${SUDO[@]}" dnf install -y \
-              gcc gcc-c++ make cmake pkgconf-pkg-config \
-              git ca-certificates file \
-              freeglut-devel \
-              boost-devel \
-              cairo-devel \
-              pandoc \
-              gzip \
-              libdeflate-devel \
-              ghostscript ghostscript-devel \
-              libjpeg-turbo-devel \
-              xz-devel \
-              pixman-devel \
-              libpng-devel \
-              libtiff-devel \
-              poppler-devel \
-              poppler-cpp-devel \
-              ncurses-devel \
-              bzip2-devel \
-              zlib-devel \
-              extra-cmake-modules \
-              qt6-qtbase-devel \
-              rpm-build \
-              texlive \
-              zip xz
+            packages=(
+              "${common_packages[@]}"
+              boost-devel bzip2-devel cairo-devel freeglut-devel gcc \
+              gcc-c++ ghostscript-devel libdeflate-devel libjpeg-turbo-devel libpng-devel \
+              libtiff-devel make ncurses-devel pixman-devel pkgconf-pkg-config \
+              poppler-cpp-devel poppler-devel qt6-qtbase-devel rpm-build xz-devel \
+              zlib-devel
+            )
+            "${SUDO[@]}" dnf install -y "${packages[@]}"
             ;;
-
-          # --------------------------------------------
-          # openSUSE
-          # --------------------------------------------
-
-          opensuse-tumbleweed|opensuse-leap)
-
-
+          #
+          # -- openSUSE
+          #
+          opensuse-tumbleweed|opensuse-leap|opensuse)
+            packages=(
+              "${common_packages[@]}"
+              boost-devel cairo-devel freeglut-devel gcc gcc-c++ \
+              ghostscript-devel libbz2-devel libcurl-devel libdeflate-devel libjpeg8-devel \
+              libpixman-1-0-devel libpng16-devel libpoppler-devel libtiff-devel make \
+              ncurses-devel pkg-config qt6-base-devel rpm-build xz-devel \
+              zlib-devel
+            )
             "${SUDO[@]}" zypper --non-interactive refresh
-
             "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
-
-            "${SUDO[@]}" zypper --non-interactive install \
-              gcc gcc-c++ make cmake pkg-config \
-              git ca-certificates file \
-              freeglut-devel \
-              boost-devel \
-              cairo-devel \
-              pandoc \
-              gzip \
-              libcurl-devel \
-              libdeflate-devel \
-              ghostscript ghostscript-devel \
-              libjpeg8-devel \
-              xz-devel \
-              libpixman-1-0-devel \
-              libpng16-devel \
-              libtiff-devel \
-              libpoppler-devel \
-              ncurses-devel \
-              libbz2-devel \
-              zlib-devel \
-              extra-cmake-modules \
-              qt6-base-devel \
-              rpm-build \
-              file \
-              texlive \
-              zip xz
-
-            "${SUDO[@]}" zypper info --requires libcurl-devel
-            "${SUDO[@]}" zypper search --requires --match-exact libcurl-devel
-
+            "${SUDO[@]}" zypper --non-interactive install "${packages[@]}"
             ;;
-
+          *)
+            echo "Unsupported Linux distribution: $LINUX_DISTRO" >&2
+            exit 1
+            ;;
         esac
-
-    # --------------------------------------------------
-    # Configure build arguments
-    # --------------------------------------------------
-
-    - name: Configure build arguments
+    #
+    # -- Configure build arguments
+    #
+    - name: Configure & Run CMake
       shell: bash
-      env:
-        env:
-        BUILD_TYPE: ${{ inputs.build-type }}
-        INSTALL_PREFIX: ${{ inputs.install-prefix }}
-        BUILD_TESTS: ${{ inputs.build-tests }}
-        BUILD_GUI: ${{ inputs.build-gui }}
-        BUILD_MANIP: ${{ inputs.build-manip }}
-        BUILD_MANPAGES: ${{ inputs.build-manpages }}
-        INSTALL_EXAMPLES: ${{ inputs.install-examples }}
-        EXAMPLES_LIBRARY_PATH: ${{ inputs.examples-library-path }}
-        USER_MANUAL_PATH: ${{ inputs.user-manual-path }}
       run: |
         set -euxo pipefail
-
-        : > configure.args
-        : > build.args
-
-        {
-          echo "-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
-          echo "-DBUILD_TESTING=$BUILD_TESTS"
-          echo "-DBUILD_GUI=$BUILD_GUI"
-          echo "-DBUILD_MANIP=$BUILD_MANIP"
-          echo "-DBUILD_MANPAGES=$BUILD_MANPAGES"
-          echo "-DWITH_GHOSTSCRIPT_LIBRARY=ON"
-          echo "-DINSTALL_EXAMPLES=$INSTALL_EXAMPLES"
-          echo "-DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"
-        } >> configure.args
-
-        if [[ -n "$EXAMPLES_LIBRARY_PATH" ]]; then
-          echo "-DGLE_EXAMPLES_LIBRARY_PATH=$EXAMPLES_LIBRARY_PATH" \
-            >> configure.args
+        manualPath=""
+        examplesPath=""
+        installExamples="OFF"
+        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+        if [[ "$MODE" == "package" ]]; then
+          manualPath="$GITHUB_WORKSPACE/gle-manual"
+          examplesPath="$GITHUB_WORKSPACE/gle-library"
+          installExamples="ON"
         fi
-
-        if [[ -n "$USER_MANUAL_PATH" ]]; then
-          echo "-DGLE_USER_MANUAL_PATH=$USER_MANUAL_PATH" \
-            >> configure.args
-        fi
-
-        echo "--parallel $(nproc)" >> build.args
-
-    # --------------------------------------------------
-    # Configure CMake
-    # --------------------------------------------------
-
-    - name: Configure CMake
-      shell: bash
-      run: |
-        set -euo pipefail
-        xargs -t < configure.args cmake -S src -B build
-
-    # --------------------------------------------------
-    # Build GLE
-    # --------------------------------------------------
-
+        cmakeArgs=(
+          -S src
+          -B build
+          "-DCMAKE_BUILD_TYPE=$INPUT_BUILD_TYPE"
+          "-DCMAKE_INSTALL_PREFIX=$stageDir"
+          "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
+          "-DGLE_USER_MANUAL_PATH=$manualPath"
+          "-DINSTALL_EXAMPLES=$installExamples"
+          -DBUILD_TESTING=ON
+          -DBUILD_MANIP=ON
+          -DBUILD_MANPAGES=ON
+          -DBUILD_DEV_TOOLS=OFF
+          -DINSTALL_DEV_TOOLS=OFF
+        )
+        cmake "${cmakeArgs[@]}"
+    #
+    # -- Build GLE
+    #
     - name: Build GLE
       shell: bash
       run: |
         set -euo pipefail
-        xargs -t < build.args cmake --build build --config ${{ inputs.build-type }}
-
-    # --------------------------------------------------
-    # Install GLE into staging directory
-    # --------------------------------------------------
-
+        cmake --build build --config $INPUT_BUILD_TYPE
+    #
+    # -- Install GLE into staging directory
+    #
     - name: Install GLE
       shell: bash
       run: |
         set -euo pipefail
-
-        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/destroot}" \
-          cmake --install build --config ${{ inputs.build-type }}
+        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
+          cmake --install build --config $INPUT_BUILD_TYPE

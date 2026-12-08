@@ -34,6 +34,8 @@ jobs:
           triplet: x64-windows-static-release
           build-type: Release
           mode: build
+          staging-dir: ${{env.STAGING_DIR}}
+          pacakging-dir: ${{env.PACKAGING_DIR}}
 
       - name: Upload GLE Binaries
         uses: actions/upload-artifact@v7
