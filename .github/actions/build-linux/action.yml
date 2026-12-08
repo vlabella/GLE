@@ -225,7 +225,7 @@ runs:
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
-        export PATH=${{github.workspace}}/$INPUT_STAGING_DIR/usr/bin:$PATH
+        export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
         make -f Makefile.gcc
         DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
         cmake --install "$GITHUB_WORKSPACE/build" \
