@@ -59,8 +59,7 @@ runs:
       env:
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
-       $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
-
+        $nugetPath = & "$env:MY_VCPKG_ROOT/vcpkg" fetch nuget
         $nugetArgs = @(
           "sources", "Add",
           "-Name", "github",
@@ -69,7 +68,6 @@ runs:
           "-Password", $env:GLE_NUGET_CACHE_PAT,
           "-StorePasswordInClearText"
         )
-
         & $nugetPath @nugetArgs
 
     - name: Setup Ghostscript
@@ -84,11 +82,11 @@ runs:
         repository: vlabella/gle-manual
         path: gle-manual
 
-    - name: Checkout GLE examples
+    - name: Checkout GLE library
       if: inputs.mode == 'package'
       uses: actions/checkout@v7
       with:
-        repository: vlabella/gle-examples
+        repository: vlabella/gle-library
         path: gle-library
 
     # --------------------------------------------------
