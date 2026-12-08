@@ -203,7 +203,9 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.MACOS_DISTRO }}-${{ env.MACOS_VERSION }}-${{ env.MACOS_ARCH }}
-        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
+        path: |
+          ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
+          !${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/_CPack_Packages/**
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
