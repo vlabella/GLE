@@ -222,7 +222,7 @@ runs:
       shell: cmd
       run: |
         nmake /nologo -f Makefile.vc GLE_TOP="${{ github.workspace }}\%INPUT_STAGING_DIR%"
-        cmake --install %GITHUB_WORKSPACE%/build --config %INPUT_BUILD_TYPE% --component UserManual
+        cmake --install %GITHUB_WORKSPACE%\build --config %INPUT_BUILD_TYPE% --component UserManual
 
     # upload binary artifacts and build log if desired
     - name: Upload GLE Binaries as Artifacts - not a distribution

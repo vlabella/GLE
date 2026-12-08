@@ -13,121 +13,46 @@ on:
     types: [release]
 env:
   BUILD_TYPE: Release
-  PACKAGING_DIR: ${{ github.workspace }}/packaging
-  DESTDIR: ${{ github.workspace }}/destroot
-  INSTALL_PREFIX: /usr
+  STAGING_DIR: stage
+  PACKAGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
 permissions:
   contents: write
-jobs:
-  package:
-    name: Package Fedora ${{ matrix.runner }}
 
+jobs:
+  build:
+    name: Build ${{ matrix.image }} on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        runner:
-          - ubuntu-24.04
-          - ubuntu-24.04-arm
+        include:
+          - {runner: ubuntu-latest, image: fedora:42}
+          - {runner: ubuntu-24.04-arm, image: fedora:42}
+          - {runner: ubuntu-latest, image: fedora:43}
+          - {runner: ubuntu-24.04-arm, image: fedora:43}
 
     runs-on: ${{ matrix.runner }}
 
     container:
-      image: fedora:45
+      image: ${{ matrix.image }}
 
     defaults:
       run:
         shell: bash
-
     steps:
-      - name: Install checkout prerequisites
-        run: |
-          dnf install -y git ca-certificates
 
       - name: Checkout GLE
         uses: actions/checkout@v7
 
-      - name: Checkout GLE Library
-        uses: actions/checkout@v7
-        with:
-          repository: vlabella/gle-library
-          path: gle-library
-      - name: Checkout GLE Manual
-        uses: actions/checkout@v7
-        with:
-          repository: vlabella/gle-manual
-          path: gle-manual
-
-      - name: Build GLE
+      - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          install-examples: 'ON'
-          examples-library-path: ${{ github.workspace }}/gle-library
-          user-manual-path: ${{ github.workspace }}/gle-manual
-
-      - name: Build GLE manual using staged executable
-        working-directory: ${{ github.workspace }}/gle-manual
-        run: |
-          set -euo pipefail
-          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
-          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
-          make -f Makefile.gcc
-
-      - name: Refresh FHS staging after manual generation
-        run: |
-          set -euo pipefail
-          DESTDIR="${DESTDIR}" cmake --install build --config ${{ env.BUILD_TYPE }}
-
-      - name: Install packaging utilities
-        run: |
-          set -euo pipefail
-          dnf install -y rpm-build file zip xz
-
-      - name: Create RPM package
-        working-directory: ${{ github.workspace }}/build
-        env:
-          DESTDIR: ""
-        run: |
-          set -euo pipefail
-
-          mkdir -p "$PACKAGING_DIR"
-
-          cpack -G RPM \
-            -C "$BUILD_TYPE" \
-            -B "$PACKAGING_DIR"
-
-      - name: Create standalone archives
-        run: |
-          set -euo pipefail
-          PACKAGE_NAME=$(cat build/gle-package-name.txt)
-          test -n "$PACKAGE_NAME"
-          mkdir -p $PACKAGING_DIR
-          bash scripts/fhs-to-standalone.sh \
-            "${DESTDIR}${INSTALL_PREFIX}" \
-            "$PACKAGING_DIR/$PACKAGE_NAME" \
-            gz,xz,zip true
-
-      - name: Copy build report to packaging
-        shell: bash
-        run: |
-            set -euo pipefail
-            mkdir -p $PACKAGING_DIR
-            cp "${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
-               "$PACKAGING_DIR"
-
-      - name: Upload distributables
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Distributables Fedora ${{ matrix.runner }}
-          path: ${{ env.PACKAGING_DIR }}/*
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+          mode: package
+          build-type: ${{env.BUILD_TYPE}}
+          staging-dir: ${{env.STAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
       - name: Upload packages to release only if releasing
         if: ${{ github.event_name == 'repository_dispatch' }}

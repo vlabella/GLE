@@ -7,14 +7,16 @@ on:
     types: [release]
 env:
   BUILD_TYPE: Release
-  PACKAGING_DIR: ${{ github.workspace }}/packaging
-  DESTDIR: ${{ github.workspace }}/destroot
-  INSTALL_PREFIX: /usr/local
+  STAGING_DIR: stage
+  PACKAGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
 permissions:
   contents: write
+
 jobs:
-  package:
-    name: Package Ubuntu ${{ matrix.runner }}
+  build:
+    name: Build on ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,68 +38,11 @@ jobs:
       - name: Build and stage GLE
         uses: ./.github/actions/build-linux
         with:
-          build-type: ${{ env.BUILD_TYPE }}
-          install-prefix: ${{ env.INSTALL_PREFIX }}
-          build-tests: 'ON'
-          build-gui: 'ON'
-          build-manip: 'ON'
-          build-manpages: 'ON'
-          install-examples: 'ON'
-          examples-library-path: ${{ github.workspace }}/gle-library
-          user-manual-path: ${{ github.workspace }}/gle-manual
-
-      - name: Build GLE manual using staged executable
-        working-directory: ${{ github.workspace }}/gle-manual
-        run: |
-          set -euo pipefail
-          export PATH="${DESTDIR}${INSTALL_PREFIX}/bin:$PATH"
-          export GLE_TOP="${DESTDIR}${INSTALL_PREFIX}/share/gle-graphics"
-          make -f Makefile.gcc
-
-      - name: Refresh FHS staging after manual generation
-        run: |
-          set -euo pipefail
-          DESTDIR="${DESTDIR}" cmake --install build --config ${{ env.BUILD_TYPE }}
-
-      - name: Install packaging utilities
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y zip xz-utils file
-
-      - name: Create Debian package
-        working-directory: ${{ github.workspace }}/build
-        run: |
-          set -euo pipefail
-          mkdir -p "$PACKAGING_DIR"
-          cpack -G DEB -C ${{ env.BUILD_TYPE }} -B "$PACKAGING_DIR"
-
-      - name: Create standalone archives
-        run: |
-          set -euo pipefail
-          PACKAGE_NAME=$(cat build/gle-package-name.txt)
-          test -n "$PACKAGE_NAME"
-          mkdir -p $PACKAGING_DIR
-          bash scripts/fhs-to-standalone.sh \
-            "${DESTDIR}${INSTALL_PREFIX}" \
-            "$PACKAGING_DIR/$PACKAGE_NAME" \
-            gz,xz,zip true
-
-      - name: Copy build report to packaging
-        shell: bash
-        run: |
-            mkdir -p $PACKAGING_DIR
-            cp "${DESTDIR}${INSTALL_PREFIX}/share/doc/gle-graphics/gle-build-report-"*.txt \
-               "$PACKAGING_DIR"
-
-      - name: Upload GLE GLE Build Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: GLE Distributables Ubuntu ${{ matrix.runner }}
-          path: ${{ env.PACKAGING_DIR }}/*
-          if-no-files-found: error
-          retention-days: 0
-          compression-level: 0
+          mode: package
+          build-type: ${{env.BUILD_TYPE}}
+          staging-dir: ${{env.STAGING_DIR}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
       - name: Upload Packages to Release
         if: ${{ github.event_name == 'repository_dispatch' }}
