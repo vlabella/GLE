@@ -172,10 +172,10 @@ runs:
         $manualPath = ""
         $examplesPath = ""
         $installExamples = "OFF"
-        $stageDir = Join-Path $env:GITHUB_WORKSPACE $env:INPUT_STAGING_DIR
+        $stageDir = Join-Path $env:WS $env:INPUT_STAGING_DIR
         if ($env:INPUT_MODE -eq "package") {
-            $manualPath = "$env:GITHUB_WORKSPACE/gle-manual"
-            $examplesPath = "$env:GITHUB_WORKSPACE/gle-library"
+            $manualPath = "$env:WS/gle-manual"
+            $examplesPath = "$env:WS/gle-library"
             $installExamples = "ON"
         }
         $staticRuntime = "OFF"
@@ -187,7 +187,7 @@ runs:
             "-B", "build",
             "-DCMAKE_TOOLCHAIN_FILE=$env:MY_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
             "-DVCPKG_TARGET_TRIPLET=$env:INPUT_TRIPLET",
-            "-DGHOSTPDL_ROOT=$env:GITHUB_WORKSPACE/ghostpdl",
+            "-DGHOSTPDL_ROOT=$env:WS/ghostpdl",
             "-DMSVC_USE_STATIC_RUNTIME=$staticRuntime",
             "-DCMAKE_INSTALL_PREFIX=$stageDir",
             "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
