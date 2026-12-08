@@ -177,7 +177,7 @@ runs:
             "-DVCPKG_TARGET_TRIPLET=$env:TRIPLET",
             "-DGHOSTPDL_ROOT=$env:GITHUB_WORKSPACE/ghostpdl",
             "-DMSVC_USE_STATIC_RUNTIME=$staticRuntime",
-            "-DCMAKE_INSTALL_PREFIX=$stageDir,
+            "-DCMAKE_INSTALL_PREFIX=$stageDir",
             "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
             "-DGLE_USER_MANUAL_PATH=$manualPath",
             "-DINSTALL_EXAMPLES=$installExamples",
@@ -190,7 +190,6 @@ runs:
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
         }
-
     - name: Build GLE
       shell: cmd
       env:
