@@ -395,6 +395,7 @@ install(FILES
 	${GLE_USER_MANUAL_PATH}/gle-manual.pdf
 	CONFIGURATIONS Release Debug
 	DESTINATION "$<IF:$<PLATFORM_ID:Windows>,doc,${CMAKE_INSTALL_DOCDIR}>"
+	COMPONENT UserManual
 	OPTIONAL
 )
 #

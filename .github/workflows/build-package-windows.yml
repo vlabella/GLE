@@ -33,6 +33,7 @@ jobs:
           staging-dir: ${{env.STAGING_DIR}}
           pacakging-dir: ${{env.PACKAGING_DIR}}
 
+      # -- Upload artifacts
       - name: Upload GLE Binaries
         uses: actions/upload-artifact@v7
         with:
@@ -51,11 +52,6 @@ jobs:
           retention-days: 0
           compression-level: 0
 
-      # --------------------------------------------------
-      # Upload packages
-      # --------------------------------------------------
-
-      # Keep manual as a separate Actions artifact
       - name: Upload GLE Manual PDF
         uses: actions/upload-artifact@v7
         with:
@@ -74,6 +70,7 @@ jobs:
           retention-days: 0
           compression-level: 0
 
+        # -- Upload To Release - everything in packaging folder
       - name: Upload Packages to Release
         if: ${{ github.event_name == 'repository_dispatch' }}
         uses: svenstaro/upload-release-action@v2
