@@ -297,7 +297,7 @@ runs:
         docDir="$stageDir/usr/share/doc/gle-graphics"
         cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
         cp "$docDir/ChangeLog.txt" "$packageDir/"
-        cp "$docDir/*build-report*.txt" "$packageDir/"
+        cp "$docDir/"*build-report*.txt "$packageDir/"
 
     - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
