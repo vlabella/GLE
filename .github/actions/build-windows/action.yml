@@ -1,6 +1,12 @@
 #
 # -- Composite action: Build GLE on Windows
 #
+#        W   W III N   N DDDD   OOO  W   W  SSS
+#        W   W  I  NN  N D   D O   O W   W S
+#        W W W  I  N N N D   D O   O W W W  SSS
+#        WW WW  I  N  NN D   D O   O WW WW     S
+#        W   W III N   N DDDD   OOO  W   W SSSS
+#
 #    Supports Windows x64 using MSVC and vcpkg.
 #    Uses PowerShell and forward-slash paths for CMake compatibility.
 #

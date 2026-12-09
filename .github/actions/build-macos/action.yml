@@ -1,6 +1,12 @@
 #
 # -- Composite action: Build GLE on macOS
 #
+#         M   M  AAA   CCC   OOO   SSS
+#         MM MM A   A C   C O   O S
+#         M M M AAAAA C     O   O  SSS
+#         M   M A   A C   C O   O     S
+#         M   M A   A  CCC   OOO  SSSS
+#
 #    Supports Intel (x64) and Apple Silicon (ARM64).
 #    Uses Homebrew for dependencies.
 #

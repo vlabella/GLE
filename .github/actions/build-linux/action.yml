@@ -1,6 +1,12 @@
 #
 # -- Composite action: Build GLE on Linux
 #
+#         L     III N   N U   U X   X
+#         L      I  NN  N U   U  X X
+#         L      I  N N N U   U   X
+#         L      I  N  NN U   U  X X
+#         LLLLL III N   N  UUU  X   X
+#
 #    Supports Ubuntu, Debian, Fedora, and openSUSE.
 #    Supports x64 and ARM64 architectures.
 #    Uses the distribution's native package manager.
