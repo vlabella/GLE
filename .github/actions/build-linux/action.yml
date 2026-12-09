@@ -1,21 +1,41 @@
 #
 # -- Composite action: Build GLE on Linux
 #
-#    Supports Ubuntu, Debian, openSuse. Fedora
-#    Supports x64 and ARM64
-#    mode=build:   Build and install GLE
-#    mode=package: Build GLE, manual, and distribution packages
+#    Supports Ubuntu, Debian, Fedora, and openSUSE.
+#    Supports x64 and ARM64 architectures.
+#    Uses the distribution's native package manager.
 #
-#    $GITHUB_WORKSPACE/
-#    ├── gle/
-#    │   ├── src/
-#    │   ├── build/
-#    │   └── cpack-output/
-#    ├── gle-manual/
-#    ├── gle-library/
-#    ├── stage/     <- executable gle installation
-#    └── packaging/ <- all packages and docs go here
-
+#    Build modes:
+#      build   - Build and install GLE into the staging directory.
+#      package - Build GLE, manual, examples, and distribution packages.
+#
+#    Optional features:
+#      build-gui      - Build the Qt 6 GUI (qgle).
+#      build-manip    - Build the manip utility.
+#      build-manual   - Build the manual in build mode.
+#      build-manpages - Build and install man pages.
+#      build-tests    - Build GLE tests.
+#      upload-artifacts - Upload staged binaries and build reports.
+#
+#    Packaging:
+#      Ubuntu/Debian - DEB packages
+#      Fedora/openSUSE - RPM packages
+#      All distributions - Standalone compressed archives
+#
+#    Workspace layout (default):
+#
+#      $GITHUB_WORKSPACE/
+#      ├── gle/             <- GLE repository
+#      │   ├── src/
+#      │   ├── build/
+#      │   └── cpack-output/
+#      ├── gle-manual/      <- Manual repository (when needed)
+#      ├── gle-library/     <- Examples/library repository (when needed)
+#      ├── stage/           <- Staged GLE installation
+#      └── packaging/       <- Distribution packages and documentation
+#
+#    Repository, staging, and packaging directories are configurable.
+#
 name: Build GLE Linux
 description: Configure, build, and install GLE on any Linux Distro
 

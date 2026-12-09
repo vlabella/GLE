@@ -1,20 +1,39 @@
 #
 # -- Composite action: Build GLE on macOS
 #
-#    Supports Intel and Apple Silicon
+#    Supports Intel (x64) and Apple Silicon (ARM64).
+#    Uses Homebrew for dependencies.
 #
-#    mode=build:   Build and install GLE
-#    mode=package: Build GLE, manual, and distribution packages
+#    Build modes:
+#      build   - Build and install GLE into the staging directory.
+#      package - Build GLE, manual, examples, and distribution packages.
 #
-#    $GITHUB_WORKSPACE/
-#    ├── gle/
-#    │   ├── src/
-#    │   ├── build/
-#    │   └── cpack-output/
-#    ├── gle-manual/
-#    ├── gle-library/
-#    ├── stage/     <- executable gle installation
-#    └── packaging/ <- all packages and docs go here
+#    Optional features:
+#      build-gui        - Build the Qt 6 GUI (qgle).
+#      build-manip      - Build the manip utility.
+#      build-manual     - Build the manual in build mode.
+#      build-manpages   - Build and install man pages.
+#      build-tests      - Build GLE tests.
+#      upload-artifacts - Upload staged binaries and build reports.
+#
+#    Packaging:
+#      DragNDrop (DMG) - macOS disk image distribution
+#      Standalone compressed archives
+#
+#    Workspace layout (default):
+#
+#      $GITHUB_WORKSPACE/
+#      ├── gle/             <- GLE repository
+#      │   ├── src/
+#      │   ├── build/
+#      │   └── cpack-output/
+#      ├── gle-manual/      <- Manual repository (when needed)
+#      ├── gle-library/     <- Examples/library repository (when needed)
+#      ├── stage/           <- Staged GLE installation
+#      └── packaging/       <- Distribution packages and documentation
+#
+#    Repository, staging, and packaging directories are configurable.
+#
 
 name: Build GLE macOS
 description: Configure, build, and install GLE on macOS

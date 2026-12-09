@@ -1,18 +1,53 @@
 #
 # -- Composite action: Build GLE on Windows
 #
-#    mode=build:   Build and install GLE
-#    mode=package: Build GLE, manual, and distribution packages
+#    Supports Windows x64 using MSVC and vcpkg.
+#    Uses PowerShell and forward-slash paths for CMake compatibility.
 #
-#    $GITHUB_WORKSPACE/
-#    ├── gle/
-#    │   ├── src/
-#    │   ├── build/
-#    │   └── cpack-output/
-#    ├── gle-manual/
-#    ├── gle-library/
-#    ├── stage/     <- executable gle installation
-#    └── packaging/ <- all packages and docs go here
+#    Build modes:
+#      build   - Build and install GLE into the staging directory.
+#      package - Build GLE, manual, examples, and distribution packages.
+#
+#    Optional features:
+#      build-gui      - Build the Qt 6 GUI (qgle).
+#      build-manip    - Currently forced OFF (ncurses unavailable).
+#      build-manual   - Build the manual in build mode.
+#      build-manpages - Currently disabled on Windows.
+#      build-tests    - Build GLE tests.
+#      upload-artifacts - Upload staged binaries and build reports.
+#
+#    vcpkg triplets:
+#      x64-windows-static-release    - Static libraries, static CRT (/MT).
+#      x64-windows-static-md-release - Static libraries, dynamic CRT (/MD).
+#
+#    Dependencies:
+#      vcpkg       - C/C++ libraries, including Qt 6
+#      Ghostscript - PostScript rendering
+#      MiKTeX      - Manual generation
+#      NSIS        - Windows installer generation
+#
+#    Packaging:
+#      NSIS - Windows executable installer
+#      ZIP  - Compressed distribution archive
+#      7Z   - 7-Zip distribution archive
+#
+#    Workspace layout (default):
+#
+#      $GITHUB_WORKSPACE/
+#      ├── gle/             <- GLE repository
+#      │   ├── src/
+#      │   ├── build/
+#      │   └── cpack-output/
+#      ├── gle-manual/      <- Manual repository (when needed)
+#      ├── gle-library/     <- Examples/library repository (when needed)
+#      ├── stage/           <- Staged GLE installation
+#      └── packaging/       <- Distribution packages and documentation
+#
+#    Additional paths:
+#      D:/vp/              <- vcpkg installation (short path)
+#      $GITHUB_WORKSPACE/ghostpdl/ <- Ghostscript source
+#
+#    Repository, staging, and packaging directories are configurable.
 #
 name: Build GLE Windows
 description: Configure, build, and install GLE on Windows
