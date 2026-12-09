@@ -247,7 +247,7 @@ Building on windows requires [Visual Studio](https://visualstudio.microsoft.com/
         -DVCPKG_TARGET_TRIPLET=x64-windows-release
         -DGHOSTPDL_ROOT=/path/to/ghostpdl
         -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
-        -DGLE_USER_MANUAL_PATH="/path/to/gle-manual"
+        -DGLE_USER_MANUAL_PATH="/path/to/gle-manual.pdf"
         -DECM_DIR="<VCPKGROOT>/installed/x64-windows/share/ECM"
 	```
 
