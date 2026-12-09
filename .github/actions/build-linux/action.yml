@@ -127,7 +127,7 @@ runs:
 
         source /etc/os-release
         [[ "$ID" == "NotpineForGHA" ]] && ID="alpine"
-       
+
         case "$INPUT_MODE" in
           build|package) ;;
           *)
@@ -287,6 +287,12 @@ runs:
               if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                   packages+=(qt6-base)
               fi
+              if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
+                  packages+=(
+                      texlive-basic texlive-latex texlive-latexextra
+                      texlive-mathscience texlive-pictures texlive-binextra
+                  )
+              fi
               "${SUDO[@]}" pacman -Syu --noconfirm --needed "${packages[@]}"
               ;;
           #
@@ -303,6 +309,12 @@ runs:
               )
               if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                   packages+=(qt6-qtbase-dev)
+              fi
+              if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
+                  packages+=(
+                      texlive texlive-latexextra
+                      texlive-mathscience texlive-pictures
+                  )
               fi
               "${SUDO[@]}" apk add --no-cache "${packages[@]}"
               ;;

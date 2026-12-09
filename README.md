@@ -21,66 +21,90 @@ Clone the GLE repository or download and unpack the source code.
 For a complete installation with documentation, examples, and include files download (or clone) the [gle-library](https://github.com/vlabella/gle-library) and latest [gle-manual.pdf](https://github.com/vlabella/GLE/releases/latest).  Place them in separate locations and pass the `GLE_EXAMPLES_LIBRARY_PATH` and `GLE_USER_MANUAL_PATH` options in the initial call to cmake.  For example `-DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library -DGLE_USER_MANUAL_PATH=/path/to/gle-manual`.
 
 
-
-
-
 ### Building on Linux
 
 Building on linux requires the gcc compiler and the standard C/C++ libraries.
 
 1. Install the needed packages
 
-	#### Debian & Linux Mint Debian Edition
-
-	Depending on the Debian release, either `libjpeg-turbo8-dev` or `libjpeg62-turbo-dev` maybe available. Linux Mint only provides libjpeg62-turbo-dev.
+	#### Debian
 
 	```shell
-	sudo apt install cmake freeglut3-dev libboost-dev libcairo2-dev libdeflate-dev libgs-dev 
-	libjpeg62-turbo-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev zlib1g-dev qt6-base-dev 
-	libpoppler-dev libpoppler-cpp-dev libpoppler-glib-dev libpoppler-qt6-dev libglib2.0-dev 
-	extra-cmake-modules
+	sudo apt-get update
+	sudo apt-get install -y ca-certificates cmake file git ghostscript gzip zip pandoc 
+    build-essential dpkg-dev freeglut3-dev 
+    libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev 
+    libjpeg-dev liblzma-dev libncurses-dev libpixman-1-dev 
+    libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
+    pkg-config xz-utils zlib1g-dev extra-cmake-modules 
+    qt6-base-dev 
+    dvipng latexmk texlive texlive-latex-extra texlive-science
 	```
 
-	#### Ubuntu (22.04 / 24.04)
+	#### Ubuntu
 
 	```shell
-	sudo apt-get install cmake freeglut3-dev libboost-dev libcairo-dev libdeflate-dev libgs-dev 
-	libjpeg-turbo8-dev liblzma-dev libpixman-1-dev libpng-dev libtiff-dev libz-dev qt6-base-dev 
-	libpoppler-dev libpoppler-cpp-dev libpoppler-glib-dev libpoppler-qt6-dev libglib2.0-dev 
-	extra-cmake-modules
+	sudo apt-get install -y 
+    ca-certificates cmake file git ghostscript gzip zip pandoc build-essential dpkg-dev freeglut3-dev
+    libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev libjpeg-turbo8-dev liblzma-dev libncurses-dev 
+    libpixman-1-dev libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
+    pkg-config xz-utils zlib1g-dev extra-cmake-modules qt6-base-dev 
+    dvipng latexmk texlive texlive-latex-extra texlive-science
     ```
-    #### Fedora / RHEL / Rocky / Alma Linux
+    #### Fedora
 
     ```shell
-    sudo dnf install cmake freeglut-devel boost-devel cairo-devel libdeflate-devel ghostscript-devel 
-    libjpeg-turbo-devel xz-devel pixman-devel libpng-devel libtiff-devel zlib-devel qt6-qtbase-devel 
-    poppler-devel poppler-cpp-devel mesa-libGL-devel 
-  	extra-cmake-modules
+    sudo dnf install -y  ca-certificates cmake file git ghostscript gzip zip pandoc 
+    boost-devel bzip2-devel cairo-devel freeglut-devel 
+    gcc gcc-c++ ghostscript-devel libdeflate-devel 
+    libjpeg-turbo-devel libpng-devel libtiff-devel make 
+    ncurses-devel pixman-devel pkgconf-pkg-config 
+    poppler-cpp-devel poppler-devel rpm-build xz-devel 
+    zlib-devel extra-cmake-modules qt6-qtbase-devel 
+    texlive texlive-collection-latexextra 
+    texlive-collection-mathscience texlive-dvipng latexmk
     ```
 
-    #### Arch Linux / Manjaro
+    #### Arch Linux
 
     ```shell
-    sudo pacman -S cmake freeglut boost cairo libdeflate ghostscript libjpeg-turbo xz pixman 
-    libpng libtiff zlib qt6-base poppler
-    extra-cmake-modules
+    sudo pacman -Syu --needed 
+    ca-certificates cmake file git ghostscript gzip zip pandoc 
+    base-devel boost bzip2 cairo curl freeglut gcc 
+    libdeflate libjpeg-turbo libpng libtiff ncurses pixman 
+    pkgconf poppler xz zlib extra-cmake-modules qt6-base 
+    texlive-basic texlive-bin texlive-latex texlive-latexextra 
+    texlive-mathscience
     ```
 
     #### openSUSE (Leap / Tumbleweed)
 
 	```shell
-    sudo zypper install cmake freeglut-devel boost-devel cairo-devel libdeflate-devel 
-    ghostscript-devel libjpeg8-devel xz-devel pixman-devel libpng-devel libtiff-devel 
-    zlib-devel qt6-base-devel poppler-devel poppler-cpp-devel 
-  	extra-cmake-modules
+    sudo zypper refresh
+	sudo zypper install --replacefiles libcurl4
+	sudo zypper install 
+    ca-certificates cmake file git ghostscript gzip zip pandoc 
+    boost-devel cairo-devel freeglut-devel gcc gcc-c++ 
+    ghostscript-devel libbz2-devel libcurl-devel 
+    libdeflate-devel libjpeg8-devel libpixman-1-0-devel 
+    libpng16-devel libpoppler-devel libtiff-devel make 
+    ncurses-devel pkgconf-pkg-config rpm-build xz-devel 
+    zlib-devel kf6-extra-cmake-modules qt6-base-devel 
+    texlive texlive-collection-latexextra 
+    texlive-collection-mathscience texlive-dvipng texlive-latexmk
     ```
 
-    #### Gentoo
+	#### Alpine Linux
 
-	```shell
-    sudo emerge dev-util/cmake media-libs/freeglut dev-libs/boost x11-libs/cairo 
-    app-text/ghostscript-gpl media-libs/libjpeg-turbo sys-libs/zlib media-libs/libpng 
-    media-libs/tiff dev-qt/qtbase app-text/poppler
+    ```shell
+    sudo apk add --no-cache 
+    ca-certificates cmake file git ghostscript gzip zip pandoc 
+    build-base boost-dev bzip2-dev cairo-dev curl-dev 
+    freeglut-dev ghostscript-dev libdeflate-dev 
+    libjpeg-turbo-dev libpng-dev tiff-dev ncurses-dev 
+    pixman-dev pkgconf poppler-dev xz-dev zlib-dev 
+    extra-cmake-modules qt6-qtbase-dev 
+    texlive texmf-dist-latexextra
     ```
 
 2. Run cmake in the gle directory
@@ -103,7 +127,7 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	sudo cmake --install build
 	```
 
-Installation destinations are [FHS](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) compliant starting with version 4.3.9.  Binaries will be placed in `/usr/local/bin`. Font, config files, and includes will be in `/usr/local/share/gle-graphics` and documentation in `/usr/local/share/doc/gle-graphics`.  This can be altered with `CMAKE_INSTALL_PREFIX` and `DEVELOPER_INSTALLATION` options (see below).  For example, to install in `/usr` instead of `/usr/local` pass `-DMAKE_INSTAL_PREFIX=/usr` to the initial cmake call.
+Installation destinations are [FHS](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) compliant starting with version 4.3.9.  Binaries will be placed in `/usr/local/bin`. Font, config files, and includes will be in `/usr/local/share/gle-graphics` and documentation in `/usr/local/share/doc/gle-graphics`.  This can be altered with `CMAKE_INSTALL_PREFIX`. For example, to install in `/usr` instead of `/usr/local` pass `-DMAKE_INSTAL_PREFIX=/usr` to the initial cmake call.
 
 
 ### Building on Windows
