@@ -1,11 +1,21 @@
 #
 # -- Composite action: Build GLE on Linux
 #
-#    Supports Ubuntu and Debian opensuse and redhat
+#    Supports Ubuntu, Debian, openSuse. Fedora
 #    Supports x64 and ARM64
 #    mode=build:   Build and install GLE
 #    mode=package: Build GLE, manual, and distribution packages
 #
+#    $GITHUB_WORKSPACE/
+#    ├── gle/
+#    │   ├── src/
+#    │   ├── build/
+#    │   └── cpack-output/
+#    ├── gle-manual/
+#    ├── gle-library/
+#    ├── stage/
+#    └── packaging/
+
 name: Build GLE Linux
 description: Configure, build, and install GLE on any Linux Distro
 
@@ -107,6 +117,13 @@ runs:
             exit 1
             ;;
         esac
+        case "$INPUT_BUILD_TYPE" in
+          Release|Debug) ;;
+          *)
+            echo "Invalid build type: $INPUT_BUILD_TYPE (must be Release or Debug)" >&2
+            exit 1
+            ;;
+        esac
 
         GLE_DIR="$GITHUB_WORKSPACE/$INPUT_GLE_REPO_DIR"
 
@@ -151,9 +168,11 @@ runs:
         # -- Common Linux packages
         #
         common_packages=(
-          ca-certificates cmake  file git \
-          ghostscript gzip pandoc zip
+          ca-certificates cmake file git ghostscript gzip zip
         )
+        if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
+          packages+=(pandoc)
+        fi
         case "$LINUX_DISTRO" in
           #
           # -- Ubuntu and Debian
@@ -364,7 +383,7 @@ runs:
         cp "$docDir/ChangeLog.txt" "$GLE_PACKAGING_DIR/"
         cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/"
 
-    - name: Package - CPACK RPM / DEB
+    - name: Package - CPACK RPM / DEB & copy to pacakging dir
       if: inputs.mode == 'package'
       shell: bash
       run: |
@@ -391,7 +410,7 @@ runs:
         # -- store the outputs in packagin dir
         find "$GLE_CPACK_OUTPUT_DIR" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGING_DIR/" \;
 
-    - name: Package - flat compressed archives
+    - name: Package - flat compressed archives in packaging dir
       if: inputs.mode == 'package'
       shell: bash
       run: |

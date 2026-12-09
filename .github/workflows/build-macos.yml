@@ -2,11 +2,12 @@
 name: Build macOS
 on:
   workflow_dispatch:
-  repository_dispatch:
-    types: [release]
+ #  uncomment to run on push
+  #pull_request:
+  #push:
+  #  branches: [main]
 env:
   BUILD_TYPE: Release
-  STAGING_DIR: stage
   PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
@@ -16,26 +17,33 @@ permissions:
 jobs:
   build:
     name: Build on ${{ matrix.runner }}
+
     strategy:
       fail-fast: false
       matrix:
         runner:
           - macos-15-intel
           - macos-15
+
     runs-on: ${{ matrix.runner }}
+
     defaults:
       run:
         shell: bash
+
     steps:
+      # must checkout first to call the composite build action
       - name: Checkout GLE
         uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
 
       - name: Build and stage GLE
-        uses: ./.github/actions/build-macos
+        uses: ./gle/.github/actions/build-macos
         with:
           mode: build
           build-type: ${{env.BUILD_TYPE}}
-          staging-dir: ${{env.STAGING_DIR}}
           packaging-dir: ${{env.PACKAGING_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
