@@ -44,6 +44,11 @@ inputs:
     required: false
     default: "false"
 
+  source-dir:
+    description: "Directory containing the GLE repository if allready checked out"
+    required: false
+    default: "."
+
 runs:
   using: composite
 
@@ -76,6 +81,7 @@ runs:
         echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
+        echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
@@ -201,6 +207,7 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
+        gleDir="$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR"
         manualPath=""
         examplesPath=""
         installExamples="OFF"
@@ -211,8 +218,8 @@ runs:
           installExamples="ON"
         fi
         cmakeArgs=(
-          -S src
-          -B build
+          -S "$gleDir/src"
+          -B "$gleDir/build"
           "-DCMAKE_BUILD_TYPE=$INPUT_BUILD_TYPE"
           "-DCMAKE_INSTALL_PREFIX=/usr"
           "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
@@ -237,7 +244,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        cmake --build build --config $INPUT_BUILD_TYPE
+        cmake --build "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" --config $INPUT_BUILD_TYPE
     #
     # -- Install GLE into staging directory
     #
@@ -246,7 +253,7 @@ runs:
       run: |
         set -euo pipefail
         DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
-          cmake --install build --config $INPUT_BUILD_TYPE
+          cmake --install "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" --config $INPUT_BUILD_TYPE
 
     - name: Build & Install Manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -254,9 +261,10 @@ runs:
       working-directory: ${{github.workspace}}/gle-manual
       run: |
         export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
+        export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include${GLE_USRLIB:+:$GLE_USRLIB}"
         make -f Makefile.gcc
         DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
-        cmake --install "$GITHUB_WORKSPACE/build" \
+        cmake --install "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" \
           --config "$INPUT_BUILD_TYPE" \
           --component UserManual
 
@@ -303,7 +311,7 @@ runs:
             exit 1
             ;;
         esac
-        cpack --config build/CPackConfig.cmake \
+        cpack --config "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build/CPackConfig.cmake" \
           -G "$generators" \
           -C "$INPUT_BUILD_TYPE" \
           -B "$cpackDir"
@@ -326,8 +334,8 @@ runs:
         set -euxo pipefail
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
-        packageName="$(cat build/gle-package-name.txt)"
-        "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
+        packageName="$(cat "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build/gle-package-name.txt")"
+        "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/scripts/fhs-to-standalone.sh" \
           "$stageDir/usr" \
           "$packageDir/$packageName" \
           gz,xz,bz2,zip \
