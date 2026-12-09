@@ -131,6 +131,7 @@ runs:
       working-directory: ${{github.workspace}}/gle-manual
       run: |
         export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
+        export GLE_USRLIB=$GITHUB_WORKSPACE/gle-library/include
         make -f Makefile.gcc
         DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
         cmake --install "$GITHUB_WORKSPACE/build" \

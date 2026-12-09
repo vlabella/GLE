@@ -240,6 +240,7 @@ runs:
       working-directory: ${{ github.workspace }}/gle-manual
       shell: cmd
       run: |
+        set GLE_USRLIB=%GITHUB_WORKSPACE%\gle-library\include
         nmake /nologo -f Makefile.vc GLE_TOP="%GITHUB_WORKSPACE%\%INPUT_STAGING_DIR%"
         cmake --install %GITHUB_WORKSPACE%\build --config %INPUT_BUILD_TYPE% --component UserManual
 

@@ -87,7 +87,7 @@ runs:
         echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
         echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_MNAIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
