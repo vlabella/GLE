@@ -272,10 +272,6 @@ runs:
             "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
             "${SUDO[@]}" zypper --non-interactive install "${packages[@]}"
             ;;
-          *)
-            echo "Unsupported Linux distribution: $LINUX_DISTRO" >&2
-            exit 1
-            ;;
           #
           # -- Arch Linux
           #
@@ -308,6 +304,10 @@ runs:
                   packages+=(qt6-qtbase-dev)
               fi
               "${SUDO[@]}" apk add --no-cache "${packages[@]}"
+              ;;
+          *)
+              echo "Unsupported Linux distribution: $LINUX_DISTRO" >&2
+              exit 1
               ;;
         esac
 
