@@ -1,0 +1,69 @@
+#
+# Build & Package Alpine Linux
+# Native x64 and ARM64
+# CPack creates distribution packages
+# fhs-to-standalone.sh creates flat archives
+#
+name: Build Alpine
+
+on:
+  workflow_dispatch:
+  # uncomment to run on push
+  #pull_request:
+  #push:
+  #  branches: [main]
+
+env:
+  BUILD_TYPE: Release
+  PACKAGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} on ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, image: alpine:latest}
+          - {runner: ubuntu-24.04-arm, image: alpine:latest}
+
+    runs-on: ${{ matrix.runner }}
+
+    container:
+      image: ${{ matrix.image }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install bootstrap dependencies
+        run: apk add --no-cache bash git nodejs
+
+      - name: Checkout GLE
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
+
+      - name: Build and stage GLE
+        uses: ./gle/.github/actions/build-linux
+        with:
+          mode: pacakge
+          build-type: ${{ env.BUILD_TYPE }}
+          packaging-dir: ${{ env.PACKAGING_DIR }}
+          upload-artifacts: ${{ env.UPLOAD_ARTIFACTS }}
+
+      - name: Upload packages to release only if releasing
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ env.PACKAGING_DIR }}/*
+          tag: ${{ github.event.client_payload.tag }}

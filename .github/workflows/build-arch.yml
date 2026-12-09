@@ -1,0 +1,59 @@
+#
+# Build Arch Linux
+# Native x64
+# CPack creates distribution packages
+# fhs-to-standalone.sh creates flat archives
+#
+name: Build Arch Linux
+
+on:
+  workflow_dispatch:
+  # uncomment to run on push
+  #pull_request:
+  #push:
+  #  branches: [main]
+
+env:
+  BUILD_TYPE: Release
+  PACKAGING_DIR: packages
+  UPLOAD_ARTIFACTS: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} on ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, image: archlinux:latest}
+
+    runs-on: ${{ matrix.runner }}
+
+    container:
+      image: ${{ matrix.image }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install bootstrap dependencies
+        run: pacman -Syu --noconfirm --needed git nodejs
+
+      - name: Checkout GLE
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
+
+      - name: Build and stage GLE
+        uses: ./gle/.github/actions/build-linux
+        with:
+          mode: build
+          build-type: ${{ env.BUILD_TYPE }}
+          packaging-dir: ${{ env.PACKAGING_DIR }}
+          upload-artifacts: ${{ env.UPLOAD_ARTIFACTS }}

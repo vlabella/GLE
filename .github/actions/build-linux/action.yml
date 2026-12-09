@@ -276,6 +276,39 @@ runs:
             echo "Unsupported Linux distribution: $LINUX_DISTRO" >&2
             exit 1
             ;;
+          #
+          # -- Arch Linux
+          #
+          arch)
+              packages=(
+                  "${common_packages[@]}"
+                  base-devel boost bzip2 cairo curl freeglut gcc
+                  ghostscript libdeflate libjpeg-turbo libpng libtiff
+                  ncurses pixman pkgconf poppler xz zlib
+                  extra-cmake-modules
+              )
+              if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+                  packages+=(qt6-base)
+              fi
+              "${SUDO[@]}" pacman -Syu --noconfirm --needed "${packages[@]}"
+              ;;
+          #
+          # -- Alpine Linux
+          #
+          alpine)
+              packages=(
+                  "${common_packages[@]}"
+                  build-base boost-dev bzip2-dev cairo-dev curl-dev
+                  freeglut-dev ghostscript-dev libdeflate-dev
+                  libjpeg-turbo-dev libpng-dev tiff-dev
+                  ncurses-dev pixman-dev pkgconf poppler-dev
+                  xz-dev zlib-dev extra-cmake-modules
+              )
+              if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+                  packages+=(qt6-qtbase-dev)
+              fi
+              "${SUDO[@]}" apk add --no-cache "${packages[@]}"
+              ;;
         esac
 
     - name: Checkout GLE manual
@@ -410,7 +443,7 @@ runs:
         cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/"
 
     - name: Package - CPACK RPM / DEB & copy to pacakging dir
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' && !contains(fromJSON('["arch", "alpine"]'), env.LINUX_DISTRO)
       shell: bash
       run: |
         set -euxo pipefail
