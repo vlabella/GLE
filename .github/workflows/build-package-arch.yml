@@ -4,7 +4,7 @@
 # CPack creates distribution packages
 # fhs-to-standalone.sh creates flat archives
 #
-name: Build Arch Linux
+name: Build & Package Arch Linux
 
 on:
   workflow_dispatch:

@@ -4,7 +4,7 @@
 # CPack creates distribution packages
 # fhs-to-standalone.sh creates flat archives
 #
-name: Build Alpine
+name: Build & Package Alpine
 
 on:
   workflow_dispatch:
