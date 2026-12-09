@@ -116,21 +116,21 @@ This will build the makefiles used for building, installing and packaging GLE.
 	cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
 	```
 
-	**Note:** To create the complete GLE package, including examples, GLE include files, and the user manual, the following options must be specified during the initial CMake configuration:
+**Note:** To create the complete GLE package, including examples, GLE include files, and the user manual, the following options must be specified during the initial CMake configuration:
 
 	```shell
     -DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library
     -DGLE_USER_MANUAL_PATH=/path/to/gle-manual
     ```
 
-	Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. Because generating the manual requires a working GLE installation, including it requires two installation passes: one before generating the manual and another afterward.  The PDF user manual is not required for the operation of either GLE or its graphical user interface, QGLE. Both applications will function normally without it. However, QGLE includes a menu option for accessing the user manual, and this functionality requires the PDF to be installed in the expected location. The manual must also be installed to ensure its inclusion in the distributable packages.
+Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. Because generating the manual requires a working GLE installation, including it requires two installation passes: one before generating the manual and another afterward.  The PDF user manual is not required for the operation of either GLE or its graphical user interface, QGLE. Both applications will function normally without it. However, QGLE includes a menu option for accessing the user manual, and this functionality requires the PDF to be installed in the expected location. The manual must also be installed to ensure its inclusion in the distributable packages.
 
-	The GLE example library contains include files distributed with GLE that provide important extended functionality beyond the core scripting language. Installing the example library is optional and must be explicitly enabled through the corresponding CMake option. This ensures that the include files are installed in the appropriate location and included in distributable packages. Some scripts in the GLE user manual depend on these include files and may not function correctly if the example library is not installed.
+The GLE example library contains include files distributed with GLE that provide important extended functionality beyond the core scripting language. Installing the example library is optional and must be explicitly enabled through the corresponding CMake option. This ensures that the include files are installed in the appropriate location and included in distributable packages. Some scripts in the GLE user manual depend on these include files and may not function correctly if the example library is not installed.
 
-	The examples library and user manual can be obtained from their respective GitHub repositories:
+The examples library and user manual can be obtained from their respective GitHub repositories:
 
-	- **GLE Examples Library:** [vlabella/gle-library](https://github.com/vlabella/gle-library)
-	- **GLE User Manual:** [vlabella/gle-manual](https://github.com/vlabella/gle-manual)
+- **GLE Examples Library:** [vlabella/gle-library](https://github.com/vlabella/gle-library)
+- **GLE User Manual:** [vlabella/gle-manual](https://github.com/vlabella/gle-manual)
 
 3. Build GLE
 
