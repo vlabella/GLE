@@ -30,7 +30,6 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	#### Debian
 
 	```shell
-	sudo apt-get update
 	sudo apt-get install -y ca-certificates cmake file git ghostscript gzip zip pandoc 
     build-essential dpkg-dev freeglut3-dev 
     libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev 
@@ -45,9 +44,10 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 
 	```shell
 	sudo apt-get install -y 
-    ca-certificates cmake file git ghostscript gzip zip pandoc build-essential dpkg-dev freeglut3-dev
-    libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev libjpeg-turbo8-dev liblzma-dev libncurses-dev 
-    libpixman-1-dev libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
+    ca-certificates cmake file git ghostscript gzip zip pandoc build-essential 
+    dpkg-dev freeglut3-dev libboost-dev libbz2-dev libcairo2-dev libdeflate-dev 
+    libgs-dev libjpeg-turbo8-dev liblzma-dev libncurses-dev libpixman-1-dev 
+    libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
     pkg-config xz-utils zlib1g-dev extra-cmake-modules qt6-base-dev 
     dvipng latexmk texlive texlive-latex-extra texlive-science
     ```
@@ -80,7 +80,6 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
     #### openSUSE (Leap / Tumbleweed)
 
 	```shell
-    sudo zypper refresh
 	sudo zypper install --replacefiles libcurl4
 	sudo zypper install 
     ca-certificates cmake file git ghostscript gzip zip pandoc 
@@ -93,6 +92,8 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
     texlive texlive-collection-latexextra 
     texlive-collection-mathscience texlive-dvipng texlive-latexmk
     ```
+
+    Note: libcurl4 is needed and will replace libcurl4-mini
 
 	#### Alpine Linux
 
@@ -115,6 +116,18 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	-DGLE_USER_MANUAL_PATH=/path/to/gle-manual
 	```
 
+	**Note:** To create the complete GLE package, including examples, GLE include files, and the user manual, the following options must be specified during the initial CMake configuration:
+
+    -DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library
+    -DGLE_USER_MANUAL_PATH=/path/to/gle-manual
+
+	The PDF version of the user manual must already exist in the root directory specified by `GLE_USER_MANUAL_PATH`.
+
+	The examples library and user manual can be obtained from their respective GitHub repositories:
+
+	- **GLE Examples Library:** [vlabella/gle-library](https://github.com/vlabella/gle-library)
+	- **GLE User Manual:** [vlabella/gle-manual](https://github.com/vlabella/gle-manual)
+
 3. Build 
 
 	```
@@ -127,7 +140,52 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 	sudo cmake --install build
 	```
 
-Installation destinations are [FHS](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html) compliant starting with version 4.3.9.  Binaries will be placed in `/usr/local/bin`. Font, config files, and includes will be in `/usr/local/share/gle-graphics` and documentation in `/usr/local/share/doc/gle-graphics`.  This can be altered with `CMAKE_INSTALL_PREFIX`. For example, to install in `/usr` instead of `/usr/local` pass `-DMAKE_INSTAL_PREFIX=/usr` to the initial cmake call.
+#### Installation directories
+
+Starting with GLE 4.3.9, Linux installation directories follow the [Filesystem Hierarchy Standard (FHS)](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html). By default, files are installed in the following locations:
+
+- **Executables:** `/usr/local/bin`
+- **Fonts, configuration files, and includes:** `/usr/local/share/gle-graphics`
+- **Documentation:** `/usr/local/share/doc/gle-graphics`
+
+The installation prefix can be changed using `CMAKE_INSTALL_PREFIX` during CMake configuration. For example, to install under `/usr` instead of `/usr/local`:
+
+```shell
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+```
+
+Alternatively, the `DESTDIR` environment variable can be used to stage an installation in a separate directory without changing the configured installation prefix. This is particularly useful when creating distribution packages.
+
+For example:
+
+```shell
+DESTDIR=/tmp/gle-package cmake --install build
+```
+
+With `CMAKE_INSTALL_PREFIX=/usr`, this installs files under `/tmp/gle-package/usr` rather than directly into `/usr`.
+
+**Note:** `CMAKE_INSTALL_PREFIX` determines the final installation location, while `DESTDIR` prepends a temporary staging directory. They can be used together.
+
+
+5. Package (optional)
+
+Use **CPack** to generate a distributable Linux package of GLE.
+
+After successfully building GLE, run:
+
+```bash
+cd build
+cpack -G <package>
+```
+
+Replace `<package>` with the desired Linux package format:
+
+- `RPM` - Red Hat Package Manager (.rpm)
+- `DEB` - Debian package (.deb)
+
+**Note:** The appropriate packaging tools must be installed on the system.
 
 
 ### Building on Windows
