@@ -88,13 +88,9 @@ runs:
 
         $process = Start-Process `
           -FilePath $downloadPath `
-          -ArgumentList @("/S", "/D=$installPath") `
-          -PassThru
-
-        if (-not $process.WaitForExit(300000)) {
-          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-          throw "Ghostscript installation timed out after 5 minutes"
-        }
+          -ArgumentList "/S" `
+          -PassThru `
+          -Wait
 
         if ($process.ExitCode -ne 0) {
           throw "Ghostscript installation failed with exit code $($process.ExitCode)"
