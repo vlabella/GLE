@@ -34,6 +34,16 @@ inputs:
     required: false
     default: "false"
 
+  build-gui:
+    description: "Build the GUI qgle"
+    required: false
+    default: "true"
+
+  build-manual:
+    description: "Build and install the GLE manual on if mode=build"
+    required: false
+    default: "false"
+
 runs:
   using: composite
 
@@ -64,6 +74,7 @@ runs:
         echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
@@ -95,17 +106,21 @@ runs:
               build-essential dpkg-dev dvipng freeglut3-dev latexmk \
               libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev \
               liblzma-dev libncurses-dev libpixman-1-dev libpng-dev libpoppler-cpp-dev \
-              libpoppler-dev libtiff-dev pkg-config qt6-base-dev texlive-latex-extra \
-              texlive-science xz-utils zlib1g-dev
+              libpoppler-dev libtiff-dev pkg-config xz-utils zlib1g-dev
             )
             # Ubuntu and Debian specific packages
             if [[ "$LINUX_DISTRO" == "ubuntu" ]]; then
-              packages+=(libjpeg-turbo8-dev)
+                packages+=(libjpeg-turbo8-dev)
             else
-              packages+=(libjpeg-dev libqt6opengl6-dev)
+                packages+=(libjpeg-dev)
             fi
-            # Add documentation dependencies for packaging
-            if [[ "$INPUT_MODE" == "package" ]]; then
+            if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+                packages+=(qt6-base-dev)
+                if [[ "$LINUX_DISTRO" == "debian" ]]; then
+                    packages+=(libqt6opengl6-dev)
+                fi
+            fi
+            if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(dvipng latexmk texlive texlive-latex-extra texlive-science)
             fi
             "${SUDO[@]}" apt-get update
@@ -120,10 +135,13 @@ runs:
               boost-devel bzip2-devel cairo-devel freeglut-devel gcc \
               gcc-c++ ghostscript-devel libdeflate-devel libjpeg-turbo-devel libpng-devel \
               libtiff-devel make ncurses-devel pixman-devel pkgconf-pkg-config \
-              poppler-cpp-devel poppler-devel qt6-qtbase-devel rpm-build xz-devel \
+              poppler-cpp-devel poppler-devel rpm-build xz-devel \
               zlib-devel
             )
-            if [[ "$INPUT_MODE" == "package" ]]; then
+            if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+                packages+=(qt6-qtbase-devel)
+            fi
+            if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(
                 texlive texlive-collection-latexextra texlive-collection-mathscience \
                 texlive-dvipng latexmk
@@ -140,10 +158,13 @@ runs:
               boost-devel cairo-devel freeglut-devel gcc gcc-c++ \
               ghostscript-devel libbz2-devel libcurl-devel libdeflate-devel libjpeg8-devel \
               libpixman-1-0-devel libpng16-devel libpoppler-devel libtiff-devel make \
-              ncurses-devel pkg-config qt6-base-devel rpm-build xz-devel \
+              ncurses-devel pkg-config rpm-build xz-devel \
               zlib-devel
             )
-            if [[ "$INPUT_MODE" == "package" ]]; then
+            if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+                packages+=(qt6-qtbase-devel)
+            fi
+            if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(
                 texlive texlive-collection-latexextra texlive-collection-mathscience \
                 texlive-dvipng texlive-latexmk
@@ -160,7 +181,7 @@ runs:
         esac
 
     - name: Checkout GLE manual
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-manual
@@ -202,6 +223,11 @@ runs:
           -DBUILD_DEV_TOOLS=OFF
           -DINSTALL_DEV_TOOLS=OFF
         )
+        if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_GUI=ON")
+        else
+            cmakeArgs+=("-DBUILD_GUI=OFF")
+        fi
         cmake "${cmakeArgs[@]}"
     #
     # -- Build GLE
@@ -222,7 +248,7 @@ runs:
           cmake --install build --config $INPUT_BUILD_TYPE
 
     - name: Build & Install Manual
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
