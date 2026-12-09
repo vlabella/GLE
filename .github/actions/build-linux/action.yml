@@ -49,6 +49,11 @@ inputs:
     required: false
     default: "."
 
+  build-manip:
+    description: "Build the manip rogram"
+    required: false
+    default: "true"
+
 runs:
   using: composite
 
@@ -82,6 +87,7 @@ runs:
         echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
         echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_MNAIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
@@ -195,7 +201,7 @@ runs:
         path: gle-manual
 
     - name: Checkout GLE library
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-library
@@ -226,7 +232,6 @@ runs:
           "-DGLE_USER_MANUAL_PATH=$manualPath"
           "-DINSTALL_EXAMPLES=$installExamples"
           -DBUILD_TESTING=ON
-          -DBUILD_MANIP=ON
           -DBUILD_MANPAGES=ON
           -DBUILD_DEV_TOOLS=OFF
           -DINSTALL_DEV_TOOLS=OFF
@@ -235,6 +240,11 @@ runs:
             cmakeArgs+=("-DBUILD_GUI=ON")
         else
             cmakeArgs+=("-DBUILD_GUI=OFF")
+        fi
+        if [[ "$INPUT_BUILD_MANIP" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_MANIP=ON")
+        else
+            cmakeArgs+=("-DBUILD_MANIP=OFF")
         fi
         cmake "${cmakeArgs[@]}"
     #
@@ -261,7 +271,7 @@ runs:
       working-directory: ${{github.workspace}}/gle-manual
       run: |
         export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
-        export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include${GLE_USRLIB:+:$GLE_USRLIB}"
+        export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include"
         make -f Makefile.gcc
         DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
         cmake --install "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" \
