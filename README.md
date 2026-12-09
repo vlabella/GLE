@@ -144,7 +144,19 @@ cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
 -DGLE_USER_MANUAL_PATH=/path/to/gle-manual.pdf
 ```
 
-Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. Because generating the manual requires a working GLE installation, including it requires two installation passes: one before generating the manual and another afterward.  The PDF user manual is not required for the operation of either GLE or its graphical user interface, QGLE. Both applications will function normally without it. However, QGLE includes a menu option for accessing the user manual, and this functionality requires the PDF to be installed in the expected location. The manual must also be installed to ensure its inclusion in the distributable packages.
+Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. 
+
+### Optional: Building the User Manual from Source
+
+If you download the prebuilt PDF user manual, no additional build steps
+are necessary. However, if you prefer to build the manual from source,
+a working GLE installation is required. This involves two installation
+passes:
+
+1. Build and install GLE.
+2. Build the PDF manual following the instructions in the
+   [GLE Manual repository](https://github.com/vlabella/gle-manual).
+3. Run the GLE installation again to install the generated manual.
 
 The GLE example library contains include files distributed with GLE that provide important extended functionality beyond the core scripting language. Installing the example library is optional and must be explicitly enabled through the corresponding CMake option. This ensures that the include files are installed in the appropriate location and included in distributable packages. Some scripts in the GLE user manual depend on these include files and may not function correctly if the example library is not installed.
 
