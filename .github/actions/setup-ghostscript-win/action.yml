@@ -41,7 +41,6 @@ runs:
     - name: Install Ghostscript (Chocolatey)
       if: inputs.install-method == 'chocolatey'
       shell: pwsh
-      timeout-minutes: 15
       env:
         GS_VERSION: ${{ inputs.version }}
       run: |
@@ -66,7 +65,6 @@ runs:
     - name: Install Ghostscript (Direct)
       if: inputs.install-method == 'direct'
       shell: pwsh
-      timeout-minutes: 10
       env:
         GS_VERSION: ${{ inputs.version }}
       run: |
