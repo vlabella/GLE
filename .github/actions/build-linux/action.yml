@@ -44,13 +44,23 @@ inputs:
     required: false
     default: "false"
 
-  source-dir:
-    description: "Directory containing the GLE repository if allready checked out"
+  gle-repo-dir:
+    description: "Directory containing the GLE repository if not gle"
     required: false
-    default: "."
+    default: gle
 
   build-manip:
     description: "Build the manip rogram"
+    required: false
+    default: "true"
+
+  build-manpages:
+    description: "Build and install GLE man pages"
+    required: false
+    default: "true"
+
+  build-tests:
+    description: "Build GLE tests"
     required: false
     default: "true"
 
@@ -59,15 +69,37 @@ runs:
 
   steps:
     #
-    # -- Detect Linux distribution
+    # -- Detect Linux distribution and init environment
     #
     - name: Initialize environment
       shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BUILD_TYPE: ${{ inputs.build-type }}
+        INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
+        INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
+        INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
+        INPUT_BUILD_GUI: ${{ inputs.build-gui }}
+        INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
+        INPUT_GLE_REPO_DIR: ${{ inputs.gle-repo-dir }}
+        INPUT_BUILD_MANIP: ${{ inputs.build-manip }}
+        INPUT_CPACK_OUTPUT: cpack-output
+        INPUT_BUILD_MANPAGES: ${{ inputs.build-manpages }}
+        INPUT_BUILD_TESTS: ${{ inputs.build-tests }}
       run: |
         set -euxo pipefail
+
         source /etc/os-release
+
+        case "$INPUT_MODE" in
+          build|package) ;;
+          *)
+            echo "Invalid mode: $INPUT_MODE" >&2
+            exit 1
+            ;;
+        esac
         case "$ID" in
-            ubuntu|debian|fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
+          ubuntu|debian|fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
             echo "Detected $PRETTY_NAME"
             ;;
           *)
@@ -75,25 +107,33 @@ runs:
             exit 1
             ;;
         esac
-        echo "CPACK_OUTPUT=cpack_output" >> "$GITHUB_ENV"
-        echo "LINUX_DISTRO=$ID" >> "$GITHUB_ENV"
-        echo "LINUX_VERSION=${VERSION_ID:-}" >> "$GITHUB_ENV"
-        echo "LINUX_ARCH=$(uname -m)" >> "$GITHUB_ENV"
-        echo "INPUT_MODE=${{ inputs.mode }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> "$GITHUB_ENV"
-        echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
-        echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
-        echo "GLE_DIR=$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR" >> "$GITHUB_ENV"
-        echo "GLE_BUILD_DIR=$GLE_DIR/build" >> "$GITHUB_ENV"
-        echo "GLE_SOURCE_DIR=$GLE_DIR/src" >> "$GITHUB_ENV"
-        echo "GLE_STAGING_DIR=$GLE_DIR/INPUT_STAGING_DIR" >> "$GITHUB_ENV"
-        echo "GLE_PACKAGING_DIR=$GLE_DIR/INPUT_PACKAGING_DIR" >> "$GITHUB_ENV"
 
+        GLE_DIR="$GITHUB_WORKSPACE/$INPUT_GLE_REPO_DIR"
+
+        {
+          echo "INPUT_CPACK_OUTPUT=$INPUT_CPACK_OUTPUT"
+          echo "LINUX_DISTRO=$ID"
+          echo "LINUX_VERSION=${VERSION_ID:-}"
+          echo "LINUX_ARCH=$(uname -m)"
+
+          echo "INPUT_MODE=$INPUT_MODE"
+          echo "INPUT_BUILD_TYPE=$INPUT_BUILD_TYPE"
+          echo "INPUT_STAGING_DIR=$INPUT_STAGING_DIR"
+          echo "INPUT_PACKAGING_DIR=$INPUT_PACKAGING_DIR"
+          echo "INPUT_UPLOAD_ARTIFACTS=$INPUT_UPLOAD_ARTIFACTS"
+          echo "INPUT_BUILD_GUI=$INPUT_BUILD_GUI"
+          echo "INPUT_BUILD_MANUAL=$INPUT_BUILD_MANUAL"
+          echo "INPUT_GLE_REPO_DIR=$INPUT_GLE_REPO_DIR"
+          echo "INPUT_BUILD_MANIP=$INPUT_BUILD_MANIP"
+          echo "INPUT_BUILD_TESTS=$INPUT_BUILD_TESTS"
+          echo "INPUT_BUILD_MANPAGES=$INPUT_BUILD_MANPAGES"
+          echo "GLE_DIR=$GLE_DIR"
+          echo "GLE_BUILD_DIR=$GLE_DIR/build"
+          echo "GLE_SOURCE_DIR=$GLE_DIR/src"
+          echo "GLE_CPACK_OUTPUT_DIR=$GLE_DIR/$INPUT_CPACK_OUTPUT"
+          echo "GLE_STAGING_DIR=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
+          echo "GLE_PACKAGING_DIR=$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        } >> "$GITHUB_ENV"
     #
     # -- Install dependencies
     #
@@ -111,7 +151,7 @@ runs:
         # -- Common Linux packages
         #
         common_packages=(
-          ca-certificates cmake extra-cmake-modules file git \
+          ca-certificates cmake  file git \
           ghostscript gzip pandoc zip
         )
         case "$LINUX_DISTRO" in
@@ -121,10 +161,10 @@ runs:
           ubuntu|debian)
             packages=(
               "${common_packages[@]}"
-              build-essential dpkg-dev dvipng freeglut3-dev latexmk \
-              libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev \
-              liblzma-dev libncurses-dev libpixman-1-dev libpng-dev libpoppler-cpp-dev \
-              libpoppler-dev libtiff-dev pkg-config xz-utils zlib1g-dev
+              build-essential dpkg-dev freeglut3-dev
+              libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev
+              liblzma-dev libncurses-dev libpixman-1-dev libpng-dev libpoppler-cpp-dev
+              libpoppler-dev libtiff-dev pkg-config xz-utils zlib1g-dev extra-cmake-modules
             )
             # Ubuntu and Debian specific packages
             if [[ "$LINUX_DISTRO" == "ubuntu" ]]; then
@@ -147,17 +187,17 @@ runs:
           fedora)
             packages=(
               "${common_packages[@]}"
-              boost-devel bzip2-devel cairo-devel freeglut-devel gcc \
-              gcc-c++ ghostscript-devel libdeflate-devel libjpeg-turbo-devel libpng-devel \
-              libtiff-devel make ncurses-devel pixman-devel pkgconf-pkg-config \
-              poppler-cpp-devel poppler-devel rpm-build xz-devel zlib-devel \
+              boost-devel bzip2-devel cairo-devel freeglut-devel gcc
+              gcc-c++ ghostscript-devel libdeflate-devel libjpeg-turbo-devel libpng-devel
+              libtiff-devel make ncurses-devel pixman-devel pkgconf-pkg-config
+              poppler-cpp-devel poppler-devel rpm-build xz-devel zlib-devel extra-cmake-modules
             )
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                 packages+=(qt6-qtbase-devel)
             fi
             if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(
-                texlive texlive-collection-latexextra texlive-collection-mathscience \
+                texlive texlive-collection-latexextra texlive-collection-mathscience
                 texlive-dvipng latexmk
               )
             fi
@@ -169,17 +209,17 @@ runs:
           opensuse-tumbleweed|opensuse-leap|opensuse)
             packages=(
               "${common_packages[@]}"
-              boost-devel cairo-devel freeglut-devel gcc gcc-c++ \
-              ghostscript-devel libbz2-devel libcurl-devel libdeflate-devel libjpeg8-devel \
-              libpixman-1-0-devel libpng16-devel libpoppler-devel libtiff-devel make \
-              ncurses-devel pkg-config rpm-build xz-devel zlib-devel \
+              boost-devel cairo-devel freeglut-devel gcc gcc-c++
+              ghostscript-devel libbz2-devel libcurl-devel libdeflate-devel libjpeg8-devel
+              libpixman-1-0-devel libpng16-devel libpoppler-devel libtiff-devel make
+              ncurses-devel pkgconf-pkg-config rpm-build xz-devel zlib-devel kf6-extra-cmake-modules
             )
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                 packages+=(qt6-base-devel)
             fi
             if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(
-                texlive texlive-collection-latexextra texlive-collection-mathscience \
+                texlive texlive-collection-latexextra texlive-collection-mathscience
                 texlive-dvipng texlive-latexmk
               )
             fi
@@ -216,11 +256,12 @@ runs:
         manualPath=""
         examplesPath=""
         installExamples="OFF"
-        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         if [[ "$INPUT_MODE" == "package" ]]; then
-          manualPath="$GITHUB_WORKSPACE/gle-manual"
           examplesPath="$GITHUB_WORKSPACE/gle-library"
           installExamples="ON"
+        fi
+        if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
+          manualPath="$GITHUB_WORKSPACE/gle-manual"
         fi
         cmakeArgs=(
           -S "$GLE_SOURCE_DIR"
@@ -230,8 +271,6 @@ runs:
           "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
           "-DGLE_USER_MANUAL_PATH=$manualPath"
           "-DINSTALL_EXAMPLES=$installExamples"
-          -DBUILD_TESTING=ON
-          -DBUILD_MANPAGES=ON
           -DBUILD_DEV_TOOLS=OFF
           -DINSTALL_DEV_TOOLS=OFF
         )
@@ -245,6 +284,17 @@ runs:
         else
             cmakeArgs+=("-DBUILD_MANIP=OFF")
         fi
+        if [[ "$INPUT_BUILD_TESTS" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_TESTING=ON")
+        else
+            cmakeArgs+=("-DBUILD_TESTING=OFF")
+        fi
+
+        if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_MANPAGES=ON")
+        else
+            cmakeArgs+=("-DBUILD_MANPAGES=OFF")
+        fi
         cmake "${cmakeArgs[@]}"
     #
     # -- Build GLE
@@ -253,7 +303,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        cmake --build "$GLE_BUILD_DIR" --config $INPUT_BUILD_TYPE
+        cmake --build "$GLE_BUILD_DIR" --config "$INPUT_BUILD_TYPE" --parallel 4
     #
     # -- Install GLE into staging directory
     #
@@ -261,21 +311,17 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        DESTDIR="${DESTDIR:-${GLE_STAGING_DIR}" \
-          cmake --install "$GLE_BUILD_DIR" --config $INPUT_BUILD_TYPE
+        DESTDIR="${GLE_STAGING_DIR}" cmake --install "$GLE_BUILD_DIR" --config "$INPUT_BUILD_TYPE"
 
     - name: Build & Install Manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
-        export PATH=$GLE_STAGING_DIR/usr/bin:$PATH
+        export PATH="$GLE_STAGING_DIR/usr/bin:$PATH"
         export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include"
         make -f Makefile.gcc
-        DESTDIR="$GLE_STAGING_DIR" \
-        cmake --install "$GLE_BUILD_DIR" \
-          --config "$INPUT_BUILD_TYPE" \
-          --component UserManual
+        DESTDIR="$GLE_STAGING_DIR" cmake --install "$GLE_BUILD_DIR" --config "$INPUT_BUILD_TYPE" --component UserManual
 
     # optional - uploading of artifacts
     - name: Upload GLE Binaries
@@ -298,16 +344,34 @@ runs:
         retention-days: 0
         compression-level: 0
 
-    - name: Package
+    - name: Create packaging dir
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        [[ -n "$GLE_PACKAGING_DIR" ]]
+        [[ "$GLE_PACKAGING_DIR" != "$GITHUB_WORKSPACE" ]]
+        rm -rf -- "$GLE_PACKAGING_DIR"
+        mkdir -p "$GLE_PACKAGING_DIR"
+
+    - name: Copy documentation to packaging
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
+      shell: bash
+      run: |
+        set -euxo pipefail
+        docDir="$GLE_STAGING_DIR/usr/share/doc/gle-graphics"
+        cp "$docDir/gle-manual.pdf" "$GLE_PACKAGING_DIR/"
+        cp "$docDir/ChangeLog.txt" "$GLE_PACKAGING_DIR/"
+        cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/"
+
+    - name: Package - CPACK RPM / DEB
       if: inputs.mode == 'package'
       shell: bash
       run: |
         set -euxo pipefail
-        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
-        packageDir="$GLE_PACKAGING_DIR"
         # Clean previous packaging output
-        rm -rf "$cpackDir" "$packageDir"
-        mkdir -p "$cpackDir" "$packageDir"
+        rm -rf "$GLE_CPACK_OUTPUT_DIR"
+        mkdir -p "$GLE_CPACK_OUTPUT_DIR"
         case "$LINUX_DISTRO" in
           ubuntu|debian)
             generators="DEB"
@@ -323,18 +387,11 @@ runs:
         cpack --config "$GLE_BUILD_DIR/CPackConfig.cmake" \
           -G "$generators" \
           -C "$INPUT_BUILD_TYPE" \
-          -B "$cpackDir"
+          -B "$GLE_CPACK_OUTPUT_DIR"
+        # -- store the outputs in packagin dir
+        find "$GLE_CPACK_OUTPUT_DIR" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGING_DIR/" \;
 
-    - name: Collect GLE packages
-      if: inputs.mode == 'package'
-      shell: bash
-      run: |
-        set -euxo pipefail
-        cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
-        # Copy only top-level files, excluding _CPack_Packages
-        find "$cpackDir" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGING_DIR/" \;
-
-    - name: Create standalone archives
+    - name: Package - flat compressed archives
       if: inputs.mode == 'package'
       shell: bash
       run: |
@@ -343,20 +400,7 @@ runs:
         "$GLE_DIR/scripts/fhs-to-standalone.sh" \
           "$GLE_STAGING_DIR/usr" \
           "$GLE_PACKAGING_DIR/$packageName" \
-          gz,xz,bz2,zip \
-          true \
-          --force
-
-    - name: Copy documentation to packaging
-      if: inputs.mode == 'package'
-      shell: bash
-      run: |
-        set -euxo pipefail
-        packageDir="$GLE_PACKAGING_DIR"
-        docDir="$GLE_STAGING_DIR/usr/share/doc/gle-graphics"
-        cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
-        cp "$docDir/ChangeLog.txt" "$packageDir/"
-        cp "$docDir/"*build-report*.txt "$packageDir/"
+          gz,xz,bz2,zip true --force
 
     - name: Upload Packages as GLE Build Artifacts
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'

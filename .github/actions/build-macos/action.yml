@@ -59,20 +59,46 @@ runs:
 
     - name: Initialize environment
       shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BUILD_TYPE: ${{ inputs.build-type }}
+        INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
+        INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
+        INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
+        INPUT_BUILD_GUI: ${{ inputs.build-gui }}
+        INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_BUILD_MANIP: ${{ inputs.build-manip }}
       run: |
         echo "CPACK_OUTPUT=cpack_output" >> "$GITHUB_ENV"
         echo "MACOS_DISTRO=macos" >> "$GITHUB_ENV"
         echo "MACOS_VERSION=$(sw_vers -productVersion | cut -d. -f1)" >> "$GITHUB_ENV"
         echo "MACOS_ARCH=$(uname -m)" >> "$GITHUB_ENV"
-        echo "INPUT_MODE=${{ inputs.mode }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> "$GITHUB_ENV"
-        echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
-        echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
-        echo "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
+
+        GLE_DIR="$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR"
+
+        {
+          echo "CPACK_OUTPUT=cpack_output"
+          echo "LINUX_DISTRO=$ID"
+          echo "LINUX_VERSION=${VERSION_ID:-}"
+          echo "LINUX_ARCH=$(uname -m)"
+
+          echo "INPUT_MODE=$INPUT_MODE"
+          echo "INPUT_BUILD_TYPE=$INPUT_BUILD_TYPE"
+          echo "INPUT_STAGING_DIR=$INPUT_STAGING_DIR"
+          echo "INPUT_PACKAGING_DIR=$INPUT_PACKAGING_DIR"
+          echo "INPUT_UPLOAD_ARTIFACTS=$INPUT_UPLOAD_ARTIFACTS"
+          echo "INPUT_BUILD_GUI=$INPUT_BUILD_GUI"
+          echo "INPUT_BUILD_MANUAL=$INPUT_BUILD_MANUAL"
+          echo "INPUT_SOURCE_DIR=$INPUT_SOURCE_DIR"
+          echo "INPUT_BUILD_MANIP=$INPUT_BUILD_MANIP"
+
+          echo "GLE_DIR=$GLE_DIR"
+          echo "GLE_BUILD_DIR=$GLE_DIR/build"
+          echo "GLE_SOURCE_DIR=$GLE_DIR/src"
+          echo "GLE_STAGING_DIR=$GLE_DIR/$INPUT_STAGING_DIR"
+          echo "GLE_PACKAGING_DIR=$GLE_DIR/$INPUT_PACKAGING_DIR"
+        } >> "$GITHUB_ENV"
 
     - name: Install dependencies
       shell: bash

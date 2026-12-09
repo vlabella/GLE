@@ -39,12 +39,15 @@ jobs:
       run:
         shell: bash
     steps:
-
+        # must checkout first to call the ocmposit action
       - name: Checkout GLE
         uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
 
       - name: Build and stage GLE
-        uses: ./.github/actions/build-linux
+        uses: gle/.github/actions/build-linux
         with:
           mode: build
           build-type: ${{env.BUILD_TYPE}}

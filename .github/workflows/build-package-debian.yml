@@ -39,9 +39,12 @@ jobs:
 
       - name: Checkout GLE
         uses: actions/checkout@v7
+        path: gle
+          repository: vlabella/gle
+          path: gle
 
       - name: Build and stage GLE
-        uses: ./.github/actions/build-linux
+        uses: gle/.github/actions/build-linux
         with:
           mode: package
           build-type: ${{env.BUILD_TYPE}}

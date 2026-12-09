@@ -65,20 +65,45 @@ runs:
 
     - name: Initialize environment
       shell: pwsh
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BUILD_TYPE: ${{ inputs.build-type }}
+        INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
+        INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
+        INPUT_TRIPLET: ${{ inputs.triplet }}
+        INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
+        INPUT_BUILD_GUI: ${{ inputs.build-gui }}
+        INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_BUILD_MANIP: ${{ inputs.build-manip }}
       run: |
-        "MY_VCPKG_ROOT=D:/vp" >> $env:GITHUB_ENV
-        "CPACK_OUTPUT=cpack-output" >> $env:GITHUB_ENV
-        "WS=$($env:GITHUB_WORKSPACE.Replace('\','/'))" >> $env:GITHUB_ENV
-        "INPUT_MODE=${{ inputs.mode }}" >> $env:GITHUB_ENV
-        "INPUT_BUILD_TYPE=${{ inputs.build-type }}" >> $env:GITHUB_ENV
-        "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> $env:GITHUB_ENV
-        "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> $env:GITHUB_ENV
-        "INPUT_TRIPLET=${{ inputs.triplet }}" >> $env:GITHUB_ENV
-        "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> $env:GITHUB_ENV
-        "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> $env:GITHUB_ENV
-        "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> $env:GITHUB_ENV
-        "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> $env:GITHUB_ENV
-        "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> $env:GITHUB_ENV
+        $ErrorActionPreference = 'Stop'
+
+        $WS = $env:GITHUB_WORKSPACE.Replace('\', '/')
+        $GLE_DIR = "$env:GITHUB_WORKSPACE\$env:INPUT_SOURCE_DIR"
+
+        @(
+          "MY_VCPKG_ROOT=D:/vp"
+          "CPACK_OUTPUT=cpack-output"
+          "WS=$WS"
+
+          "INPUT_MODE=$env:INPUT_MODE"
+          "INPUT_BUILD_TYPE=$env:INPUT_BUILD_TYPE"
+          "INPUT_STAGING_DIR=$env:INPUT_STAGING_DIR"
+          "INPUT_PACKAGING_DIR=$env:INPUT_PACKAGING_DIR"
+          "INPUT_TRIPLET=$env:INPUT_TRIPLET"
+          "INPUT_UPLOAD_ARTIFACTS=$env:INPUT_UPLOAD_ARTIFACTS"
+          "INPUT_BUILD_GUI=$env:INPUT_BUILD_GUI"
+          "INPUT_BUILD_MANUAL=$env:INPUT_BUILD_MANUAL"
+          "INPUT_SOURCE_DIR=$env:INPUT_SOURCE_DIR"
+          "INPUT_BUILD_MANIP=$env:INPUT_BUILD_MANIP"
+
+          "GLE_DIR=$GLE_DIR"
+          "GLE_BUILD_DIR=$GLE_DIR\build"
+          "GLE_SOURCE_DIR=$GLE_DIR\src"
+          "GLE_STAGING_DIR=$GLE_DIR\$env:INPUT_STAGING_DIR"
+          "GLE_PACKAGING_DIR=$GLE_DIR\$env:INPUT_PACKAGING_DIR"
+        ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
     - name: Acquire vcpkg
       uses: actions/checkout@v7
