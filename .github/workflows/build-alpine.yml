@@ -42,6 +42,14 @@ jobs:
         shell: bash
 
     steps:
+
+      #
+      # -- Enable GitHub Actions on Alpine ARM64
+      #
+      - name: Enable Alpine ARM64 actions
+        if: runner.arch == 'ARM64'
+        uses: laverdet/alpine-arm64@v1
+
       - name: Install bootstrap dependencies
         shell: sh
         run: apk add --no-cache bash git nodejs
