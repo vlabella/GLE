@@ -163,24 +163,30 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PACKAGING_DIR="$REPO_ROOT/packaging/linux"
-INSTALL_SCRIPT="$PACKAGING_DIR/install.sh"
 
-# -- Include desktop integration files
-mkdir -p "$TEMP/integration"
-cp -a "$SOURCE/share/mime/packages/gle-graphics.xml" "$TEMP/integration/"
-cp -a "$SOURCE/share/applications/qgle.desktop" "$TEMP/integration/"
+# -- Include Linux desktop integration and installation script
+if [[ "$(uname -s)" == "Linux" ]]; then
+    PACKAGING_DIR="$REPO_ROOT/packaging/linux"
+    INSTALL_SCRIPT="$PACKAGING_DIR/install.sh"
 
-# -- Include application and document icons
-cp -a "$PACKAGING_DIR/qgle.png" "$TEMP/integration/"
-cp -a "$PACKAGING_DIR/gle-document.png" "$TEMP/integration/"
+    mkdir -p "$TEMP/integration"
 
-# -- Include standalone installation script
-if [[ ! -f "$INSTALL_SCRIPT" ]]; then
-    echo "Error: Installation script not found: $INSTALL_SCRIPT" >&2
-    exit 1
+    # Desktop integration files
+    cp -a "$SOURCE/share/mime/packages/gle-graphics.xml" "$TEMP/integration/"
+    cp -a "$SOURCE/share/applications/qgle.desktop" "$TEMP/integration/"
+
+    # Application and document icons
+    cp -a "$PACKAGING_DIR/qgle.png" "$TEMP/integration/"
+    cp -a "$PACKAGING_DIR/gle-document.png" "$TEMP/integration/"
+
+    # Standalone installation script
+    if [[ ! -f "$INSTALL_SCRIPT" ]]; then
+        echo "Error: Installation script not found: $INSTALL_SCRIPT" >&2
+        exit 1
+    fi
+
+    install -m 755 "$INSTALL_SCRIPT" "$TEMP/install.sh"
 fi
-install -m 755 "$INSTALL_SCRIPT" "$TEMP/install.sh"
 
 mv -- "$TEMP" "$DEST"
 TEMP=''

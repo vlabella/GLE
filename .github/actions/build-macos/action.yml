@@ -199,7 +199,7 @@ runs:
         stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
         packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         packageName="$(cat build/gle-package-name.txt)"
-
+        # must run with brew's bash for modern features
         "$(brew --prefix bash)/bin/bash" \
           "$GITHUB_WORKSPACE/scripts/fhs-to-standalone.sh" \
           "$stageDir/usr" \
