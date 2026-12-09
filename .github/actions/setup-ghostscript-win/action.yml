@@ -1,6 +1,7 @@
 #
 # -- Setup Ghostscript on Windows.
-#    Installs Ghostscript and optionally checks out GhostPDL sources.
+# Installs Ghostscript using direct download or Chocolatey
+# and optionally checks out GhostPDL sources.
 #
 name: Setup Ghostscript
 description: Install Ghostscript and optionally checkout GhostPDL
@@ -11,12 +12,22 @@ inputs:
     required: false
     default: "false"
 
+  install-method:
+    description: "Installation method: direct or chocolatey"
+    required: false
+    default: "direct"
+
+  version:
+    description: "Ghostscript version"
+    required: false
+    default: "10.08.0"
+
 runs:
   using: composite
-
   steps:
-    # GhostPDL sources/headers are only needed when building software
-    # that links against GhostPDL.
+    #
+    # -- Acquire GhostPDL sources
+    #
     - name: Acquire GhostPDL
       if: inputs.checkout-ghostpdl == 'true'
       uses: actions/checkout@v7
@@ -24,35 +35,78 @@ runs:
         repository: ArtifexSoftware/ghostpdl
         path: ghostpdl
 
-    - name: Install Ghostscript
+    #
+    # -- Install Ghostscript using Chocolatey
+    #
+    - name: Install Ghostscript (Chocolatey)
+      if: inputs.install-method == 'chocolatey'
       shell: pwsh
+      timeout-minutes: 15
+      env:
+        GS_VERSION: ${{ inputs.version }}
       run: |
         $ErrorActionPreference = "Stop"
 
-        $maxAttempts = 3
+        Write-Host "Installing Ghostscript $env:GS_VERSION using Chocolatey..."
 
-        for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
-          Write-Host "Installing Ghostscript (attempt $attempt of $maxAttempts)..."
+        choco install ghostscript `
+          --version="$env:GS_VERSION" `
+          --yes `
+          --no-progress `
+          --limit-output `
+          --execution-timeout=600
 
-          choco install ghostscript `
-            --yes `
-            --no-progress `
-            --limit-output
-
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Ghostscript installed successfully."
-            break
-          }
-
-          if ($attempt -eq $maxAttempts) {
-            throw "Ghostscript installation failed after $maxAttempts attempts."
-          }
-
-          $delay = 15 * $attempt
-          Write-Warning "Chocolatey failed with exit code $LASTEXITCODE. Retrying in $delay seconds..."
-          Start-Sleep -Seconds $delay
+        if ($LASTEXITCODE -ne 0) {
+          throw "Chocolatey installation failed with exit code $LASTEXITCODE"
         }
 
+    #
+    # -- Install Ghostscript directly from Artifex
+    #
+    - name: Install Ghostscript (Direct)
+      if: inputs.install-method == 'direct'
+      shell: pwsh
+      timeout-minutes: 10
+      env:
+        GS_VERSION: ${{ inputs.version }}
+      run: |
+        $ErrorActionPreference = "Stop"
+
+        $version = $env:GS_VERSION
+        $tag = "gs" + ($version -replace '\.', '')
+        $installer = "${tag}w64.exe"
+
+        $url = "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/$tag/$installer"
+
+        $downloadPath = Join-Path $env:RUNNER_TEMP $installer
+        $installPath = "C:\Program Files\gs"
+
+        Write-Host "Downloading Ghostscript $version..."
+        Write-Host "URL: $url"
+
+        Invoke-WebRequest -Uri $url -OutFile $downloadPath
+
+        Write-Host "Installing Ghostscript..."
+
+        $process = Start-Process `
+          -FilePath $downloadPath `
+          -ArgumentList @("/S", "/D=$installPath") `
+          -PassThru
+
+        if (-not $process.WaitForExit(300000)) {
+          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          throw "Ghostscript installation timed out after 5 minutes"
+        }
+
+        if ($process.ExitCode -ne 0) {
+          throw "Ghostscript installation failed with exit code $($process.ExitCode)"
+        }
+
+        Write-Host "Ghostscript installed successfully."
+
+    #
+    # -- Add Ghostscript to PATH
+    #
     - name: Add Ghostscript to PATH
       shell: pwsh
       run: |
@@ -63,9 +117,9 @@ runs:
         }
 
         $o = Get-ChildItem -Path $root -Directory |
-             Where-Object { $_.Name -like "gs*" } |
-             Sort-Object Name -Descending |
-             Select-Object -First 1
+          Where-Object { $_.Name -like "gs*" } |
+          Sort-Object Name -Descending |
+          Select-Object -First 1
 
         if (-not $o) {
           throw "Unable to locate installed Ghostscript version under '$root'."
@@ -78,8 +132,12 @@ runs:
         }
 
         Write-Host "Ghostscript bin directory: $g"
+
         $g | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+    #
+    # -- Verify Ghostscript
+    #
     - name: Verify Ghostscript
       shell: cmd
       run: gswin64c --version

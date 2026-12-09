@@ -119,6 +119,16 @@ inputs:
     required: false
     default: x64-windows-static-release
 
+  ghostscript-version:
+    description: "Ghostscript version"
+    required: false
+    default: "10.08.0"
+
+  ghostscript-install-method:
+    description: "Ghostscript installation method: direct or chocolatey"
+    required: false
+    default: "direct"
+
 runs:
   using: composite
 
@@ -220,7 +230,6 @@ runs:
             exit $LASTEXITCODE
         }
 
-
     - name: Configure NuGet source for caching
       shell: pwsh
       env:
@@ -243,7 +252,9 @@ runs:
     - name: Setup Ghostscript
       uses: ./gle/.github/actions/setup-ghostscript-win
       with:
-        checkout-ghostpdl: "true"
+        checkout-ghostpdl: true
+        install-method: ${{ inputs.ghostscript-install-method }}
+        version: ${{ inputs.ghostscript-version }}
 
     - name: Checkout GLE manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'

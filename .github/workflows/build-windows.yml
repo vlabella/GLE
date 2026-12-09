@@ -19,6 +19,7 @@ env:
   PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
+  GHOSTSCRIPT_VERSION: "10.08.1"
 
 jobs:
   build:
@@ -57,6 +58,7 @@ jobs:
           packaging-dir: ${{env.PACKAGING_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
           triplet: ${{ matrix.triplet }}
+          ghostscript-version: ${{env.GHOSTSCRIPT_VERSION}}
 
 
 

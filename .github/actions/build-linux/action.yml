@@ -135,7 +135,7 @@ runs:
             ;;
         esac
         case "$ID" in
-          ubuntu|debian|fedora|opensuse|opensuse-tumbleweed|opensuse-leap)
+          ubuntu|debian|fedora|opensuse|opensuse-tumbleweed|opensuse-leap|arch|alpine)
             echo "Detected $PRETTY_NAME"
             ;;
           *)
