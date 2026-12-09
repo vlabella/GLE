@@ -14,10 +14,28 @@ set(CPACK_PACKAGE_INSTALL_DIRECTORY ${PROJECT_NAME})
 # - NSIS specific settings
 #
 set(CPACK_NSIS_COMPRESSOR "lzma")
+# NSIS bitmap resources
+
+#need to normalize and make absolute for github runners for some reason
+# NSIS bitmap resources
+get_filename_component(NSIS_RESOURCE_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows"
+    REALPATH
+)
+# Convert paths to native Windows format
+file(TO_NATIVE_PATH
+    "${NSIS_RESOURCE_DIR}/nsis_banner_image.bmp"
+    NSIS_BANNER_IMAGE
+)
+file(TO_NATIVE_PATH
+    "${NSIS_RESOURCE_DIR}/nsis_welcome_image.bmp"
+    NSIS_WELCOME_IMAGE
+)
+set(CPACK_NSIS_MUI_HEADERIMAGE "${NSIS_BANNER_IMAGE}")
+set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${NSIS_WELCOME_IMAGE}")
+
 set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images/gle.ico")
 set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/gui/images/gle.ico")
-set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows/nsis_banner_image.bmp")
-set(CPACK_NSIS_MUI_WELCOMEFINISHPAGE_BITMAP "${CMAKE_CURRENT_SOURCE_DIR}/../packaging/windows/nsis_welcome_image.bmp")
 set(CPACK_NSIS_WELCOME_TITLE "GLE ${GLE_VERSION}")
 set(CPACK_NSIS_BRANDING_TEXT "GLE ${GLE_VERSION}")
 set(CPACK_NSIS_DISPLAY_NAME "GLE ${GLE_VERSION}")
