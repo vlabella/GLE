@@ -16,9 +16,9 @@ GLE can be built on Windows, macOS, and Linux using cmake and system specific co
 
 Clone the GLE repository or download and unpack the source code.
 
-### Acquire gle-library and gle-manual
+#### Acquire gle-library and gle-manual
 
-For a complete installation with documentation, examples, and include files download (or clone) the [gle-library](https://github.com/vlabella/gle-library) and latest [gle-manual.pdf](https://github.com/vlabella/GLE/releases/latest).  Place them in separate locations and pass the `GLE_EXAMPLES_LIBRARY_PATH` and `GLE_USER_MANUAL_PATH` options in the initial call to cmake.  For example `-DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library -DGLE_USER_MANUAL_PATH=/path/to/gle-manual`.
+For a complete installation with documentation, include files, and examples download (or clone) the [gle-library](https://github.com/vlabella/gle-library) and latest [gle-manual.pdf](https://github.com/vlabella/GLE/releases/latest) and see instructions below about how to include them.
 
 
 ### Building on Linux
