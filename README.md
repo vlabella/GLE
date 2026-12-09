@@ -28,100 +28,101 @@ Building on linux requires the gcc compiler and the standard C/C++ libraries.
 1. **Install the required packages.** The following packages provide the complete set of dependencies needed to build GLE with all optional features enabled. This includes LaTeX, which is used by GLE at runtime and is also required if you wish to build the user manual.
 
 
-	#### Debian
+#### Debian
 
-	```shell
-	sudo apt-get install -y ca-certificates cmake file git ghostscript gzip zip pandoc 
-    build-essential dpkg-dev freeglut3-dev 
-    libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev 
-    libjpeg-dev liblzma-dev libncurses-dev libpixman-1-dev 
-    libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
-    pkg-config xz-utils zlib1g-dev extra-cmake-modules 
-    qt6-base-dev dvipng latexmk texlive texlive-latex-extra texlive-science
-	```
+```shell
+sudo apt-get install -y ca-certificates cmake file git ghostscript gzip zip pandoc 
+build-essential dpkg-dev freeglut3-dev 
+libboost-dev libbz2-dev libcairo2-dev libdeflate-dev libgs-dev 
+libjpeg-dev liblzma-dev libncurses-dev libpixman-1-dev 
+libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
+pkg-config xz-utils zlib1g-dev extra-cmake-modules 
+qt6-base-dev dvipng latexmk texlive texlive-latex-extra texlive-science
+```
 
-	#### Ubuntu
+#### Ubuntu
 
-	```shell
-	sudo apt-get install -y 
-    ca-certificates cmake file git ghostscript gzip zip pandoc build-essential 
-    dpkg-dev freeglut3-dev libboost-dev libbz2-dev libcairo2-dev libdeflate-dev 
-    libgs-dev libjpeg-turbo8-dev liblzma-dev libncurses-dev libpixman-1-dev 
-    libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
-    pkg-config xz-utils zlib1g-dev extra-cmake-modules qt6-base-dev 
-    dvipng latexmk texlive texlive-latex-extra texlive-science
-    ```
-    #### Fedora
+```shell
+sudo apt-get install -y 
+ca-certificates cmake file git ghostscript gzip zip pandoc build-essential 
+dpkg-dev freeglut3-dev libboost-dev libbz2-dev libcairo2-dev libdeflate-dev 
+libgs-dev libjpeg-turbo8-dev liblzma-dev libncurses-dev libpixman-1-dev 
+libpng-dev libpoppler-cpp-dev libpoppler-dev libtiff-dev 
+pkg-config xz-utils zlib1g-dev extra-cmake-modules qt6-base-dev 
+dvipng latexmk texlive texlive-latex-extra texlive-science
+```
 
-    ```shell
-    sudo dnf install -y  ca-certificates cmake file git ghostscript gzip zip pandoc 
-    boost-devel bzip2-devel cairo-devel freeglut-devel 
-    gcc gcc-c++ ghostscript-devel libdeflate-devel 
-    libjpeg-turbo-devel libpng-devel libtiff-devel make 
-    ncurses-devel pixman-devel pkgconf-pkg-config 
-    poppler-cpp-devel poppler-devel rpm-build xz-devel 
-    zlib-devel extra-cmake-modules qt6-qtbase-devel 
-    texlive texlive-collection-latexextra 
-    texlive-collection-mathscience texlive-dvipng latexmk
-    ```
+#### Fedora
 
-    #### Arch Linux
+```shell
+sudo dnf install -y  ca-certificates cmake file git ghostscript gzip zip pandoc 
+boost-devel bzip2-devel cairo-devel freeglut-devel 
+gcc gcc-c++ ghostscript-devel libdeflate-devel 
+libjpeg-turbo-devel libpng-devel libtiff-devel make 
+ncurses-devel pixman-devel pkgconf-pkg-config 
+poppler-cpp-devel poppler-devel rpm-build xz-devel 
+zlib-devel extra-cmake-modules qt6-qtbase-devel 
+texlive texlive-collection-latexextra 
+texlive-collection-mathscience texlive-dvipng latexmk
+```
 
-    ```shell
-    sudo pacman -Syu --needed 
-    ca-certificates cmake file git ghostscript gzip zip pandoc 
-    base-devel boost bzip2 cairo curl freeglut gcc 
-    libdeflate libjpeg-turbo libpng libtiff ncurses pixman 
-    pkgconf poppler xz zlib extra-cmake-modules qt6-base 
-    texlive-basic texlive-bin texlive-latex texlive-latexextra 
-    texlive-mathscience
-    ```
+#### Arch Linux
 
-    #### openSUSE (Leap / Tumbleweed)
+```shell
+sudo pacman -Syu --needed 
+ca-certificates cmake file git ghostscript gzip zip pandoc 
+base-devel boost bzip2 cairo curl freeglut gcc 
+libdeflate libjpeg-turbo libpng libtiff ncurses pixman 
+pkgconf poppler xz zlib extra-cmake-modules qt6-base 
+texlive-basic texlive-bin texlive-latex texlive-latexextra 
+texlive-mathscience
+```
 
-	```shell
-	sudo zypper install --replacefiles libcurl4
-	sudo zypper install 
-    ca-certificates cmake file git ghostscript gzip zip pandoc 
-    boost-devel cairo-devel freeglut-devel gcc gcc-c++ 
-    ghostscript-devel libbz2-devel libcurl-devel 
-    libdeflate-devel libjpeg8-devel libpixman-1-0-devel 
-    libpng16-devel libpoppler-devel libtiff-devel make 
-    ncurses-devel pkgconf-pkg-config rpm-build xz-devel 
-    zlib-devel kf6-extra-cmake-modules qt6-base-devel 
-    texlive texlive-collection-latexextra 
-    texlive-collection-mathscience texlive-dvipng texlive-latexmk
-    ```
+#### openSUSE (Leap / Tumbleweed)
 
-    Note: libcurl4 is needed and will replace libcurl4-mini
+```shell
+sudo zypper install --replacefiles libcurl4
+sudo zypper install 
+ca-certificates cmake file git ghostscript gzip zip pandoc 
+boost-devel cairo-devel freeglut-devel gcc gcc-c++ 
+ghostscript-devel libbz2-devel libcurl-devel 
+libdeflate-devel libjpeg8-devel libpixman-1-0-devel 
+libpng16-devel libpoppler-devel libtiff-devel make 
+ncurses-devel pkgconf-pkg-config rpm-build xz-devel 
+zlib-devel kf6-extra-cmake-modules qt6-base-devel 
+texlive texlive-collection-latexextra 
+texlive-collection-mathscience texlive-dvipng texlive-latexmk
+```
 
-	#### Alpine Linux
+Note: libcurl4 is needed and will replace libcurl4-mini
 
-    ```shell
-    sudo apk add --no-cache 
-    ca-certificates cmake file git ghostscript gzip zip pandoc 
-    build-base boost-dev bzip2-dev cairo-dev curl-dev 
-    freeglut-dev ghostscript-dev libdeflate-dev 
-    libjpeg-turbo-dev libpng-dev tiff-dev ncurses-dev 
-    pixman-dev pkgconf poppler-dev xz-dev zlib-dev 
-    extra-cmake-modules qt6-qtbase-dev 
-    texlive texmf-dist-latexextra
-    ```
+#### Alpine Linux
+
+```shell
+sudo apk add --no-cache 
+ca-certificates cmake file git ghostscript gzip zip pandoc 
+build-base boost-dev bzip2-dev cairo-dev curl-dev 
+freeglut-dev ghostscript-dev libdeflate-dev 
+libjpeg-turbo-dev libpng-dev tiff-dev ncurses-dev 
+pixman-dev pkgconf poppler-dev xz-dev zlib-dev 
+extra-cmake-modules qt6-qtbase-dev 
+texlive texmf-dist-latexextra
+```
 
 2. Run cmake in the gle directory
 
 This will build the makefiles used for building, installing and packaging GLE.
 
-	```shell
-	cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
-	```
+```shell
+cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
+```
 
 **Note:** To create the complete GLE package, including examples, GLE include files, and the user manual, the following options must be specified during the initial CMake configuration:
 
-	```shell
-    -DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library
-    -DGLE_USER_MANUAL_PATH=/path/to/gle-manual
-    ```
+```shell
+-DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library
+-DGLE_USER_MANUAL_PATH=/path/to/gle-manual
+```
 
 Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. Because generating the manual requires a working GLE installation, including it requires two installation passes: one before generating the manual and another afterward.  The PDF user manual is not required for the operation of either GLE or its graphical user interface, QGLE. Both applications will function normally without it. However, QGLE includes a menu option for accessing the user manual, and this functionality requires the PDF to be installed in the expected location. The manual must also be installed to ensure its inclusion in the distributable packages.
 
@@ -134,15 +135,15 @@ The examples library and user manual can be obtained from their respective GitHu
 
 3. Build GLE
 
-	```
-	cmake --build build
-	```
+```
+cmake --build build
+```
 
 4. Install GLE in `usr/local/bin`
 
-	```
-	sudo cmake --install build
-	```
+```
+sudo cmake --install build
+```
 
 #### Installation directories
 
