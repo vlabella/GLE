@@ -25,7 +25,8 @@ For a complete installation with documentation, examples, and include files down
 
 Building on linux requires the gcc compiler and the standard C/C++ libraries.
 
-1. Install the needed packages
+1. **Install the required packages.** The following packages provide the complete set of dependencies needed to build GLE with all optional features enabled. This includes LaTeX, which is used by GLE at runtime and is also required if you wish to build the user manual.
+
 
 	#### Debian
 
