@@ -191,7 +191,7 @@ runs:
           ca-certificates cmake file git ghostscript gzip zip
         )
         if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
-          packages+=(pandoc)
+          common_packages+=(pandoc)
         fi
         case "$LINUX_DISTRO" in
           #
