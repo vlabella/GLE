@@ -188,6 +188,7 @@ Replace `<package>` with the desired Linux package format:
 
 - `RPM` - Red Hat Package Manager (.rpm)
 - `DEB` - Debian package (.deb)
+- `TGZ` - tar.gz archive
 
 **Note:** The appropriate packaging tools must be installed on the system.
 
