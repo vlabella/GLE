@@ -219,7 +219,7 @@ if(APPLE)
 	"-framework IOKit"
 	"-framework Security"
     "-framework Cocoa"
-    "-framework OpenGL"
+    # "-framework OpenGL"
     "-framework SystemConfiguration"
     "-framework Carbon"
 	)

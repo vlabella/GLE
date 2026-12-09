@@ -32,6 +32,26 @@ inputs:
     required: false
     default: "false"
 
+  build-gui:
+    description: "Build the GUI qgle"
+    required: false
+    default: "true"
+
+  build-manual:
+    description: "Build and install the GLE manual on if mode=build"
+    required: false
+    default: "false"
+
+  source-dir:
+    description: "Directory containing the GLE repository if allready checked out"
+    required: false
+    default: "."
+
+  build-manip:
+    description: "Build the manip rogram"
+    required: false
+    default: "true"
+
 runs:
   using: composite
 
@@ -49,29 +69,42 @@ runs:
         echo "INPUT_STAGING_DIR=${{ inputs.staging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
+        echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
 
     - name: Install dependencies
       shell: bash
       run: |
-        set -euxo pipefail
+        packages=(
+          bash boost cairo ghostscript jpeg-turbo
+          libdeflate libpng libtiff pixman
+          zstd poppler extra-cmake-modules pandoc
+        )
 
-        brew install --quiet \
-          boost cairo ghostscript jpeg-turbo \
-          libdeflate libpng libtiff pixman \
-          qt zstd poppler extra-cmake-modules pandoc texlive bash
+        if [[ "${BUILD_GUI,,}" == "on" ]]; then
+          packages+=(qt)
+        fi
+
+        if [[ "${BUILD_MANUAL,,}" == "on" || "${BUILD_MODE,,}" == "package" ]]; then
+          packages+=(texlive)
+        fi
+
+        brew install --quiet "${packages[@]}"
 
         # Preserve existing paths and prepend Ghostscript
         echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
     - name: Checkout GLE manual
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-manual
         path: gle-manual
 
     - name: Checkout GLE library
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-library
@@ -101,11 +134,20 @@ runs:
           "-DGLE_USER_MANUAL_PATH=$manualPath"
           "-DINSTALL_EXAMPLES=$installExamples"
           -DBUILD_TESTING=ON
-          -DBUILD_MANIP=ON
           -DBUILD_MANPAGES=ON
           -DBUILD_DEV_TOOLS=OFF
           -DINSTALL_DEV_TOOLS=OFF
         )
+        if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_GUI=ON")
+        else
+            cmakeArgs+=("-DBUILD_GUI=OFF")
+        fi
+        if [[ "$INPUT_BUILD_MANIP" == "true" ]]; then
+            cmakeArgs+=("-DBUILD_MANIP=ON")
+        else
+            cmakeArgs+=("-DBUILD_MANIP=OFF")
+        fi
         cmake "${cmakeArgs[@]}"
     #
     # -- Build GLE

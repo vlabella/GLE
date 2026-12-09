@@ -38,6 +38,25 @@ inputs:
     required: false
     default: "false"
 
+  build-gui:
+    description: "Build the GUI qgle"
+    required: false
+    default: "true"
+
+  build-manual:
+    description: "Build and install the GLE manual on if mode=build"
+    required: false
+    default: "false"
+
+  source-dir:
+    description: "Directory containing the GLE repository if allready checked out"
+    required: false
+    default: "."
+
+  build-manip:
+    description: "Build the manip rogram"
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -56,6 +75,10 @@ runs:
         "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> $env:GITHUB_ENV
         "INPUT_TRIPLET=${{ inputs.triplet }}" >> $env:GITHUB_ENV
         "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> $env:GITHUB_ENV
+        "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> $env:GITHUB_ENV
+        "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> $env:GITHUB_ENV
+        "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> $env:GITHUB_ENV
+        "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> $env:GITHUB_ENV
 
     - name: Acquire vcpkg
       uses: actions/checkout@v7

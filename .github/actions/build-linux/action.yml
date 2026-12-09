@@ -88,6 +88,11 @@ runs:
         echo "INPUT_BUILD_MANUAL=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
         echo "INPUT_SOURCE_DIR=${{ inputs.source-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_MANIP=${{ inputs.build-manip }}" >> "$GITHUB_ENV"
+        echo "GLE_DIR=$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR" >> "$GITHUB_ENV"
+        echo "GLE_BUILD_DIR=$GLE_DIR/build" >> "$GITHUB_ENV"
+        echo "GLE_SOURCE_DIR=$GLE_DIR/src" >> "$GITHUB_ENV"
+        echo "GLE_STAGING_DIR=$GLE_DIR/INPUT_STAGING_DIR" >> "$GITHUB_ENV"
+        echo "GLE_PACKAGING_DIR=$GLE_DIR/INPUT_PACKAGING_DIR" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
@@ -208,7 +213,6 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
-        gleDir="$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR"
         manualPath=""
         examplesPath=""
         installExamples="OFF"
@@ -219,8 +223,8 @@ runs:
           installExamples="ON"
         fi
         cmakeArgs=(
-          -S "$gleDir/src"
-          -B "$gleDir/build"
+          -S "$GLE_SOURCE_DIR"
+          -B "$GLE_BUILD_DIR"
           "-DCMAKE_BUILD_TYPE=$INPUT_BUILD_TYPE"
           "-DCMAKE_INSTALL_PREFIX=/usr"
           "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath"
@@ -249,7 +253,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        cmake --build "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" --config $INPUT_BUILD_TYPE
+        cmake --build "$GLE_BUILD_DIR" --config $INPUT_BUILD_TYPE
     #
     # -- Install GLE into staging directory
     #
@@ -257,19 +261,19 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        DESTDIR="${DESTDIR:-${GITHUB_WORKSPACE}/$INPUT_STAGING_DIR}" \
-          cmake --install "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" --config $INPUT_BUILD_TYPE
+        DESTDIR="${DESTDIR:-${GLE_STAGING_DIR}" \
+          cmake --install "$GLE_BUILD_DIR" --config $INPUT_BUILD_TYPE
 
     - name: Build & Install Manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
-        export PATH=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR/usr/bin:$PATH
+        export PATH=$GLE_STAGING_DIR/usr/bin:$PATH
         export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include"
         make -f Makefile.gcc
-        DESTDIR="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR" \
-        cmake --install "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build" \
+        DESTDIR="$GLE_STAGING_DIR" \
+        cmake --install "$GLE_BUILD_DIR" \
           --config "$INPUT_BUILD_TYPE" \
           --component UserManual
 
@@ -279,7 +283,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Binaries-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}
+        path: ${{ env.GLE_STAGING_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -289,7 +293,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Build-Report-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-        path: ${{ github.workspace }}/${{ env.INPUT_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report*.txt
+        path: ${{ env.GLE_STAGING_DIR }}/usr/share/doc/gle-graphics/*build-report*.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -300,7 +304,7 @@ runs:
       run: |
         set -euxo pipefail
         cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
-        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+        packageDir="$GLE_PACKAGING_DIR"
         # Clean previous packaging output
         rm -rf "$cpackDir" "$packageDir"
         mkdir -p "$cpackDir" "$packageDir"
@@ -316,7 +320,7 @@ runs:
             exit 1
             ;;
         esac
-        cpack --config "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build/CPackConfig.cmake" \
+        cpack --config "$GLE_BUILD_DIR/CPackConfig.cmake" \
           -G "$generators" \
           -C "$INPUT_BUILD_TYPE" \
           -B "$cpackDir"
@@ -327,22 +331,18 @@ runs:
       run: |
         set -euxo pipefail
         cpackDir="$GITHUB_WORKSPACE/$CPACK_OUTPUT"
-        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         # Copy only top-level files, excluding _CPack_Packages
-        find "$cpackDir" -maxdepth 1 -type f \
-          -exec cp -v {} "$packageDir/" \;
+        find "$cpackDir" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGING_DIR/" \;
 
     - name: Create standalone archives
       if: inputs.mode == 'package'
       shell: bash
       run: |
         set -euxo pipefail
-        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
-        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
-        packageName="$(cat "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/build/gle-package-name.txt")"
-        "$GITHUB_WORKSPACE/$INPUT_SOURCE_DIR/scripts/fhs-to-standalone.sh" \
-          "$stageDir/usr" \
-          "$packageDir/$packageName" \
+        packageName="$(cat "$GLE_BUILD_DIR/gle-package-name.txt")"
+        "$GLE_DIR/scripts/fhs-to-standalone.sh" \
+          "$GLE_STAGING_DIR/usr" \
+          "$GLE_PACKAGING_DIR/$packageName" \
           gz,xz,bz2,zip \
           true \
           --force
@@ -352,9 +352,8 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
-        packageDir="$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
-        stageDir="$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
-        docDir="$stageDir/usr/share/doc/gle-graphics"
+        packageDir="$GLE_PACKAGING_DIR"
+        docDir="$GLE_STAGING_DIR/usr/share/doc/gle-graphics"
         cp "$GITHUB_WORKSPACE/gle-manual/gle-manual.pdf" "$packageDir/"
         cp "$docDir/ChangeLog.txt" "$packageDir/"
         cp "$docDir/"*build-report*.txt "$packageDir/"
@@ -364,7 +363,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.LINUX_DISTRO }}-${{ env.LINUX_VERSION }}-${{ env.LINUX_ARCH }}
-        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
+        path: ${{ env.GLE_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
