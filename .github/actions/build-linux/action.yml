@@ -126,7 +126,8 @@ runs:
         set -euxo pipefail
 
         source /etc/os-release
-
+        [[ "$ID" == "NotpineForGHA" ]] && ID="alpine"
+       
         case "$INPUT_MODE" in
           build|package) ;;
           *)
