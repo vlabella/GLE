@@ -332,7 +332,7 @@ runs:
         rm -rf "$GLE_CPACK_OUTPUT_DIR"
         mkdir -p "$GLE_CPACK_OUTPUT_DIR"
         cpack --config "$GLE_BUILD_DIR/CPackConfig.cmake" \
-          -G "$generators" \
+          -G "DragNDrop" \
           -C "$INPUT_BUILD_TYPE" \
           -B "$GLE_CPACK_OUTPUT_DIR"
         # -- store the outputs in packagin dir
