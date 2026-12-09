@@ -13,8 +13,8 @@
 #    │   └── cpack-output/
 #    ├── gle-manual/
 #    ├── gle-library/
-#    ├── stage/
-#    └── packaging/
+#    ├── stage/     <- executable gle installation
+#    └── packaging/ <- all packages and docs go here
 
 name: Build GLE Linux
 description: Configure, build, and install GLE on any Linux Distro
@@ -60,7 +60,7 @@ inputs:
     default: gle
 
   build-manip:
-    description: "Build the manip rogram"
+    description: "Build the manip program"
     required: false
     default: "true"
 

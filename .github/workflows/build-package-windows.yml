@@ -1,6 +1,11 @@
 #
 # -- Windows - build, build manual, package, and upload
 #
+
+
+
+
+
 name: Build & Package Windows
 
 on:
@@ -10,10 +15,9 @@ on:
 
 
 env:
+  BUILD_TYPE: Release
   PACKAGING_DIR: packages
-  STAGING_DIR: stage
   UPLOAD_ARTIFACTS: "true"
-  TRIPLET: x64-windows-static-release
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
@@ -27,9 +31,13 @@ jobs:
           - windows-2022
       #    - windows-2025
 
+
+        # -- Static runtime for static vcpkg triplets
+        # x64-windows-static-release    /MT (static MSVC runtime)
+        # x64-windows-static-md-release /MD (dynamic MSVC runtime)
         triplet:
-          - x64-windows-static
-          - x64-windows-static-md
+          - x64-windows-static-release
+          - x64-windows-static-md-release
 
     runs-on: ${{ matrix.runner }}
 
@@ -37,16 +45,18 @@ jobs:
 
       - name: Checkout GLE
         uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
 
       - name: Build GLE
-        uses: ./.github/actions/build-windows
+        uses: ./gle/.github/actions/build-windows
         with:
-          mode: package
-          build-type: Release
-          staging-dir: ${{env.STAGING_DIR}}
+          mode: build
+          build-type:  ${{env.BUILD_TYPE}}
           packaging-dir: ${{env.PACKAGING_DIR}}
-          triplet: ${{env.TRIPLET}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
+          triplet: ${{ matrix.triplet }}
 
       # -- Upload To Release - everything in packaging folder
       - name: Upload Packages to Release
@@ -55,7 +65,7 @@ jobs:
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file_glob: true
-          file: ${{ github.workspace }}/${{ env.PACKAGING_DIR }}/*
+          file: ${{ env.PACKAGING_DIR }}/*
           tag: ${{ github.event.client_payload.tag }}
 
 # env:

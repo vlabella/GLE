@@ -1,5 +1,6 @@
 #
 # -- Build Windows
+#
 #    No manual or installer creation
 #    Binary installation folder saved
 #    Runs manually
@@ -14,10 +15,9 @@ on:
   #  branches: [main]
 
 env:
+  BUILD_TYPE: Release
   PACKAGING_DIR: packages
-  STAGING_DIR: stage
   UPLOAD_ARTIFACTS: "true"
-  TRIPLET: x64-windows-static-release
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
 
 jobs:
@@ -31,9 +31,13 @@ jobs:
           - windows-2022
       #    - windows-2025
 
+
+        # -- Static runtime for static vcpkg triplets
+        # x64-windows-static-release    /MT (static MSVC runtime)
+        # x64-windows-static-md-release /MD (dynamic MSVC runtime)
         triplet:
-          - x64-windows-static
-          - x64-windows-static-md
+          - x64-windows-static-release
+          - x64-windows-static-md-release
 
     runs-on: ${{ matrix.runner }}
 
@@ -41,16 +45,19 @@ jobs:
 
       - name: Checkout GLE
         uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
 
       - name: Build GLE
-        uses: ./.github/actions/build-windows
+        uses: ./gle/.github/actions/build-windows
         with:
           mode: build
-          build-type: Release
-          staging-dir: ${{env.STAGING_DIR}}
+          build-type:  ${{env.BUILD_TYPE}}
           packaging-dir: ${{env.PACKAGING_DIR}}
-          triplet: ${{env.TRIPLET}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
+          triplet: ${{ matrix.triplet }}
+
 
 
 

@@ -4,6 +4,15 @@
 #    mode=build:   Build and install GLE
 #    mode=package: Build GLE, manual, and distribution packages
 #
+#    $GITHUB_WORKSPACE/
+#    ├── gle/
+#    │   ├── src/
+#    │   ├── build/
+#    │   └── cpack-output/
+#    ├── gle-manual/
+#    ├── gle-library/
+#    ├── stage/     <- executable gle installation
+#    └── packaging/ <- all packages and docs go here
 #
 name: Build GLE Windows
 description: Configure, build, and install GLE on Windows
@@ -28,11 +37,6 @@ inputs:
     required: false
     default: packaging
 
-  triplet:
-    description: "vcpkg target triplet"
-    required: false
-    default: "x64-windows-static-release"
-
   upload-artifacts:
     description: "Upload staged binaries & build report"
     required: false
@@ -48,15 +52,31 @@ inputs:
     required: false
     default: "false"
 
-  source-dir:
-    description: "Directory containing the GLE repository if allready checked out"
+  gle-repo-dir:
+    description: "Directory containing the GLE repository if not gle"
     required: false
-    default: "."
+    default: gle
 
   build-manip:
-    description: "Build the manip rogram"
+    description: "Build the manip program"
+    required: false
+    default: "true"
+
+  build-manpages:
+    description: "Build and install GLE man pages N/A for windows"
     required: false
     default: "false"
+
+  build-tests:
+    description: "Build GLE tests"
+    required: false
+    default: "true"
+
+  # windows specific
+  triplet:
+    description: "vcpkg target triplet"
+    required: false
+    default: x64-windows-static-release
 
 runs:
   using: composite
@@ -70,18 +90,43 @@ runs:
         INPUT_BUILD_TYPE: ${{ inputs.build-type }}
         INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
         INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
-        INPUT_TRIPLET: ${{ inputs.triplet }}
         INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
         INPUT_BUILD_GUI: ${{ inputs.build-gui }}
         INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
-        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_GLE_REPO_DIR: ${{ inputs.gle-repo-dir }}
         INPUT_BUILD_MANIP: ${{ inputs.build-manip }}
+        INPUT_CPACK_OUTPUT: cpack-output
+        INPUT_BUILD_MANPAGES: ${{ inputs.build-manpages }}
+        INPUT_BUILD_TESTS: ${{ inputs.build-tests }}
+        INPUT_TRIPLET: ${{ inputs.triplet }}
       run: |
         $ErrorActionPreference = 'Stop'
 
-        $WS = $env:GITHUB_WORKSPACE.Replace('\', '/')
-        $GLE_DIR = "$env:GITHUB_WORKSPACE\$env:INPUT_SOURCE_DIR"
+        # -- Validate inputs
+        if ($env:INPUT_MODE -notin @('build', 'package')) {
+          throw "Invalid mode: $env:INPUT_MODE"
+        }
 
+        if ($env:INPUT_BUILD_TYPE -notin @('Release', 'Debug')) {
+          throw "Invalid build type: $env:INPUT_BUILD_TYPE"
+        }
+        # -- manip is not currently supported on Windows
+        if ($env:INPUT_BUILD_MANIP -eq 'true') {
+            Write-Warning "BUILD_MANIP is not supported on Windows (ncurses dependency). Forcing OFF."
+        }
+        $env:INPUT_BUILD_MANIP = 'false'
+        if ($env:INPUT_BUILD_MANPAGES -eq 'true') {
+            Write-Warning "BUILD_MANPAGES is not supported on Windows. Forcing OFF."
+        }
+        $env:INPUT_BUILD_MANPAGES = 'false'
+
+        # -- Normalize workspace path
+        $WS = $env:GITHUB_WORKSPACE.Replace('\', '/')
+
+        # -- Define GLE directories
+        $GLE_DIR = "$WS/$env:INPUT_GLE_REPO_DIR"
+
+        # -- Export environment variables
         @(
           "MY_VCPKG_ROOT=D:/vp"
           "CPACK_OUTPUT=cpack-output"
@@ -91,40 +136,49 @@ runs:
           "INPUT_BUILD_TYPE=$env:INPUT_BUILD_TYPE"
           "INPUT_STAGING_DIR=$env:INPUT_STAGING_DIR"
           "INPUT_PACKAGING_DIR=$env:INPUT_PACKAGING_DIR"
-          "INPUT_TRIPLET=$env:INPUT_TRIPLET"
           "INPUT_UPLOAD_ARTIFACTS=$env:INPUT_UPLOAD_ARTIFACTS"
           "INPUT_BUILD_GUI=$env:INPUT_BUILD_GUI"
           "INPUT_BUILD_MANUAL=$env:INPUT_BUILD_MANUAL"
-          "INPUT_SOURCE_DIR=$env:INPUT_SOURCE_DIR"
+          "INPUT_GLE_REPO_DIR=$env:INPUT_GLE_REPO_DIR"
           "INPUT_BUILD_MANIP=$env:INPUT_BUILD_MANIP"
+          "INPUT_BUILD_MANPAGES=$env:INPUT_BUILD_MANPAGES"
+          "INPUT_BUILD_TESTS=$env:INPUT_BUILD_TESTS"
+          "INPUT_CPACK_OUTPUT=$env:INPUT_CPACK_OUTPUT"
+          "INPUT_TRIPLET=$env:INPUT_TRIPLET"
 
           "GLE_DIR=$GLE_DIR"
-          "GLE_BUILD_DIR=$GLE_DIR\build"
-          "GLE_SOURCE_DIR=$GLE_DIR\src"
-          "GLE_STAGING_DIR=$GLE_DIR\$env:INPUT_STAGING_DIR"
-          "GLE_PACKAGING_DIR=$GLE_DIR\$env:INPUT_PACKAGING_DIR"
+          "GLE_BUILD_DIR=$GLE_DIR/build"
+          "GLE_SOURCE_DIR=$GLE_DIR/src"
+          "GLE_CPACK_OUTPUT_DIR=$GLE_DIR/$env:INPUT_CPACK_OUTPUT"
+          "GLE_STAGING_DIR=$WS/$env:INPUT_STAGING_DIR"
+          "GLE_PACKAGING_DIR=$WS/$env:INPUT_PACKAGING_DIR"
         ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
     - name: Acquire vcpkg
-      uses: actions/checkout@v7
-      with:
-        repository: Microsoft/vcpkg
-        path: vcpkg
+        uses: actions/checkout@v7
+        with:
+          repository: Microsoft/vcpkg
+          path: vcpkg
 
     - name: Move vcpkg to short path - needed for Qt
-      shell: pwsh
-      run: |
-        if (Test-Path $env:MY_VCPKG_ROOT) {
-            throw "vcpkg destination already exists: $env:MY_VCPKG_ROOT"
-        }
-        Move-Item `
-            -Path "$env:GITHUB_WORKSPACE/vcpkg" `
-            -Destination $env:MY_VCPKG_ROOT
+        shell: pwsh
+        run: |
+          if (Test-Path $env:MY_VCPKG_ROOT) {
+              throw "vcpkg destination already exists: $env:MY_VCPKG_ROOT"
+          }
+          Move-Item -Path "$env:GITHUB_WORKSPACE/vcpkg" -Destination $env:MY_VCPKG_ROOT
 
     - name: Bootstrap vcpkg
-      shell: cmd
+      shell: pwsh
       run: |
-        "%MY_VCPKG_ROOT%\bootstrap-vcpkg.bat"
+        $ErrorActionPreference = 'Stop'
+
+        & "$env:MY_VCPKG_ROOT/bootstrap-vcpkg.bat"
+
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+
 
     - name: Configure NuGet source for caching
       shell: pwsh
@@ -141,32 +195,31 @@ runs:
           "-StorePasswordInClearText"
         )
         & $nugetPath @nugetArgs
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
 
     - name: Setup Ghostscript
-      uses: ./.github/actions/setup-ghostscript-win
+      uses: ./gle/.github/actions/setup-ghostscript-win
       with:
         checkout-ghostpdl: "true"
 
     - name: Checkout GLE manual
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-manual
         path: gle-manual
 
     - name: Checkout GLE library
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
       with:
         repository: vlabella/gle-library
         path: gle-library
 
-    # --------------------------------------------------
-    # Packaging dependencies
-    # --------------------------------------------------
-
+    # needed for nmake
     - name: Add MSVC binary folder to PATH
-      if: inputs.mode == 'package'
       shell: pwsh
       run: |
         $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
@@ -177,7 +230,7 @@ runs:
         $bin >> $env:GITHUB_PATH
         Write-Host "Added MSVC binary folder $bin to PATH"
 
-    - name: Install NSIS
+    - name: Install NSIS and add to path
       if: inputs.mode == 'package'
       shell: pwsh
       run: |
@@ -189,7 +242,7 @@ runs:
         "C:\Program Files(x86)\NSIS" >> $env:GITHUB_PATH
 
     - name: Install MiKTeX
-      if: inputs.mode == 'package'
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: pwsh
       run: |
         choco install miktex -y --no-progress
@@ -198,8 +251,8 @@ runs:
         }
         "C:\Program Files\MiKTeX\miktex\bin\x64" >> $env:GITHUB_PATH
 
-    - name: Configure MikTeX
-      if: inputs.mode == 'package'
+    - name: Configure MikTeX and update its packages
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: cmd
       run: |
         initexmf --admin --verbose --set-config-value=[MPM]AutoInstall=1
@@ -217,32 +270,50 @@ runs:
       env:
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
+        $ErrorActionPreference = 'Stop'
+
+        # -- Manual and examples
         $manualPath = ""
         $examplesPath = ""
         $installExamples = "OFF"
-        $stageDir = Join-Path $env:WS $env:INPUT_STAGING_DIR
-        if ($env:INPUT_MODE -eq "package") {
+
+        if ($env:INPUT_MODE -eq "package" -or $env:INPUT_BUILD_MANUAL -eq "true") {
             $manualPath = "$env:WS/gle-manual"
+        }
+        if ($env:INPUT_MODE -eq "package") {
             $examplesPath = "$env:WS/gle-library"
             $installExamples = "ON"
         }
-        $staticRuntime = "OFF"
-        if ($env:INPUT_TRIPLET -match "static") {
-            $staticRuntime = "ON"
+        # -- Static runtime for static vcpkg triplets
+        # x64-windows-static-release    /MT (static MSVC runtime)
+        # x64-windows-static-md-release /MD (dynamic MSVC runtime)
+        $staticRuntime = "ON"
+        if ($env:INPUT_TRIPLET -match "md") {
+            $staticRuntime = "OFF"
         }
+
+        # -- Convert Boolean inputs to CMake ON/OFF
+        $buildGUI = if ($env:INPUT_BUILD_GUI -eq "true") { "ON" } else { "OFF" }
+        $buildTests = if ($env:INPUT_BUILD_TESTS -eq "true") { "ON" } else { "OFF" }
+        $buildManpages = if ($env:INPUT_BUILD_MANPAGES -eq "true") { "ON" } else { "OFF" }
+        $buildManip = if ($env:INPUT_BUILD_MANIP -eq "true") { "ON" } else { "OFF" }
+
+        # -- Configure CMake
         $cmakeArgs = @(
-            "-S", "src",
-            "-B", "build",
+            "-S", "$env:GLE_SOURCE_DIR",
+            "-B", "$env:GLE_BUILD_DIR",
             "-DCMAKE_TOOLCHAIN_FILE=$env:MY_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
             "-DVCPKG_TARGET_TRIPLET=$env:INPUT_TRIPLET",
             "-DGHOSTPDL_ROOT=$env:WS/ghostpdl",
             "-DMSVC_USE_STATIC_RUNTIME=$staticRuntime",
-            "-DCMAKE_INSTALL_PREFIX=$stageDir",
+            "-DCMAKE_INSTALL_PREFIX=$env:GLE_STAGING_DIR",
             "-DGLE_EXAMPLES_LIBRARY_PATH=$examplesPath",
             "-DGLE_USER_MANUAL_PATH=$manualPath",
             "-DINSTALL_EXAMPLES=$installExamples",
-            "-DBUILD_TESTING=ON",
-            "-DBUILD_MANIP=OFF",
+            "-DBUILD_GUI=$buildGUI",
+            "-DBUILD_TESTING=$buildTests",
+            "-DBUILD_MANPAGES=$buildManpages",
+            "-DBUILD_MANIP=$buildManip",
             "-DBUILD_DEV_TOOLS=OFF",
             "-DINSTALL_DEV_TOOLS=OFF"
         )
@@ -250,23 +321,49 @@ runs:
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
         }
+
     - name: Build GLE
-      shell: cmd
+      shell: pwsh
       run: |
-        cmake --build build --config %INPUT_BUILD_TYPE%
+        $ErrorActionPreference = 'Stop'
+        cmake --build "$env:GLE_BUILD_DIR" --config "$env:INPUT_BUILD_TYPE" --parallel 4
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - name: Install GLE
-      shell: cmd
+      shell: pwsh
       run: |
-        cmake --install build --config %INPUT_BUILD_TYPE%
+        $ErrorActionPreference = 'Stop'
+        cmake --install "$env:GLE_BUILD_DIR" --config "$env:INPUT_BUILD_TYPE"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Build & Install Manual
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
+      shell: pwsh
+      working-directory: ${{ github.workspace }}/gle-manual
+      run: |
+        $ErrorActionPreference = 'Stop'
+        # -- Configure manual build environment
+        $env:GLE_USRLIB = "$env:WS/gle-library/include".Replace('/', '\')
+        $gleTop = $env:GLE_STAGING_DIR.Replace('/', '\')
+        # -- Build manual using NMake
+        & nmake /nologo /f Makefile.vc "GLE_TOP=$gleTop"
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+        # -- Install manual using CMake
+        & cmake --install "$env:GLE_BUILD_DIR" --config "$env:INPUT_BUILD_TYPE" --component UserManual
+
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
 
     # upload binary artifacts and build log if desired
     - name: Upload GLE Binaries as Artifacts - not a distribution
       if: inputs.upload-artifacts == 'true'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE-Binaries-${{ matrix.runner }}-${{ matrix.triplet }}
-        path: ${{ github.workspace }}/${{env.STAGING_DIR}}
+        name: GLE-Binaries-${{ runner.os }}-${{ runner.arch }}-${{ env.INPUT_TRIPLET }}
+        path: ${{ env.GLE_STAGING_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -276,75 +373,119 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Build-Report-${{ matrix.runner }}-${{ matrix.triplet }}
-        path: ${{ github.workspace }}/${{env.STAGING_DIR}}/doc/*build-report*.txt
+        path: ${{ env.GLE_STAGING_DIR }}/doc/*build-report*.txt
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
 
-    # - for package workflows
-
-    - name: Build & Install Manual
-      if: inputs.mode == 'package'
-      working-directory: ${{ github.workspace }}/gle-manual
-      shell: cmd
+    - name: Create packaging dir
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
+      shell: pwsh
       run: |
-        set GLE_USRLIB=%GITHUB_WORKSPACE%\gle-library\include
-        nmake /nologo -f Makefile.vc GLE_TOP="%GITHUB_WORKSPACE%\%INPUT_STAGING_DIR%"
-        cmake --install %GITHUB_WORKSPACE%\build --config %INPUT_BUILD_TYPE% --component UserManual
+        $ErrorActionPreference = 'Stop'
+        # -- Validate packaging directory
+        $packagingDir = [System.IO.Path]::GetFullPath($env:GLE_PACKAGING_DIR)
+        $workspace = [System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+        if ([string]::IsNullOrWhiteSpace($env:GLE_PACKAGING_DIR) -or
+            $packagingDir -eq $workspace -or
+            $packagingDir -eq [System.IO.Path]::GetPathRoot($packagingDir)) {
+            throw "Invalid packaging directory: $env:GLE_PACKAGING_DIR"
+        }
+        # -- Clean and create packaging directory
+        if (Test-Path -LiteralPath $packagingDir) {
+            Remove-Item -LiteralPath $packagingDir -Recurse -Force
+        }
+        New-Item -ItemType Directory -Path $packagingDir -Force | Out-Null
 
-    - name: Prepare packaging directory
+    - name: Copy documentation to packaging
+      if: inputs.mode == 'package' || inputs.build-manual == 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+
+        # -- Define directories
+        $manualDir = "$env:WS/gle-manual"
+        $docDir = "$env:GLE_STAGING_DIR/doc"
+        $packageDir = $env:GLE_PACKAGING_DIR
+
+        # -- Copy documentation
+        Copy-Item "$manualDir/gle-manual.pdf" $packageDir -ErrorAction Stop
+        Copy-Item "$docDir/ChangeLog.txt" $packageDir -ErrorAction Stop
+        Copy-Item "$docDir/*build-report*.txt" $packageDir -ErrorAction Stop
+
+    - name: Package using CPack EXE, ZIP and 7Z & copy to pacakging dir
       if: inputs.mode == 'package'
       shell: pwsh
       run: |
-        $packageDir = Join-Path $env:GITHUB_WORKSPACE $env:INPUT_PACKAGING_DIR
-        if (Test-Path $packageDir) {
-          Remove-Item $packageDir -Recurse -Force
+        $ErrorActionPreference = 'Stop'
+
+        # -- Clean and create CPack output directory
+        $cpackDir = [System.IO.Path]::GetFullPath($env:GLE_CPACK_OUTPUT_DIR)
+        $gleDir = [System.IO.Path]::GetFullPath($env:GLE_DIR)
+
+        if ([string]::IsNullOrWhiteSpace($env:GLE_CPACK_OUTPUT_DIR) -or
+            $cpackDir -eq $gleDir -or
+            $cpackDir -eq [System.IO.Path]::GetPathRoot($cpackDir)) {
+            throw "Invalid CPack output directory: $env:GLE_CPACK_OUTPUT_DIR"
         }
+
+        if (Test-Path -LiteralPath $cpackDir) {
+            Remove-Item -LiteralPath $cpackDir -Recurse -Force
+        }
+
+        New-Item -ItemType Directory -Path $cpackDir -Force | Out-Null
+
+        # -- Generate NSIS, ZIP and 7Z packages
+        & cpack `
+            --config "$env:GLE_BUILD_DIR/CPackConfig.cmake" `
+            -G "NSIS;ZIP;7Z" `
+            -C "$env:INPUT_BUILD_TYPE" `
+            -B "$env:GLE_CPACK_OUTPUT_DIR"
+
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+        # -- Copy generated packages to packaging directory
+        $packageDir = $env:GLE_PACKAGING_DIR
+
         New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
 
-    - name: Package
-      if: inputs.mode == 'package'
-      shell: cmd
-      run: |
-        if exist "%GITHUB_WORKSPACE%\%CPACK_OUTPUT%" rmdir /s /q "%GITHUB_WORKSPACE%\%CPACK_OUTPUT%"
-        mkdir "%GITHUB_WORKSPACE%\%CPACK_OUTPUT%"
-        cpack --config build\CPackConfig.cmake -G "NSIS;ZIP;7Z" -C "%INPUT_BUILD_TYPE%" -B "%GITHUB_WORKSPACE%\%CPACK_OUTPUT%"
+        Get-ChildItem -LiteralPath $cpackDir -File -ErrorAction Stop |
+            Copy-Item -Destination $packageDir -ErrorAction Stop
 
-    - name: Show NSIS errors
+    - name: Collect NSIS errors if any
       if: failure() && inputs.mode == 'package'
       shell: pwsh
       run: |
-        $cpackDir = Join-Path $env:GITHUB_WORKSPACE $env:CPACK_OUTPUT
+        $ErrorActionPreference = 'Stop'
 
-        Get-ChildItem $cpackDir -Recurse -Filter NSISOutput.log -ErrorAction SilentlyContinue |
-          ForEach-Object {
-            Write-Host "=== $($_.FullName) ==="
-            Get-Content $_.FullName
-          }
+        $cpackDir = $env:GLE_CPACK_OUTPUT_DIR
+        $packagingDir = $env:GLE_PACKAGING_DIR
 
+        if (Test-Path $cpackDir) {
+          New-Item -ItemType Directory -Force -Path $packagingDir | Out-Null
 
-    - name: Collect GLE packages
-      if: inputs.mode == 'package'
-      shell: pwsh
-      run: |
-        $cpackDir = Join-Path $env:GITHUB_WORKSPACE $env:CPACK_OUTPUT
-        $packageDir = Join-Path $env:GITHUB_WORKSPACE $env:INPUT_PACKAGING_DIR
-        New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
-        Get-ChildItem -Path $cpackDir -File -ErrorAction Stop | Copy-Item -Destination $packageDir -ErrorAction Stop
+          Get-ChildItem $cpackDir -Recurse -Filter NSISOutput.log -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Copy-Item $_.FullName "$packagingDir/NSISOutput.log" -Force
+              Write-Host "Saved NSIS log to $packagingDir"
+            }
+        }
 
-    - name: Copy documentation to packaging
-      if: inputs.mode == 'package'
-      shell: cmd
-      run: |
-        copy "%GITHUB_WORKSPACE%\gle-manual\gle-manual.pdf" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        copy "%GITHUB_WORKSPACE%\%INPUT_STAGING_DIR%\doc\ChangeLog.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
-        copy "%GITHUB_WORKSPACE%\%INPUT_STAGING_DIR%\doc\*build-report*.txt" "%GITHUB_WORKSPACE%\%INPUT_PACKAGING_DIR%"
+    - name: Upload NSIS error log
+      if: failure() && inputs.mode == 'package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: GLE-NSIS-Errors-${{ env.INPUT_TRIPLET }}
+        path: ${{ env.GLE_PACKAGING_DIR }}/NSISOutput.log
+        if-no-files-found: ignore
+        retention-days: 7
 
     - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
-        name: GLE-Packages-${{ matrix.runner }}-${{ matrix.triplet }}
+        name: GLE-Packages-${{ runner.os }}-${{ runner.arch }}-${{ env.INPUT_TRIPLET }}
         path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0

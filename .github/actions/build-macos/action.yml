@@ -13,8 +13,8 @@
 #    │   └── cpack-output/
 #    ├── gle-manual/
 #    ├── gle-library/
-#    ├── stage/
-#    └── packaging/
+#    ├── stage/     <- executable gle installation
+#    └── packaging/ <- all packages and docs go here
 
 name: Build GLE macOS
 description: Configure, build, and install GLE on macOS
