@@ -141,7 +141,7 @@ cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
 
 ```shell
 -DGLE_EXAMPLES_LIBRARY_PATH=/path/to/gle-library
--DGLE_USER_MANUAL_PATH=/path/to/gle-manual
+-DGLE_USER_MANUAL_PATH=/path/to/gle-manual.pdf
 ```
 
 Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. Because generating the manual requires a working GLE installation, including it requires two installation passes: one before generating the manual and another afterward.  The PDF user manual is not required for the operation of either GLE or its graphical user interface, QGLE. Both applications will function normally without it. However, QGLE includes a menu option for accessing the user manual, and this functionality requires the PDF to be installed in the expected location. The manual must also be installed to ensure its inclusion in the distributable packages.
