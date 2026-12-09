@@ -311,6 +311,13 @@ runs:
               ;;
         esac
 
+    #
+    # -- Enable GitHub Actions on Alpine ARM64
+    #
+    - name: Enable Alpine ARM64 actions
+      if: env.LINUX_DISTRO == 'alpine' && env.LINUX_ARCH == 'aarch64'
+      uses: laverdet/alpine-arm64@v1
+
     - name: Checkout GLE manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
       uses: actions/checkout@v7
