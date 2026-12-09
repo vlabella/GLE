@@ -129,9 +129,9 @@ runs:
             fi
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                 packages+=(qt6-base-dev)
-                if [[ "$LINUX_DISTRO" == "debian" ]]; then
-                    # packages+=(libqt6opengl6-dev)
-                fi
+#                if [[ "$LINUX_DISTRO" == "debian" ]]; then
+#                    packages+=(libqt6opengl6-dev)
+#                fi
             fi
             if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(dvipng latexmk texlive texlive-latex-extra texlive-science)
