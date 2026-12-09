@@ -43,6 +43,7 @@ jobs:
 
     steps:
       - name: Install bootstrap dependencies
+        shell: sh
         run: apk add --no-cache bash git nodejs
 
       - name: Checkout GLE
