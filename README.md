@@ -155,7 +155,7 @@ Starting with GLE 4.3.9, Linux installation directories follow the [Filesystem H
 The installation prefix can be changed using `CMAKE_INSTALL_PREFIX` during CMake configuration. For example, to install under `/usr` instead of `/usr/local`:
 
 ```shell
-cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
+cmake -S src -B build -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
 sudo cmake --install build
 ```
