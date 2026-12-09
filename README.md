@@ -8,22 +8,40 @@ More information and the binary distributions can be found on the GLE website he
 
 [![Download GLE - Graphics Layout Engine](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/glx/files/latest/download)
 
-## Building GLE
+# Building GLE
 
-GLE can be built on Windows, macOS, and Linux using cmake and system specific compilers: Visual Studio, Xcode, and gcc.
+GLE can be built on Windows, macOS, and Linux using CMake and
+platform-specific development tools, such as Visual Studio, Xcode,
+and GCC.
 
-### Get the GLE source code
+## Acquire the GLE Source Code
 
-Clone the GLE repository or download and unpack the source code.
+Clone the GLE repository or download and extract the source code.
 
-#### Acquire gle-library and gle-manual
+For a complete installation, it is also recommended to obtain the
+following optional components from GitHub:
 
-For a complete installation with documentation, include files, and examples download (or clone) the [gle-library](https://github.com/vlabella/gle-library) and latest [gle-manual.pdf](https://github.com/vlabella/GLE/releases/latest) and see instructions below about how to include them.
+- **[GLE Library](https://github.com/vlabella/gle-library):**
+  Contains example scripts and include files that extend GLE's
+  functionality. Some examples in the user manual depend on these
+  include files.
+
+- **[GLE User Manual (PDF)](https://github.com/vlabella/GLE/releases/latest):**
+  Available from the latest GLE release and used by QGLE's built-in
+  manual viewer.
+
+Neither component is required to build or run GLE. However, both
+are recommended for a complete installation and inclusion in
+distributable packages.
+
+**Note:** Installation of these optional components is controlled
+by the corresponding CMake options, described in the following
+sections.
 
 
 ### Building on Linux
 
-Building on linux requires the gcc compiler and the standard C/C++ libraries.
+Building on Linux requires the gcc compiler and the standard C/C++ libraries.
 
 ### 1. **Install the required packages.** 
 
