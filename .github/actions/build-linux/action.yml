@@ -130,7 +130,7 @@ runs:
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                 packages+=(qt6-base-dev)
                 if [[ "$LINUX_DISTRO" == "debian" ]]; then
-                    packages+=(libqt6opengl6-dev)
+                    # packages+=(libqt6opengl6-dev)
                 fi
             fi
             if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
@@ -148,8 +148,7 @@ runs:
               boost-devel bzip2-devel cairo-devel freeglut-devel gcc \
               gcc-c++ ghostscript-devel libdeflate-devel libjpeg-turbo-devel libpng-devel \
               libtiff-devel make ncurses-devel pixman-devel pkgconf-pkg-config \
-              poppler-cpp-devel poppler-devel rpm-build xz-devel \
-              zlib-devel
+              poppler-cpp-devel poppler-devel rpm-build xz-devel zlib-devel \
             )
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
                 packages+=(qt6-qtbase-devel)
@@ -171,11 +170,10 @@ runs:
               boost-devel cairo-devel freeglut-devel gcc gcc-c++ \
               ghostscript-devel libbz2-devel libcurl-devel libdeflate-devel libjpeg8-devel \
               libpixman-1-0-devel libpng16-devel libpoppler-devel libtiff-devel make \
-              ncurses-devel pkg-config rpm-build xz-devel \
-              zlib-devel
+              ncurses-devel pkg-config rpm-build xz-devel zlib-devel \
             )
             if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
-                packages+=(qt6-qtbase-devel)
+                packages+=(qt6-base-devel)
             fi
             if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
               packages+=(
