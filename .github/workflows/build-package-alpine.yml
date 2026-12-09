@@ -63,7 +63,7 @@ jobs:
       - name: Build and stage GLE
         uses: ./gle/.github/actions/build-linux
         with:
-          mode: pacakge
+          mode: package
           build-type: ${{ env.BUILD_TYPE }}
           packaging-dir: ${{ env.PACKAGING_DIR }}
           upload-artifacts: ${{ env.UPLOAD_ARTIFACTS }}
