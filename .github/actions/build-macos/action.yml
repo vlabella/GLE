@@ -258,7 +258,7 @@ runs:
       shell: bash
       working-directory: ${{github.workspace}}/gle-manual
       run: |
-        xport PATH="$GLE_STAGING_DIR/usr/bin:$PATH"
+        export PATH="$GLE_STAGING_DIR/usr/bin:$PATH"
         export GLE_USRLIB="$GITHUB_WORKSPACE/gle-library/include"
         make -f Makefile.gcc
         DESTDIR="$GLE_STAGING_DIR" cmake --install "$GLE_BUILD_DIR" --config "$INPUT_BUILD_TYPE" --component UserManual
