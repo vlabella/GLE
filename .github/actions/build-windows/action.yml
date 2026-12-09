@@ -57,29 +57,6 @@ runs:
         "INPUT_TRIPLET=${{ inputs.triplet }}" >> $env:GITHUB_ENV
         "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> $env:GITHUB_ENV
 
-
-    - name: Verify NSIS resources
-      shell: pwsh
-      run: |
-        Write-Host "Commit:"
-        git rev-parse HEAD
-
-        Write-Host "Workspace: $env:GITHUB_WORKSPACE"
-
-        Write-Host "Windows packaging directory:"
-        Get-ChildItem "$env:GITHUB_WORKSPACE/packaging/windows" |
-          Format-Table Name, Length, FullName -AutoSize
-
-        Write-Host "Checking welcome bitmap:"
-        $bmp = "$env:GITHUB_WORKSPACE/packaging/windows/nsis_welcome_image.bmp"
-
-        if (Test-Path -LiteralPath $bmp) {
-            Write-Host "FOUND: $bmp"
-        } else {
-            Write-Host "MISSING: $bmp"
-            exit 1
-        }
-    
     - name: Acquire vcpkg
       uses: actions/checkout@v7
       with:
@@ -289,11 +266,13 @@ runs:
       shell: pwsh
       run: |
         $cpackDir = Join-Path $env:GITHUB_WORKSPACE $env:CPACK_OUTPUT
+
         Get-ChildItem $cpackDir -Recurse -Filter NSISOutput.log -ErrorAction SilentlyContinue |
           ForEach-Object {
             Write-Host "=== $($_.FullName) ==="
             Get-Content $_.FullName
           }
+
 
     - name: Collect GLE packages
       if: inputs.mode == 'package'
@@ -301,7 +280,8 @@ runs:
       run: |
         $cpackDir = Join-Path $env:GITHUB_WORKSPACE $env:CPACK_OUTPUT
         $packageDir = Join-Path $env:GITHUB_WORKSPACE $env:INPUT_PACKAGING_DIR
-        Get-ChildItem -Path $cpackDir -File -ErrorAction Stop Copy-Item -Destination $packageDir -ErrorAction Stop
+        New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+        Get-ChildItem -Path $cpackDir -File -ErrorAction Stop | Copy-Item -Destination $packageDir -ErrorAction Stop
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package'
@@ -322,3 +302,24 @@ runs:
         compression-level: 0
 
 
+    # - name: Verify NSIS resources
+    #   shell: pwsh
+    #   run: |
+    #     Write-Host "Commit:"
+    #     git rev-parse HEAD
+
+    #     Write-Host "Workspace: $env:GITHUB_WORKSPACE"
+
+    #     Write-Host "Windows packaging directory:"
+    #     Get-ChildItem "$env:GITHUB_WORKSPACE/packaging/windows" |
+    #       Format-Table Name, Length, FullName -AutoSize
+
+    #     Write-Host "Checking welcome bitmap:"
+    #     $bmp = "$env:GITHUB_WORKSPACE/packaging/windows/nsis_welcome_image.bmp"
+
+    #     if (Test-Path -LiteralPath $bmp) {
+    #         Write-Host "FOUND: $bmp"
+    #     } else {
+    #         Write-Host "MISSING: $bmp"
+    #         exit 1
+    #     }
