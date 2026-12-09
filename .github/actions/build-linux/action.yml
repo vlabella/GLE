@@ -75,6 +75,7 @@ runs:
         echo "INPUT_PACKAGING_DIR=${{ inputs.packaging-dir }}" >> "$GITHUB_ENV"
         echo "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> "$GITHUB_ENV"
         echo "INPUT_BUILD_GUI=${{ inputs.build-gui }}" >> "$GITHUB_ENV"
+        echo "INPUT_BUILD_MANULA=${{ inputs.build-manual }}" >> "$GITHUB_ENV"
 
     #
     # -- Install dependencies
