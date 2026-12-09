@@ -25,7 +25,7 @@ For a complete installation with documentation, include files, and examples down
 
 Building on linux requires the gcc compiler and the standard C/C++ libraries.
 
-1. **Install the required packages.** The following packages provide the complete set of dependencies needed to build GLE with all optional features enabled. This includes LaTeX, which is used by GLE at runtime and is also required if you wish to build the user manual.
+### 1. **Install the required packages.** The following packages provide the complete set of dependencies needed to build GLE with all optional features enabled. This includes LaTeX, which is used by GLE at runtime and is also required if you wish to build the user manual.
 
 
 #### Debian
@@ -109,7 +109,7 @@ extra-cmake-modules qt6-qtbase-dev
 texlive texmf-dist-latexextra
 ```
 
-2. Run cmake in the gle directory
+### 2. Run cmake in the gle directory
 
 This will build the makefiles used for building, installing and packaging GLE.
 
@@ -133,13 +133,13 @@ The examples library and user manual can be obtained from their respective GitHu
 - **GLE Examples Library:** [vlabella/gle-library](https://github.com/vlabella/gle-library)
 - **GLE User Manual:** [vlabella/gle-manual](https://github.com/vlabella/gle-manual)
 
-3. Build GLE
+### 3. Build GLE
 
 ```
 cmake --build build
 ```
 
-4. Install GLE in `usr/local/bin`
+### 4. Install GLE in `usr/local/bin`
 
 ```
 sudo cmake --install build
@@ -174,7 +174,7 @@ With `CMAKE_INSTALL_PREFIX=/usr`, this installs files under `/tmp/gle-package/us
 **Note:** `CMAKE_INSTALL_PREFIX` determines the final installation location, while `DESTDIR` prepends a temporary staging directory. They can be used together.
 
 
-5. Package (optional)
+### 5. Package (optional)
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
