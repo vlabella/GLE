@@ -7,7 +7,6 @@ on:
     types: [release]
 env:
   BUILD_TYPE: Release
-  STAGING_DIR: stage
   PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
@@ -48,7 +47,6 @@ jobs:
         with:
           mode: package
           build-type: ${{env.BUILD_TYPE}}
-          staging-dir: ${{env.STAGING_DIR}}
           packaging-dir: ${{env.PACKAGING_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 

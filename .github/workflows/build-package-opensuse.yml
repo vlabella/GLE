@@ -14,7 +14,6 @@ on:
 
 env:
   BUILD_TYPE: Release
-  STAGING_DIR: stage
   PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
@@ -44,23 +43,26 @@ jobs:
 
     steps:
 
-        - name: Checkout GLE
-          uses: actions/checkout@v7
+        # must checkout first to call the composite build action
+      - name: Checkout GLE
+        uses: actions/checkout@v7
+        with:
+          repository: vlabella/gle
+          path: gle
 
-        - name: Build and stage GLE
-          uses: ./.github/actions/build-linux
-          with:
-            mode: package
-            build-type: ${{env.BUILD_TYPE}}
-            staging-dir: ${{env.STAGING_DIR}}
-            packaging-dir: ${{env.PACKAGING_DIR}}
-            upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
+      - name: Build and stage GLE
+        uses: ./gle/.github/actions/build-linux
+        with:
+          mode: package
+          build-type: ${{env.BUILD_TYPE}}
+          packaging-dir: ${{env.PACKAGING_DIR}}
+          upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 
-        - name: Upload packages to release
-          if: ${{ github.event_name == 'repository_dispatch' }}
-          uses: svenstaro/upload-release-action@v2
-          with:
-            repo_token: ${{ secrets.GITHUB_TOKEN }}
-            file_glob: true
-            file: ${{ env.PACKAGING_DIR }}/*
-            tag: ${{ github.event.client_payload.tag }}
+      - name: Upload packages to release
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: ${{ env.PACKAGING_DIR }}/*
+          tag: ${{ github.event.client_payload.tag }}
