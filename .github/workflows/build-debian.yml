@@ -47,7 +47,7 @@ jobs:
           path: gle
 
       - name: Build and stage GLE
-        uses: gle/.github/actions/build-linux
+        uses: ./gle/.github/actions/build-linux
         with:
           mode: build
           build-type: ${{env.BUILD_TYPE}}
