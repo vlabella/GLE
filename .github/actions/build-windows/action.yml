@@ -57,6 +57,29 @@ runs:
         "INPUT_TRIPLET=${{ inputs.triplet }}" >> $env:GITHUB_ENV
         "INPUT_UPLOAD_ARTIFACTS=${{ inputs.upload-artifacts }}" >> $env:GITHUB_ENV
 
+
+    - name: Verify NSIS resources
+      shell: pwsh
+      run: |
+        Write-Host "Commit:"
+        git rev-parse HEAD
+
+        Write-Host "Workspace: $env:GITHUB_WORKSPACE"
+
+        Write-Host "Windows packaging directory:"
+        Get-ChildItem "$env:GITHUB_WORKSPACE/packaging/windows" |
+          Format-Table Name, Length, FullName -AutoSize
+
+        Write-Host "Checking welcome bitmap:"
+        $bmp = "$env:GITHUB_WORKSPACE/packaging/windows/nsis_welcome_image.bmp"
+
+        if (Test-Path -LiteralPath $bmp) {
+            Write-Host "FOUND: $bmp"
+        } else {
+            Write-Host "MISSING: $bmp"
+            exit 1
+        }
+    
     - name: Acquire vcpkg
       uses: actions/checkout@v7
       with:

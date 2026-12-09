@@ -164,29 +164,41 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# -- Include Linux desktop integration and installation script
-if [[ "$(uname -s)" == "Linux" ]]; then
-    PACKAGING_DIR="$REPO_ROOT/packaging/linux"
-    INSTALL_SCRIPT="$PACKAGING_DIR/install.sh"
+# -- Include platform-specific integration and installation script
+case "$(uname -s)" in
+    Linux)
+        PACKAGING_DIR="$REPO_ROOT/packaging/linux"
 
-    mkdir -p "$TEMP/integration"
+        # Desktop integration files
+        mkdir -p "$TEMP/integration"
+        cp -a "$SOURCE/share/mime/packages/gle-graphics.xml" "$TEMP/integration/"
+        cp -a "$SOURCE/share/applications/qgle.desktop" "$TEMP/integration/"
 
-    # Desktop integration files
-    cp -a "$SOURCE/share/mime/packages/gle-graphics.xml" "$TEMP/integration/"
-    cp -a "$SOURCE/share/applications/qgle.desktop" "$TEMP/integration/"
+        # Application and document icons
+        cp -a "$PACKAGING_DIR/qgle.png" "$TEMP/integration/"
+        cp -a "$PACKAGING_DIR/gle-document.png" "$TEMP/integration/"
+        ;;
 
-    # Application and document icons
-    cp -a "$PACKAGING_DIR/qgle.png" "$TEMP/integration/"
-    cp -a "$PACKAGING_DIR/gle-document.png" "$TEMP/integration/"
+    Darwin)
+        PACKAGING_DIR="$REPO_ROOT/packaging/macos"
+        # qgle.app already contains Info.plist and icons
+        ;;
 
-    # Standalone installation script
-    if [[ ! -f "$INSTALL_SCRIPT" ]]; then
-        echo "Error: Installation script not found: $INSTALL_SCRIPT" >&2
+    *)
+        echo "Error: Unsupported platform: $(uname -s)" >&2
         exit 1
-    fi
+        ;;
+esac
 
-    install -m 755 "$INSTALL_SCRIPT" "$TEMP/install.sh"
+# -- Include platform-specific standalone installation script
+INSTALL_SCRIPT="$PACKAGING_DIR/install.sh"
+
+if [[ ! -f "$INSTALL_SCRIPT" ]]; then
+    echo "Error: Installation script not found: $INSTALL_SCRIPT" >&2
+    exit 1
 fi
+
+install -m 755 "$INSTALL_SCRIPT" "$TEMP/install.sh"
 
 mv -- "$TEMP" "$DEST"
 TEMP=''
