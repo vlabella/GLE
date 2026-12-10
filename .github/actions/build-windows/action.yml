@@ -322,7 +322,8 @@ runs:
         Write-Host "Using Visual Studio: $vs"
         # Initialize MSVC and capture the resulting environment
         $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat"
-        $output = & cmd.exe /d /s /c "`"call `"$vcvars`" >nul && set`""
+        $cmd = 'call "{0}" >nul && set' -f $vcvars
+        $output = & $env:ComSpec /d /c $cmd
         if ($LASTEXITCODE -ne 0) {
           throw "Failed to initialize MSVC environment"
         }
