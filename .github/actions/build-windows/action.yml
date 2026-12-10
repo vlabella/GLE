@@ -158,12 +158,10 @@ runs:
         INPUT_CMAKE_GENERATOR: ${{ inputs.cmake-generator }}
       run: |
         $ErrorActionPreference = 'Stop'
-
         # -- Validate inputs
         if ($env:INPUT_MODE -notin @('build', 'package')) {
           throw "Invalid mode: $env:INPUT_MODE"
         }
-
         if ($env:INPUT_BUILD_TYPE -notin @('Release', 'Debug')) {
           throw "Invalid build type: $env:INPUT_BUILD_TYPE"
         }
@@ -176,7 +174,6 @@ runs:
             Write-Warning "BUILD_MANPAGES is not supported on Windows. Forcing OFF."
         }
         $env:INPUT_BUILD_MANPAGES = 'false'
-
         # Validate CMake generator
         $validGenerators = @(
             "",
@@ -186,9 +183,7 @@ runs:
             "Visual Studio 18 2026",
             "NMake Makefiles"
         )
-
         $generator = $env:INPUT_CMAKE_GENERATOR.Trim()
-
         if ($generator -notin $validGenerators) {
             Write-Error "Invalid CMake generator: '$generator'"
             Write-Host "Valid generators are:"
@@ -400,7 +395,7 @@ runs:
             "-DINSTALL_DEV_TOOLS=OFF"
         )
         # -- Select CMake generator if explicitly requested
-        if (-not [string\]::IsNullOrWhiteSpace($env:INPUT_CMAKE_GENERATOR)) {
+        if (-not [string]::IsNullOrWhiteSpace($env:INPUT_CMAKE_GENERATOR)) {
             $cmakeArgs += @("-G", "$env:INPUT_CMAKE_GENERATOR")
         }
         # -- Single-config generators need CMAKE_BUILD_TYPE at configure time
