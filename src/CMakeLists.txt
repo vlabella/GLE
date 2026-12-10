@@ -238,8 +238,12 @@ if(WIN32)
 		NOMINMAX
 		CAIRO_WIN32_STATIC_BUILD
 		HAVE_SOCKETS
-		_HAS_STD_BYTE=0
+#		_HAS_STD_BYTE=0
 	)
+	if (WIN32)
+    #add_compile_definitions(_HAS_STD_BYTE=1)
+    	add_compile_options(/FS)
+	endif()
 	CHECK_INCLUDE_FILE(assert.h    HAVE_ASSERT_H)
 	CHECK_INCLUDE_FILE(dlfcn.h     HAVE_DLFCN_H)
 	CHECK_INCLUDE_FILE(fcntl.h     HAVE_FCNTL_H)

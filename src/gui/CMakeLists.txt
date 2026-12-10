@@ -1,10 +1,6 @@
 #
 # -- qgle - the GUI previewer for GLE requires Qt6
 #
-if (WIN32)
-    add_compile_definitions(_HAS_STD_BYTE=1)
-    add_compile_options(/FS)
-endif()
 
 
 # ------------------------------------------------------------
