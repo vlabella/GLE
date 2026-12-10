@@ -333,7 +333,7 @@ using the corresponding removal option.
 install.cmd --remove_filetype_association
 ```
 
-### 5. Package (optional)
+5. Package (optional)
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
@@ -343,7 +343,6 @@ After successfully building GLE, run:
 cd build
 cpack -G <package>
 ```
-
 Replace `<package>` with the desired macOS package format:
 
 - `NSIS` - slef installing executable .exe (requires NSIS installation)
@@ -351,7 +350,6 @@ Replace `<package>` with the desired macOS package format:
 - `7Z` - Compressed `.7z` archive.
 
 **Note:** The appropriate packaging tools must be available on the system.
-
 
 ### Building on macOS
 
@@ -403,7 +401,7 @@ This installs GLE under `/usr` instead of `/usr/local`.
 application, manually move `qgle.app` to `/Applications`.  
 
 
-### 5. Package (optional)
+5. Package (optional)
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
