@@ -303,10 +303,10 @@ Alternatively, the `DESTDIR` environment variable can be used to
 stage the installation in a separate directory without changing
 the configured installation prefix. For example:
 
-```powershell
-$env:DESTDIR = "C:\gle-staging"
+```shell
+set "DESTDIR=C:\gle-staging"
 cmake --install build --config Release
-Remove-Item Env:DESTDIR
+set "DESTDIR="
 ```
 
 This is particularly useful when preparing distributable packages.
