@@ -333,6 +333,26 @@ using the corresponding removal option.
 install.cmd --remove_filetype_association
 ```
 
+### 5. Package (optional)
+
+Use **CPack** to generate a distributable Linux package of GLE.
+
+After successfully building GLE, run:
+
+```bash
+cd build
+cpack -G <package>
+```
+
+Replace `<package>` with the desired macOS package format:
+
+- `NSIS` - slef installing executable .exe (requires NSIS installation)
+- `ZIP` - Compressed `.zip` archive.
+- `7Z` - Compressed `.7z` archive.
+
+**Note:** The appropriate packaging tools must be available on the system.
+
+
 ### Building on macOS
 
 Building on macOS requires [XCode](https://developer.apple.com/xcode/), [cmake](https://cmake.org/), and [Homebrew](https://brew.sh/) to be installed.
@@ -370,7 +390,37 @@ including these components in the installation and distributable packages.
 	cmake --install build --config Release
 	```
 
-All gle files will be installed similar to Linux. The installation location can be changed by setting `CMAKE_INSTALL_PREFEX` on the initial cmake call. For example, to install in `/usr` instead of `/usr/local` pass `-DMAKE_INSTAL_PREFIX=/usr` to the initial cmake call.  Filetype associations (.gle to qgle) will be created if INSTALL_CREATE_FILETYPE_ASSOCIATION is set ON in initial cmake call.
+On macOS, GLE follows the same installation layout as Linux, with files
+installed under `/usr/local` by default. You can customize this location
+by specifying `CMAKE_INSTALL_PREFIX` during the initial CMake configuration:
+
+    cmake -DCMAKE_INSTALL_PREFIX=/usr ...
+
+This installs GLE under `/usr` instead of `/usr/local`.
+
+**Note:** The `qgle.app` application bundle is installed in `<prefix>/bin`
+(by default, `/usr/local/bin`). To make QGLE available as a standard macOS
+application, manually move `qgle.app` to `/Applications`.  
+
+
+### 5. Package (optional)
+
+Use **CPack** to generate a distributable Linux package of GLE.
+
+After successfully building GLE, run:
+
+```bash
+cd build
+cpack -G <package>
+```
+
+Replace `<package>` with the desired macOS package format:
+
+- `DragNDrop` - macOS `.dmg` disk image for drag-and-drop installation.
+- `TGZ` - Compressed `.tar.gz` archive.
+
+**Note:** The appropriate packaging tools must be available on the system.
+
 
 ### Post Installation Configuration and Testing
 
