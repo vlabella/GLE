@@ -40,6 +40,7 @@ jobs:
           path: gle
 
       - name: Build and stage GLE
+        id: gle-build
         uses: ./gle/.github/actions/build-linux
         with:
           mode: package
