@@ -4,7 +4,6 @@
 #include <gserrors.h>
 #include <ierrors.h>
 #include <gdevdsp.h>
-using namespace std;
 
 #ifdef _WIN32
     #include <windows.h>
@@ -27,6 +26,8 @@ using namespace std;
     #define CLOSE_LIBRARY(handle) dlclose(handle)
     #define LAST_ERROR dlerror()
 #endif
+
+using namespace std;
 
 // Define the function pointer type
 //typedef int (*gsapi_revision_func)(gsapi_revision_t*, int);
