@@ -175,6 +175,7 @@ runs:
         } >> "$GITHUB_ENV"
 
     - name: Install dependencies
+      if: env.MACOS_ARCH == 'arm64'
       shell: bash
       run: |
         packages=(
@@ -197,6 +198,63 @@ runs:
         brew install --quiet "${packages[@]}"
         # Preserve existing paths and prepend Ghostscript
         echo "DYLD_LIBRARY_PATH=$(brew --prefix ghostscript)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+    - name: Setup MacPorts
+      if: env.MACOS_ARCH == 'x86_64'
+      uses: melusina-org/setup-macports@v1
+
+    - name: Install GLE dependencies (MacPorts)
+      if: env.MACOS_ARCH == 'x86_64'
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        packages=(
+          bash boost cairo ghostscript libjpeg-turbo
+          libdeflate libpng tiff pixman
+          zstd poppler extra-cmake-modules
+        )
+
+        if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
+          packages+=(pandoc)
+        fi
+
+        if [[ "$INPUT_BUILD_GUI" == "true" ]]; then
+          packages+=(qt6)
+        fi
+
+        if [[ "$INPUT_MODE" == "package" || "$INPUT_BUILD_MANUAL" == "true" ]]; then
+          packages+=(texlive)
+        fi
+
+        sudo port install "${packages[@]}"
+
+        # MacPorts paths
+        echo "/opt/local/bin" >> "$GITHUB_PATH"
+        echo "/opt/local/sbin" >> "$GITHUB_PATH"
+
+        echo "CMAKE_PREFIX_PATH=/opt/local" >> "$GITHUB_ENV"
+        echo "PKG_CONFIG_PATH=/opt/local/lib/pkgconfig:/opt/local/share/pkgconfig" >> "$GITHUB_ENV"
+
+        echo "DYLD_LIBRARY_PATH=/opt/local/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+    - name: Verify MacPorts dependencies
+      if: env.MACOS_ARCH == 'x86_64'
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        echo "Architecture: $(uname -m)"
+        echo "MacPorts: $(port version)"
+
+        which cmake
+        which pkg-config
+
+        pkg-config --modversion cairo
+        pkg-config --modversion poppler
+
+        port installed qt6-qtbase
+        port installed ghostscript
 
     - name: Checkout GLE manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -254,7 +312,6 @@ runs:
          else
               cmakeArgs+=("-DBUILD_TESTING=OFF")
          fi
-
          if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
               cmakeArgs+=("-DBUILD_MANPAGES=ON")
          else
