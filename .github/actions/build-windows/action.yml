@@ -356,6 +356,7 @@ runs:
             "-B", "$env:GLE_BUILD_DIR",
             "-DCMAKE_TOOLCHAIN_FILE=$env:MY_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
             "-DVCPKG_TARGET_TRIPLET=$env:INPUT_TRIPLET",
+            "-DVCPKG_HOST_TRIPLET=x64-windows-static-md-release",
             "-DGHOSTPDL_ROOT=$env:WS/ghostpdl",
             "-DMSVC_USE_STATIC_RUNTIME=$staticRuntime",
             "-DCMAKE_INSTALL_PREFIX=$env:GLE_STAGING_DIR",
