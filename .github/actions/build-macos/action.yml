@@ -252,8 +252,7 @@ runs:
 
         echo "CMAKE_PREFIX_PATH=/opt/local" >> "$GITHUB_ENV"
         echo "PKG_CONFIG_PATH=/opt/local/lib/pkgconfig:/opt/local/share/pkgconfig" >> "$GITHUB_ENV"
-
-        echo "DYLD_LIBRARY_PATH=/opt/local/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+#       echo "DYLD_LIBRARY_PATH=/opt/local/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
     - name: Verify MacPorts dependencies
       if: env.MACOS_ARCH == 'x86_64'
@@ -293,6 +292,14 @@ runs:
       shell: bash
       run: |
          set -euxo pipefail
+         unset DYLD_LIBRARY_PATH
+         # -- diagnistics
+         which cmake
+         cmake --version
+         which pkg-config
+         pkg-config --modversion cairo
+         echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
+         # --
          manualPath=""
          examplesPath=""
          installExamples="OFF"
