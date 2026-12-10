@@ -298,7 +298,8 @@ runs:
          cmake --version
          which pkg-config
          pkg-config --modversion cairo
-         echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
+         echo "CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH:-}"
+        echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH:-}"
          # --
          manualPath=""
          examplesPath=""
