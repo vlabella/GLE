@@ -278,7 +278,7 @@ and GLE examples library, respectively. See the Linux build section
 above for additional information on configuring these options and
 including these components in the installation and distributable packages.
 
-4. Build 
+4. **Build**
 
 	```
 	cmake --build build --config Release
@@ -333,7 +333,7 @@ using the corresponding removal option.
 install.cmd --remove_filetype_association
 ```
 
-5. Package (optional)
+6. **Package (optional)**
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
