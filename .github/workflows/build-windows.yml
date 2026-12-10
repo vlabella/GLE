@@ -51,6 +51,7 @@ jobs:
           path: gle
 
       - name: Build GLE
+        id: gle-build
         uses: ./gle/.github/actions/build-windows
         with:
           mode: build
