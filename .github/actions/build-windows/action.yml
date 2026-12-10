@@ -101,7 +101,7 @@ inputs:
   build-manip:
     description: "Build the manip program"
     required: false
-    default: "true"
+    default: "false"
 
   build-manpages:
     description: "Build and install GLE man pages N/A for windows"
