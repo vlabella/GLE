@@ -11,21 +11,23 @@ set(GLE_BUILD_OS_VERSION "${CMAKE_SYSTEM_VERSION}")
 set(GLE_BUILD_OS_NAME "${GLE_BUILD_OS}")
 set(GLE_BUILD_OS_TAG "")
 set(GLE_BUILD_MSVC_RUNTIME "")
-if(WIN32 AND CMAKE_HOST_WIN32)
+set(GLE_BUILD_VS_YEAR "")
+set(GLE_BUILD_VS_VERSION "")
+set(GLE_BUILD_VS_TOOLSET "")
 
+if(WIN32 AND CMAKE_HOST_WIN32)
     # Query Windows for its actual product name
     execute_process(
         COMMAND powershell.exe -NoProfile -NonInteractive
             -Command "(Get-CimInstance Win32_OperatingSystem).Caption"
         OUTPUT_VARIABLE GLE_BUILD_OS_NAME
         OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE GLE_OS_QUERY_RESULT
         ERROR_QUIET
     )
-
-    if(NOT GLE_BUILD_OS_NAME)
+    if(NOT "${GLE_OS_QUERY_RESULT}" STREQUAL "0" OR "${GLE_BUILD_OS_NAME}" STREQUAL "")
         set(GLE_BUILD_OS_NAME "Windows")
     endif()
-
     # Remove Microsoft prefix
     string(REGEX REPLACE
         "^Microsoft[ ]+"
@@ -33,7 +35,6 @@ if(WIN32 AND CMAKE_HOST_WIN32)
         GLE_BUILD_OS_NAME
         "${GLE_BUILD_OS_NAME}"
     )
-
     # Normalize for filenames
     if(GLE_BUILD_OS_NAME MATCHES "Windows Server ([0-9]+)")
         set(GLE_BUILD_OS_TAG "windows-server-${CMAKE_MATCH_1}")
@@ -44,7 +45,6 @@ if(WIN32 AND CMAKE_HOST_WIN32)
     else()
         set(GLE_BUILD_OS_TAG "windows")
     endif()
-
     # -- MSVC runtime linkage
     set(GLE_BUILD_MSVC_RUNTIME "N/A")
     if(MSVC)
@@ -54,7 +54,33 @@ if(WIN32 AND CMAKE_HOST_WIN32)
             set(GLE_BUILD_MSVC_RUNTIME "Dynamic (/MD)")
         endif()
     endif()
+    # -- Visual Studio version
+    if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        # -- Visual Studio generators
+        if(CMAKE_GENERATOR MATCHES "^Visual Studio ([0-9]+) ([0-9]+)$")
+            set(GLE_BUILD_VS_VERSION "${CMAKE_MATCH_1}.0")
+            set(GLE_BUILD_VS_YEAR "${CMAKE_MATCH_2}")
+        # -- Ninja / NMake using initialized VS environment
+        elseif(DEFINED ENV{VisualStudioVersion})
+            set(GLE_BUILD_VS_VERSION "$ENV{VisualStudioVersion}")
 
+            if(GLE_BUILD_VS_VERSION VERSION_GREATER_EQUAL "18.0"
+               AND GLE_BUILD_VS_VERSION VERSION_LESS "19.0")
+                set(GLE_BUILD_VS_YEAR "2026")
+
+            elseif(GLE_BUILD_VS_VERSION VERSION_GREATER_EQUAL "17.0"
+                   AND GLE_BUILD_VS_VERSION VERSION_LESS "18.0")
+                set(GLE_BUILD_VS_YEAR "2022")
+
+            elseif(GLE_BUILD_VS_VERSION VERSION_GREATER_EQUAL "16.0"
+                   AND GLE_BUILD_VS_VERSION VERSION_LESS "17.0")
+                set(GLE_BUILD_VS_YEAR "2019")
+            endif()
+        endif()
+        if(DEFINED MSVC_TOOLSET_VERSION)
+            set(GLE_BUILD_VS_TOOLSET "v${MSVC_TOOLSET_VERSION}")
+        endif()
+    endif()
 endif()
 
 # -- Target architecture
@@ -75,6 +101,43 @@ elseif(GLE_BUILD_ARCH_TAG MATCHES "^(aarch64|arm64)$")
 elseif(GLE_BUILD_ARCH_TAG MATCHES "^(i[3-6]86|x86)$")
     set(GLE_BUILD_ARCH_TAG "x86")
 endif()
+
+# -- Windows target architecture
+#    Prefer Visual Studio target platform when available.
+#    For Ninja, use the initialized MSVC target architecture.
+if(WIN32)
+    if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64")
+        set(GLE_BUILD_ARCH_TAG "arm64")
+    elseif(CMAKE_VS_PLATFORM_NAME STREQUAL "Win32")
+        set(GLE_BUILD_ARCH_TAG "x86")
+    elseif(CMAKE_VS_PLATFORM_NAME STREQUAL "x64")
+        set(GLE_BUILD_ARCH_TAG "x64")
+
+    # -- Ninja / NMake with initialized MSVC environment
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+           AND DEFINED ENV{VSCMD_ARG_TGT_ARCH})
+        string(TOLOWER "$ENV{VSCMD_ARG_TGT_ARCH}" GLE_MSVC_TARGET_ARCH)
+
+        if(GLE_MSVC_TARGET_ARCH STREQUAL "arm64")
+            set(GLE_BUILD_ARCH_TAG "arm64")
+        elseif(GLE_MSVC_TARGET_ARCH STREQUAL "x64")
+            set(GLE_BUILD_ARCH_TAG "x64")
+        elseif(GLE_MSVC_TARGET_ARCH STREQUAL "x86")
+            set(GLE_BUILD_ARCH_TAG "x86")
+        endif()
+
+    # -- Preserve ARM64 if already detected
+    elseif(GLE_BUILD_ARCH_TAG STREQUAL "arm64")
+        # No change required
+
+    # -- Fallback to target pointer size
+    elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(GLE_BUILD_ARCH_TAG "x64")
+    elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
+        set(GLE_BUILD_ARCH_TAG "x86")
+    endif()
+endif()
+
 
 # -- Target bitness
 if(DEFINED CMAKE_SIZEOF_VOID_P)
@@ -126,17 +189,84 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
         set(GLE_BUILD_DISTRO_CODENAME "N/A")
     endif()
 endif()
+#
+# -- Generate distribution filenames
+#
+# -- Default platform tag
+set(GLE_BUILD_DIST_TAG
+    "${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}"
+)
+# -- Linux distribution
+if(GLE_BUILD_OS STREQUAL "Linux")
+    set(GLE_BUILD_DIST_TAG
+        "${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}"
+    )
+endif()
+# -- Windows distribution
+if(WIN32)
+    set(GLE_BUILD_DIST_TAG
+        "windows-${GLE_BUILD_ARCH_TAG}"
+    )
+    # Add Visual Studio year
+    if(GLE_BUILD_VS_YEAR)
+        string(APPEND GLE_BUILD_DIST_TAG
+            "-vs${GLE_BUILD_VS_YEAR}"
+        )
+    endif()
+    # Distinguish static MSVC runtime
+    if(MSVC)
+        if(MSVC_USE_STATIC_RUNTIME)
+            string(APPEND GLE_BUILD_DIST_TAG "-static")
+        else()
+            string(APPEND GLE_BUILD_DIST_TAG "-dynamic")
+        endif()
+    endif()
+endif()
 
+string(TOLOWER "${GLE_BUILD_DIST_TAG}" GLE_BUILD_DIST_TAG)
+#
+# -- Package basename
+#
+set(GLE_PACKAGE_BASENAME
+    "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_DIST_TAG}"
+)
+
+# -- CPack filenames
+set(CPACK_PACKAGE_FILE_NAME "${GLE_PACKAGE_BASENAME}")
+
+# -- Override Debian naming convention
+set(CPACK_DEBIAN_FILE_NAME "${GLE_PACKAGE_BASENAME}.deb")
+
+# -- Build report filename
+set(BUILD_REPORT_FILENAME
+    "${GLE_PACKAGE_BASENAME}-build-report.txt"
+)
+
+# -- Export filename for shell scripts and GitHub Actions
+file(WRITE
+    "${CMAKE_BINARY_DIR}/gle-package-name.txt"
+    "${GLE_PACKAGE_BASENAME}\n"
+)
+file(WRITE
+    "${CMAKE_BINARY_DIR}/gle-distribution-tag.txt"
+    "${GLE_BUILD_DIST_TAG}\n"
+)
+#
 # -- Report detected platform
+#
 message(STATUS "GLE build OS: ${GLE_BUILD_OS}")
 message(STATUS "GLE build OS version: ${GLE_BUILD_OS_VERSION}")
 message(STATUS "GLE build architecture: ${GLE_BUILD_ARCH}")
 message(STATUS "GLE build architecture tag: ${GLE_BUILD_ARCH_TAG}")
 message(STATUS "GLE build bitness: ${GLE_BUILD_BITNESS}")
 message(STATUS "GLE build compiler: ${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
+message(STATUS "GLE CMake generator: ${CMAKE_GENERATOR}")
+
 if(WIN32)
     message(STATUS "GLE Windows name: ${GLE_BUILD_OS_NAME}")
     message(STATUS "GLE Windows tag: ${GLE_BUILD_OS_TAG}")
+    message(STATUS "GLE Visual Studio: ${GLE_BUILD_VS_YEAR} (${GLE_BUILD_VS_VERSION})")
+    message(STATUS "GLE platform toolset: ${GLE_BUILD_VS_TOOLSET}")
     message(STATUS "GLE MSVC runtime: ${GLE_BUILD_MSVC_RUNTIME}")
 endif()
 
@@ -149,39 +279,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     message(STATUS "GLE Linux version: ${GLE_BUILD_DISTRO_VERSION}")
     message(STATUS "GLE Linux codename: ${GLE_BUILD_DISTRO_CODENAME}")
 endif()
-#
-# -- generate the distribution filename and save to a file
-#
-set(GLE_PACKAGE_RUNTIME_SUFFIX "")
-if(WIN32 AND MSVC AND USE_STATIC_RUNTIME)
-    set(GLE_PACKAGE_RUNTIME_SUFFIX "s")
-endif()
 
-set(GLE_PACKAGE_BASENAME
-    "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}${GLE_PACKAGE_RUNTIME_SUFFIX}"
-)
-
-if(GLE_BUILD_OS STREQUAL "Linux")
-    set(GLE_PACKAGE_BASENAME
-        "${CMAKE_PROJECT_NAME}-${GLE_VERSION}-${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}"
-    )
-endif()
-
-string(TOLOWER "${GLE_PACKAGE_BASENAME}" GLE_PACKAGE_BASENAME)
-
-# -- CPack uses the same base filename
-set(CPACK_PACKAGE_FILE_NAME "${GLE_PACKAGE_BASENAME}")
-
-# -- Override Debian's default naming convention
-set(CPACK_DEBIAN_FILE_NAME "${GLE_PACKAGE_BASENAME}.deb")
-
-# -- Build report filename
-set(BUILD_REPORT_FILENAME "${GLE_PACKAGE_BASENAME}-build-report.txt")
-
-# -- Export filename for shell scripts and GitHub Actions
-file(WRITE
-    "${CMAKE_BINARY_DIR}/gle-package-name.txt"
-    "${GLE_PACKAGE_BASENAME}\n"
-)
-
+message(STATUS "GLE distribution tag: ${GLE_BUILD_DIST_TAG}")
 message(STATUS "GLE package name: ${GLE_PACKAGE_BASENAME}")
+message(STATUS "GLE build report: ${BUILD_REPORT_FILENAME}")

@@ -35,12 +35,18 @@ gle_report_field("GLE version" "${GLE_VERSION}")
 gle_report_field("Build Date" "${BUILD_DATE}")
 
 # -- Build platform
+# -- Build platform
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- Build Platform\n")
 string(APPEND BUILD_REPORT "#\n")
 
 gle_report_field("Operating System" "${GLE_BUILD_OS}")
 gle_report_field("OS Version" "${GLE_BUILD_OS_VERSION}")
+
+if(WIN32)
+    gle_report_field("Windows Edition" "${GLE_BUILD_OS_NAME}")
+    gle_report_field("OS Tag" "${GLE_BUILD_OS_TAG}")
+endif()
 
 if(GLE_BUILD_OS STREQUAL "Linux")
     gle_report_field("Distribution" "${GLE_BUILD_DISTRO}")
@@ -52,13 +58,16 @@ gle_report_field("Target Architecture" "${GLE_BUILD_ARCH} (${GLE_BUILD_BITNESS}-
 gle_report_field("Architecture Tag" "${GLE_BUILD_ARCH_TAG}")
 gle_report_field("Compiler" "${GLE_BUILD_COMPILER} ${GLE_BUILD_COMPILER_VER}")
 
-if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
-    gle_report_field("Deployment Target" "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
+# -- Windows compiler information
+if(WIN32 AND MSVC)
+    gle_report_field("Visual Studio Year" "${GLE_BUILD_VS_YEAR}")
+    gle_report_field("Visual Studio Version" "${GLE_BUILD_VS_VERSION}")
+    gle_report_field("Platform Toolset" "${GLE_BUILD_VS_TOOLSET}")
+    gle_report_field("MSVC Runtime" "${GLE_BUILD_MSVC_RUNTIME}")
 endif()
 
-if(WIN32 AND MSVC)
-     # Report MSVC runtime linkage
-    gle_report_field("MSVC Runtime" "${GLE_BUILD_MSVC_RUNTIME}")
+if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
+    gle_report_field("Deployment Target" "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
 endif()
 
 # -- External libraries

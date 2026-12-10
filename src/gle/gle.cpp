@@ -365,8 +365,17 @@ void do_show_info()
     ap.print("Date", bdate);
     // -- macOS deployment target
     ap.print("macOS deployment target", GLE_BUILD_DEPLOYMENT_TARGET,hide_empty);
-    // -- MSVC runtime
-    ap.print("MSVC Runtime", GLE_BUILD_MSVC_RUNTIME,hide_empty);
+    // -- MSVC information
+    std::string vs_info = GLE_BUILD_VS_YEAR;
+	if (!vs_info.empty() && GLE_BUILD_VS_VERSION[0] != '\0') {
+	    vs_info += " (";
+	    vs_info += GLE_BUILD_VS_VERSION;
+	    vs_info += ")";
+	}
+	ap.print("Visual Studio", vs_info, hide_empty);
+	ap.print("Platform Toolset", GLE_BUILD_VS_TOOLSET, hide_empty);
+	ap.print("MSVC Runtime", GLE_BUILD_MSVC_RUNTIME, hide_empty);
+
 #ifdef GLE_DEBUG_BUILD
     auto cs = ap.m_color2;
     ap.m_color2 = gle::colors::ansi::BRIGHT_RED;
