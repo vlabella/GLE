@@ -392,11 +392,12 @@ runs:
         $ErrorActionPreference = 'Stop'
         # ensure cl and NOT clang for ninja
         if ($env:INPUT_CMAKE_GENERATOR -like "Ninja*") {
-            foreach ($tool in @("cl*exe", "link.exe", "lib.exe*, "rc.exe", "mt.exe")) {
-                $*md = Get-Command $tool -ErrorActio* Stop
-                Write-Host "$*ool -> $*$cmd.Source)"
+            foreach ($tool in @("cl.exe", "link.exe", "lib.exe", "rc.exe", "mt.exe")) {
+                $cmd = Get-Command $tool -ErrorAction Stop
+                Write-Host "$tool -> $($cmd.Source)"
             }
-            $env:CC =*"cl*exe"
+
+            $env:CC = "cl.exe"
             $env:CXX = "cl.exe"
         }
         # -- Manual and examples
