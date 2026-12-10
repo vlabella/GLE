@@ -63,10 +63,7 @@ runs:
     # -- Install Ghostscript directly from Artifex
     #
     - name: Install Ghostscript (Direct)
-      if: inputs.install-method == 'direct'
       shell: pwsh
-      env:
-        GS_VERSION: ${{ inputs.version }}
       run: |
         $ErrorActionPreference = "Stop"
 
@@ -77,26 +74,34 @@ runs:
         $url = "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/$tag/$installer"
 
         $downloadPath = Join-Path $env:RUNNER_TEMP $installer
-        $installPath = "C:\Program Files\gs"
+        $installPath = Join-Path $env:RUNNER_TEMP "ghostscript"
 
         Write-Host "Downloading Ghostscript $version..."
-        Write-Host "URL: $url"
-
         Invoke-WebRequest -Uri $url -OutFile $downloadPath
 
-        Write-Host "Installing Ghostscript..."
+        Write-Host "Extracting Ghostscript..."
+        New-Item -ItemType Directory -Force -Path $installPath | Out-Null
 
-        $process = Start-Process `
-          -FilePath $downloadPath `
-          -ArgumentList "/S" `
-          -PassThru `
-          -Wait
+        & "C:\Program Files\7-Zip\7z.exe" x $downloadPath "-o$installPath" -y
 
-        if ($process.ExitCode -ne 0) {
-          throw "Ghostscript installation failed with exit code $($process.ExitCode)"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Ghostscript extraction failed"
         }
 
-        Write-Host "Ghostscript installed successfully."
+        $gs = Get-ChildItem -Path $installPath -Filter gswin64c.exe -Recurse |
+              Select-Object -First 1
+
+        if (-not $gs) {
+            throw "Ghostscript executable not found"
+        }
+
+        $gsBin = $gs.DirectoryName
+
+        Write-Host "Ghostscript found at: $gsBin"
+
+        Add-Content -Path $env:GITHUB_PATH -Value $gsBin
+
+        & $gs.FullName --version
 
     #
     # -- Add Ghostscript to PATH
