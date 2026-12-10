@@ -1,5 +1,6 @@
 #
 # -- Setup Ghostscript on Windows.
+#
 # Installs Ghostscript using direct download or Chocolatey
 # and optionally checks out GhostPDL sources.
 #
@@ -104,9 +105,10 @@ runs:
         & $gs.FullName --version
 
     #
-    # -- Add Ghostscript to PATH
+    # -- Add Ghostscript to PATH (Chocolatey only)
     #
     - name: Add Ghostscript to PATH
+      if: env.GHOSTSCRIPT_INSTALL_METHOD == 'chocolatey'
       shell: pwsh
       run: |
         $root = "C:\Program Files\gs"
@@ -131,12 +133,16 @@ runs:
         }
 
         Write-Host "Ghostscript bin directory: $g"
-
         $g | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-    #
-    # -- Verify Ghostscript
-    #
     - name: Verify Ghostscript
-      shell: cmd
-      run: gswin64c --version
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $gs = Get-Command gswin64c.exe -ErrorAction Stop
+        Write-Host "Ghostscript executable: $($gs.Source)"
+        $version = & gswin64c.exe --version
+        Write-Host "Ghostscript version: $version"
+        if ($version -ne $env:GHOSTSCRIPT_VERSION) {
+            throw "Ghostscript version mismatch: expected $env:GHOSTSCRIPT_VERSION, got $version"
+        }
