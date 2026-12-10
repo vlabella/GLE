@@ -295,16 +295,58 @@ runs:
         path: gle-library
 
     # needed for nmake
-    - name: Add MSVC binary folder to PATH
+    # - name: Add MSVC binary folder to PATH
+    #   shell: pwsh
+    #   run: |
+    #     $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+    #     $msvc = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory |
+    #       Sort-Object Name -Descending |
+    #       Select-Object -First 1
+    #     $bin = Join-Path $msvc.FullName "bin\Hostx64\x64"
+    #     $bin >> $env:GITHUB_PATH
+    #     Write-Host "Added MSVC binary folder $bin to PATH"
+
+      # adds binary folder to path for all subsequent steps
+      # needed to run nmake and ninja builds
+    - name: Initialize MSVC Environment
       shell: pwsh
       run: |
-        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-        $msvc = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory |
-          Sort-Object Name -Descending |
-          Select-Object -First 1
-        $bin = Join-Path $msvc.FullName "bin\Hostx64\x64"
-        $bin >> $env:GITHUB_PATH
-        Write-Host "Added MSVC binary folder $bin to PATH"
+        # Find latest Visual Studio with C++ tools
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vs = & $vswhere -latest -products * `
+          -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+          -property installationPath
+        if (-not $vs) {
+          throw "Visual Studio with C++ tools not found"
+        }
+        Write-Host "Using Visual Studio: $vs"
+        # Initialize MSVC and capture the resulting environment
+        $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat"
+        $output = & cmd.exe /d /s /c "`"call `"$vcvars`" >nul && set`""
+        if ($LASTEXITCODE -ne 0) {
+          throw "Failed to initialize MSVC environment"
+        }
+        # Export environment variables for subsequent GitHub Actions steps
+        foreach ($line in $output) {
+          if ($line -match '^([^=]+)=(.*)$') {
+            $name = $matches[1]
+            $value = $matches[2]
+            if ($name -eq 'PATH') {
+              # GitHub Actions handles PATH separately
+              # Preserve existing PATH and add newly introduced entries
+              $oldPaths = $env:PATH -split ';'
+              $newPaths = $value -split ';'
+              foreach ($path in $newPaths) {
+                if ($path -and $path -notin $oldPaths) {
+                  $path >> $env:GITHUB_PATH
+                }
+              }
+            }
+            else {
+              "$name=$value" >> $env:GITHUB_ENV
+            }
+          }
+        }
 
     - name: Install NSIS and add to path
       if: inputs.mode == 'package'

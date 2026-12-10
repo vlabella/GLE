@@ -36,6 +36,15 @@
  *                                                                      *
  ************************************************************************/
 
+#ifdef HAVE_CAIRO
+
+#include <cairo-ps.h>
+#include <cairo-pdf.h>
+#include <cairo-svg.h>
+#ifdef _WIN32
+#include <cairo-win32.h>
+#endif
+
 #include "all.h"
 #include "core.h"
 #include "file_io.h"
@@ -43,12 +52,6 @@
 #include "cutils.h"
 #include "gprint.h"
 #include "bitmap/img2ps.h"
-
-#ifdef HAVE_CAIRO
-
-#include <cairo-ps.h>
-#include <cairo-pdf.h>
-#include <cairo-svg.h>
 #include "color.h"
 
 using namespace std;
@@ -1138,9 +1141,6 @@ int GLECairoDeviceEPS::getDeviceType() {
 }
 
 #ifdef _WIN32
-
-#include <cairo-win32.h>
-
 class GLECairoDeviceEMFWinInfo {
 public:
 	HDC hdc;
