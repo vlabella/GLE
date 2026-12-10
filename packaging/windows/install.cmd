@@ -13,6 +13,7 @@ set UNINSTALL=0
 set ADMIN_NEEDED=1
 set PREFIX_NEEDED=1
 set MY_EDITOR=
+set REMOVE_FILETYPE_ASSOCIATION=0
 
 :: Parse command-line arguments
 :parse_args
@@ -39,13 +40,21 @@ if "%~1"=="--prefix" (
     set CREATE_FILETYPE_ASSOCIATION=0
     shift
     goto parse_args
+) else if "%~1"=="--remove_filetype_association" (
+    set REMOVE_FILETYPE_ASSOCIATION=1
+    set CREATE_FILETYPE_ASSOCIATION=0
+    set INSTALL=0
+    set ADMIN_NEEDED=1
+    set PREFIX_NEEDED=0
+    shift
+    goto parse_args
 ) else if "%~1"=="--uninstall" (
     set UNINSTALL=1
     set CREATE_FILETYPE_ASSOCIATION=0
     shift
     goto parse_args
 ) else (
-    echo Usage: %~nx0 [--prefix "C:\Program Files"] [--create_filetype_association] [--uninstall]
+    echo Usage: %~nx0 [--prefix "C:\Program Files\gle-graphics"] [--create_filetype_association] [--remove_filetype_association] [--uninstall]
     exit /b 1
 )
 :arg_parse_done
@@ -71,7 +80,7 @@ if "%PREFIX_NEEDED%" == "1" (
 
 if "%UNINSTALL%" == "1" (
     echo Removing GLE from %INSTALL_DIR%...
-    :: Create directories
+    :: Remove directories
     rmdir /S "%INSTALL_DIR%"
     :: clean registry
     REG DELETE HKCR\.gle /f
@@ -193,4 +202,35 @@ if %CREATE_FILETYPE_ASSOCIATION% == "1" (
     reg add "%RegPath%" /v "%ValueName%" /t REG_SZ /d "%NewValue%" /f
 
 )
+
+:: Remove GLE file type association
+if "%REMOVE_FILETYPE_ASSOCIATION%"=="1" (
+    echo Removing GLE file type association...
+    :: Remove .gle extension registration
+    REG DELETE "HKCR\.gle" /f
+    :: Remove GLE file type registration
+    REG DELETE "HKCR\glefile" /f
+    :: remove from PATH_EXT
+    set "RegPath=%ENV_KEY"
+    set "ValueName=PATHEXT"
+    set "AppendText=;.GLE"
+    for /f "tokens=3*" %%A in ('reg query "%RegPath%" /v "%ValueName%" ^| find "%ValueName%"') do (
+        set "CurrentValue=%%A %%B"
+    )
+    :: Check if CurrentValue is empty
+    if "%CurrentValue%"=="" (
+        echo Value not found or empty. Nothing to remove.
+        goto :EOF
+    )
+    :: echo Current value: %CurrentValue%
+    :: Remove the specified text
+    set "NewValue=%CurrentValue%"
+    set "NewValue=!NewValue:%RemoveText%=!"
+    :: Write updated value back to registry
+    reg add "%RegPath%" /v "%ValueName%" /t REG_SZ /d "%NewValue%" /f
+    echo GLE file type association removed.
+    exit /b 0
+)
+
 echo GLE Installation complete.
+
