@@ -245,20 +245,20 @@ Replace `<package>` with the desired Linux package format:
 **Note:** The appropriate packaging tools must be installed on the system.
 
 
-### Building on Windows
+## Building on Windows
 
 Building on windows requires [Visual Studio](https://visualstudio.microsoft.com/), [cmake](https://cmake.org/), and [vcpkg](https://vcpkg.io/) to be installed.  
 
-1. Install the ECM package
+### 1. Install the ECM package
 ```
 vcpkg install ecm
 ```
 
-2. Install ghostpdl library
+### 2. Install ghostpdl library
 
 Visit [ghostpdl GitHub page](https://github.com/ArtifexSoftware/ghostpdl) and clone the repo or download and unpack the source code.  Only the ghostpdl headers are needed to build GLE.  Building ghostpdl is not required.
 
-3. Run cmake in the gle directory
+### 3. Run cmake in the gle directory
 
 ```
 cmake -B build -S src
@@ -278,13 +278,13 @@ and GLE examples library, respectively. See the Linux build section
 above for additional information on configuring these options and
 including these components in the installation and distributable packages.
 
-4. **Build**
+### 4. **Build**
 
 ```
 cmake --build build --config Release
 ```
 
-5. **Install GLE**
+### 5. **Install GLE**
 
 Install GLE using the following command:
 
@@ -333,7 +333,7 @@ using the corresponding removal option.
 install.cmd --remove_filetype_association
 ```
 
-6. **Package (optional)**
+### 6. **Package (optional)**
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
@@ -351,18 +351,18 @@ Replace `<package>` with the desired macOS package format:
 
 **Note:** The appropriate packaging tools must be available on the system.
 
-### Building on macOS
+## Building on macOS
 
 Building on macOS requires [XCode](https://developer.apple.com/xcode/), [cmake](https://cmake.org/), and [Homebrew](https://brew.sh/) to be installed.
 
-1. Install the needed packages
+### 1. Install the needed packages
 ```shell
 brew install --quiet bash boost cairo ghostscript jpeg-turbo
       libdeflate libpng libtiff pixman zstd poppler extra-cmake-modules 
       pandoc qt texlive
 ```
 
-2. Run cmake in the gle directory
+### 2. Run cmake in the gle directory
 
 ```shell
 cmake -S src -B build
@@ -376,13 +376,13 @@ and GLE examples library, respectively. See the Linux build section
 above for additional information on configuring these options and
 including these components in the installation and distributable packages.
 
-3. Build 
+### 3. Build 
 
 ```shell
 cmake --build build --config Release
 ```
 
-4. Install gle in `/usr/local/bin`
+### 4. Install gle in `/usr/local/bin`
 
 ```shell
 cmake --install build --config Release
@@ -402,7 +402,7 @@ This installs GLE under `/usr` instead of `/usr/local`.
 application, manually move `qgle.app` to `/Applications`.  
 
 
-5. Package (optional)
+### 5. Package (optional)
 
 Use **CPack** to generate a distributable Linux package of GLE.
 
@@ -421,7 +421,7 @@ Replace `<package>` with the desired macOS package format:
 **Note:** The appropriate packaging tools must be available on the system.
 
 
-### Post Installation Configuration and Testing
+## Post Installation Configuration and Testing
 
 #### Install Needed Software
 
@@ -438,7 +438,7 @@ To run GLE these software packages required:
 	* Linux: `sudo apt install ghostscript`.
 	* macOS: `brew install ghostscript`
 
-#### Finding Dependencies
+### Finding Dependencies
 
 After installation run:
 
