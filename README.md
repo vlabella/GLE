@@ -250,29 +250,29 @@ Replace `<package>` with the desired Linux package format:
 Building on windows requires [Visual Studio](https://visualstudio.microsoft.com/), [cmake](https://cmake.org/), and [vcpkg](https://vcpkg.io/) to be installed.  
 
 1. Install the ECM package
-	```
-	vcpkg install ecm
-	```
+```
+vcpkg install ecm
+```
 
 2. Install ghostpdl library
 
-	Visit [ghostpdl GitHub page](https://github.com/ArtifexSoftware/ghostpdl) and clone the repo or download and unpack the source code.  Only the ghostpdl headers are needed to build GLE.  Building ghostpdl is not required.
+Visit [ghostpdl GitHub page](https://github.com/ArtifexSoftware/ghostpdl) and clone the repo or download and unpack the source code.  Only the ghostpdl headers are needed to build GLE.  Building ghostpdl is not required.
 
 3. Run cmake in the gle directory
 
-	```
-	cmake -B build -S src
-    -DCMAKE_TOOLCHAIN_FILE=<VCPKGROOT>/scripts/buildsystems/vcpkg.cmake
-        -DVCPKG_TARGET_TRIPLET=x64-windows-release
-        -DGHOSTPDL_ROOT=/path/to/ghostpdl
-        -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
-        -DGLE_USER_MANUAL_PATH="/path/to/gle-manual.pdf"
-        -DECM_DIR="<VCPKGROOT>/installed/x64-windows/share/ECM"
-	```
+```
+cmake -B build -S src
+-DCMAKE_TOOLCHAIN_FILE=<VCPKGROOT>/scripts/buildsystems/vcpkg.cmake
+    -DVCPKG_TARGET_TRIPLET=x64-windows-release
+    -DGHOSTPDL_ROOT=/path/to/ghostpdl
+    -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
+    -DGLE_USER_MANUAL_PATH="/path/to/gle-manual.pdf"
+    -DECM_DIR="<VCPKGROOT>/installed/x64-windows/share/ECM"
+```
 
-	Replace `<VCPKGROOT>` with the location of vcpkg. This will run vcpkg and download and build the needed libraries.  Be patient it will take some time.
+Replace `<VCPKGROOT>` with the location of vcpkg. This will run vcpkg and download and build the needed libraries.  Be patient it will take some time.
 
-	**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
+**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
 CMake options specify the locations of the optional PDF user manual
 and GLE examples library, respectively. See the Linux build section
 above for additional information on configuring these options and
@@ -280,17 +280,17 @@ including these components in the installation and distributable packages.
 
 4. **Build**
 
-	```
-	cmake --build build --config Release
-	```
+```
+cmake --build build --config Release
+```
 
 5. **Install GLE**
 
-   Install GLE using the following command:
+Install GLE using the following command:
 
-   ```cmd
-   cmake --install build --config Release
-   ```
+```cmd
+cmake --install build --config Release
+```
 
 By default, GLE is installed in `C:\Program Files\gle-graphics`.
 Add `C:\Program Files\gle-graphics\bin` to your `PATH` environment
@@ -356,21 +356,21 @@ Replace `<package>` with the desired macOS package format:
 Building on macOS requires [XCode](https://developer.apple.com/xcode/), [cmake](https://cmake.org/), and [Homebrew](https://brew.sh/) to be installed.
 
 1. Install the needed packages
-	```
-	brew install --quiet bash boost cairo ghostscript jpeg-turbo
-          libdeflate libpng libtiff pixman zstd poppler extra-cmake-modules 
-          pandoc qt texlive
-	```
+```shell
+brew install --quiet bash boost cairo ghostscript jpeg-turbo
+      libdeflate libpng libtiff pixman zstd poppler extra-cmake-modules 
+      pandoc qt texlive
+```
 
 2. Run cmake in the gle directory
 
-	```
-	cmake -S src -B build
-        -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
-        -DGLE_USER_MANUAL_PATH="path/to/gle-manual.pdf"
-	```
+```shell
+cmake -S src -B build
+    -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
+    -DGLE_USER_MANUAL_PATH="path/to/gle-manual.pdf"
+```
 
-	**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
+**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
 CMake options specify the locations of the optional PDF user manual
 and GLE examples library, respectively. See the Linux build section
 above for additional information on configuring these options and
@@ -378,21 +378,22 @@ including these components in the installation and distributable packages.
 
 3. Build 
 
-	```
-	cmake --build build --config Release
-	```
+```shell
+cmake --build build --config Release
+```
 
 4. Install gle in `/usr/local/bin`
 
-	```
-	cmake --install build --config Release
-	```
+```shell
+cmake --install build --config Release
+```
 
 On macOS, GLE follows the same installation layout as Linux, with files
 installed under `/usr/local` by default. You can customize this location
 by specifying `CMAKE_INSTALL_PREFIX` during the initial CMake configuration:
-
-    cmake -DCMAKE_INSTALL_PREFIX=/usr ...
+```shell
+cmake -DCMAKE_INSTALL_PREFIX=/usr ...
+```
 
 This installs GLE under `/usr` instead of `/usr/local`.
 
