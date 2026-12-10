@@ -229,7 +229,7 @@ runs:
         packages=(
           bash boost cairo ghostscript libjpeg-turbo
           libdeflate libpng tiff libpixman
-          zstd poppler extra-cmake-modules
+          zstd poppler kde-extra-cmake-modules
         )
 
         if [[ "$INPUT_BUILD_MANPAGES" == "true" ]]; then
