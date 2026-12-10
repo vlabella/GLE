@@ -178,6 +178,17 @@ runs:
           echo "GLE_STAGING_DIR=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
           echo "GLE_PACKAGING_DIR=$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
         } >> "$GITHUB_ENV"
+
+        if [[ "$ID" == "ubuntu" || "$ID" == "debian" ]]; then
+          echo "APT repository configuration:"
+          cat /etc/apt/sources.list 2>/dev/null || true
+          echo "APT source files:"
+          if [[ -d /etc/apt/sources.list.d ]]; then
+              find /etc/apt/sources.list.d -maxdepth 1 -type f -print
+          fi
+          echo "Configured repositories:"
+          apt-cache policy
+        fi
     #
     # -- Install dependencies
     #
@@ -270,6 +281,10 @@ runs:
               )
             fi
             "${SUDO[@]}" zypper --non-interactive refresh
+            # Synchronize packages with the current Tumbleweed snapshot (not Leap)
+            if [[ "$LINUX_DISTRO" == "opensuse-tumbleweed" ]]; then
+                zypper --non-interactive dup
+            fi
             "${SUDO[@]}" zypper --non-interactive install --replacefiles libcurl4
             "${SUDO[@]}" zypper --non-interactive install "${packages[@]}"
             ;;
