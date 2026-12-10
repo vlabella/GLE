@@ -69,6 +69,7 @@ endif()
 if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
     gle_report_field("Deployment Target" "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
 endif()
+gle_report_field("CMake Generator" "${CMAKE_GENERATOR}")
 
 # -- External libraries
 string(APPEND BUILD_REPORT "#\n")
