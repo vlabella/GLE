@@ -515,7 +515,7 @@ runs:
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
-        name: name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
+        name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
         path: ${{ env.GLE_PACKAGING_DIR }}/*
         if-no-files-found: error
         retention-days: 0
