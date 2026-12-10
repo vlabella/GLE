@@ -145,13 +145,13 @@ list(APPEND QGLE_LIBRARIES
 	${CMAKE_DL_LIBS}
 )
 
-if(UNIX AND NOT APPLE)
-	list(APPEND QGLE_LIBRARIES
- 		glut
- 		GLU
- 		GL
-	)
-endif()
+ if(UNIX AND NOT APPLE)
+ 	list(APPEND QGLE_LIBRARIES
+  		glut
+  		GLU
+  		GL
+ 	)
+ endif()
 if(WIN32)
 	list(APPEND QGLE_LIBRARIES
 	 msimg32.lib
