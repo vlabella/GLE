@@ -390,7 +390,15 @@ runs:
         VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
       run: |
         $ErrorActionPreference = 'Stop'
-
+        # ensure cl and NOT clang for ninja
+        if ($env:INPUT_CMAKE_GENERATOR -like "Ninja*") {
+            foreach ($tool in @("cl*exe", "link.exe", "lib.exe*, "rc.exe", "mt.exe")) {
+                $*md = Get-Command $tool -ErrorActio* Stop
+                Write-Host "$*ool -> $*$cmd.Source)"
+            }
+            $env:CC =*"cl*exe"
+            $env:CXX = "cl.exe"
+        }
         # -- Manual and examples
         $manualPath = ""
         $examplesPath = ""
@@ -410,14 +418,6 @@ runs:
         if ($env:INPUT_TRIPLET -match "md") {
             $staticRuntime = "OFF"
         }
-        # make sure cl is sued for ninja andnot clang
-        $compilerArgs = @()
-        if ($env:INPUT_CMAKE_GENERATOR -eq "Ninja") {
-          $compilerArgs = @(
-            "-DCMAKE_C_COMPILER=cl"
-            "-DCMAKE_CXX_COMPILER=cl"
-          )
-        }
         # -- Convert Boolean inputs to CMake ON/OFF
         $buildGUI = if ($env:INPUT_BUILD_GUI -eq "true") { "ON" } else { "OFF" }
         $buildTests = if ($env:INPUT_BUILD_TESTS -eq "true") { "ON" } else { "OFF" }
@@ -428,7 +428,6 @@ runs:
         $cmakeArgs = @(
             "-S", "$env:GLE_SOURCE_DIR",
             "-B", "$env:GLE_BUILD_DIR",
-            "$compilerArgs",
             "-DCMAKE_TOOLCHAIN_FILE=$env:MY_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
             "-DVCPKG_TARGET_TRIPLET=$env:INPUT_TRIPLET",
             "-DVCPKG_HOST_TRIPLET=x64-windows-static-md-release",
