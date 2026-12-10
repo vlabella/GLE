@@ -129,12 +129,15 @@ set(ADOBE_FMT_FILES
 	pszd.fmt
 )
 
-set(MAKEFMT
-	${CMAKE_CURRENT_BINARY_DIR}/../makefmt/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/makefmt$<$<CONFIG:Debug>:d>
-)
-set(FBUILD
-	${CMAKE_CURRENT_BINARY_DIR}/../fbuild/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/fbuild$<$<CONFIG:Debug>:d>
-)
+set(MAKEFMT $<TARGET_FILE:makefmt>)
+set(FBUILD $<TARGET_FILE:fbuild>)
+
+# set(MAKEFMT
+# 	${CMAKE_CURRENT_BINARY_DIR}/../makefmt/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/makefmt$<$<CONFIG:Debug>:d>
+# )
+# set(FBUILD
+# 	${CMAKE_CURRENT_BINARY_DIR}/../fbuild/$<$<PLATFORM_ID:Windows>:$<IF:$<CONFIG:debug>,Debug,Release>>/fbuild$<$<CONFIG:Debug>:d>
+# )
 
 set(ADOBE35 Adobe-Core35_AFMs-314)
 # all font files are built and put in the binary dir
@@ -218,10 +221,11 @@ foreach( fmt_file ${ADOBE_FMT_FILES} )
 	endif()
 	add_custom_command(
 		OUTPUT ${OUTPUT_DIR}/${fmt_file}
-		DEPENDS ${ADOBE35}/${afm_file}
+		DEPENDS makefmt ${ADOBE35}/${afm_file}
 		COMMAND ${MAKEFMT} ${OPTIONE} -o ${OUTPUT_DIR}/${fmt_file} ${ADOBE35}/${afm_file}
 		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		COMMENT "Generating ${fmt_file} from ${ADOBE35}/${afm_file}"
+		VERBATIM
 	)
 endforeach(fmt_file)
 #
@@ -233,10 +237,11 @@ foreach( fmt_file ${FMT_FILES} )
 	get_filename_component(TARGET_FMT ${fmt_file} NAME)
 	add_custom_command(
 		OUTPUT ${OUTPUT_DIR}/${TARGET_FMT}
-		DEPENDS ${afm_file}
+		DEPENDS makefmt ${afm_file}
 		COMMAND ${MAKEFMT} -o ${OUTPUT_DIR}/${TARGET_FMT} ${CMAKE_CURRENT_SOURCE_DIR}/${afm_file}
 		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		COMMENT "Generating ${fmt_file} from ${afm_file}"
+		VERBATIM
 	)
 endforeach(fmt_file)
 #
@@ -246,11 +251,12 @@ foreach( fve_file ${FVE_FILES} )
 	string(REPLACE ".fve" ".gle" gle_file ${fve_file} )
 	add_custom_command(
 		OUTPUT ${OUTPUT_DIR}/${fve_file}
-		DEPENDS ${gle_file}
+		DEPENDS fbuild ${gle_file}
 		COMMAND ${FBUILD} ${fve_file}
 		COMMAND ${CMAKE_COMMAND} -E rename ${fve_file} ${OUTPUT_DIR}/${fve_file}
 		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		COMMENT "Generating ${fve_file} from ${gle_file}"
+		VERBATIM
 	)
 endforeach(fve_file)
 
