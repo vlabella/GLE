@@ -129,6 +129,11 @@ inputs:
     required: false
     default: "direct"
 
+  cmake-generator:
+    description: "CMake generator (empty = CMake default)"
+    required: false
+    default: ""
+
 runs:
   using: composite
 
@@ -150,6 +155,7 @@ runs:
         INPUT_BUILD_MANPAGES: ${{ inputs.build-manpages }}
         INPUT_BUILD_TESTS: ${{ inputs.build-tests }}
         INPUT_TRIPLET: ${{ inputs.triplet }}
+        INPUT_CMAKE_GENERATOR: ${{ inputs.cmake-generator }}
       run: |
         $ErrorActionPreference = 'Stop'
 
@@ -170,6 +176,28 @@ runs:
             Write-Warning "BUILD_MANPAGES is not supported on Windows. Forcing OFF."
         }
         $env:INPUT_BUILD_MANPAGES = 'false'
+
+        # Validate CMake generator
+        $validGenerators = @(
+            "",
+            "Ninja",
+            "Ninja Multi-Config",
+            "Visual Studio 17 2022",
+            "Visual Studio 18 2026",
+            "NMake Makefiles"
+        )
+
+        $generator = $env:INPUT_CMAKE_GENERATOR.Trim()
+
+        if ($generator -notin $validGenerators) {
+            Write-Error "Invalid CMake generator: '$generator'"
+            Write-Host "Valid generators are:"
+            Write-Host "  (empty) = CMake default"
+            foreach ($g in $validGenerators | Where-Object { $_ -ne "" }) {
+                Write-Host "  $g"
+            }
+            exit 1
+        }
 
         # -- Normalize workspace path
         $WS = $env:GITHUB_WORKSPACE.Replace('\', '/')
@@ -196,6 +224,7 @@ runs:
           "INPUT_BUILD_TESTS=$env:INPUT_BUILD_TESTS"
           "INPUT_CPACK_OUTPUT=$env:INPUT_CPACK_OUTPUT"
           "INPUT_TRIPLET=$env:INPUT_TRIPLET"
+          "INPUT_CMAKE_GENERATOR=$env:INPUT_CMAKE_GENERATOR"
 
           "GLE_DIR=$GLE_DIR"
           "GLE_BUILD_DIR=$GLE_DIR/build"
@@ -370,6 +399,14 @@ runs:
             "-DBUILD_DEV_TOOLS=OFF",
             "-DINSTALL_DEV_TOOLS=OFF"
         )
+        # -- Select CMake generator if explicitly requested
+        if (-not [string\]::IsNullOrWhiteSpace($env:INPUT_CMAKE_GENERATOR)) {
+            $cmakeArgs += @("-G", "$env:INPUT_CMAKE_GENERATOR")
+        }
+        # -- Single-config generators need CMAKE_BUILD_TYPE at configure time
+        if ($env:INPUT_CMAKE_GENERATOR -in @("Ninja", "NMake Makefiles")) {
+            $cmakeArgs += "-DCMAKE_BUILD_TYPE=$env:INPUT_BUILD_TYPE"
+        }
         & cmake @cmakeArgs
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE

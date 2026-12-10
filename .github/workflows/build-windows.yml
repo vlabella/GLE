@@ -59,6 +59,7 @@ jobs:
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
           triplet: ${{ matrix.triplet }}
           ghostscript-version: ${{env.GHOSTSCRIPT_VERSION}}
+          cmake-generator: "Ninja"
 
 
 
