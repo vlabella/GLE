@@ -67,7 +67,7 @@ runs:
       run: |
         $ErrorActionPreference = "Stop"
 
-        $version = $env:GS_VERSION
+        $version = $env:GHOSTSCRIPT_VERSION
         $tag = "gs" + ($version -replace '\.', '')
         $installer = "${tag}w64.exe"
 
