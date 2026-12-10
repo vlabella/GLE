@@ -180,7 +180,7 @@ runs:
       run: |
         packages=(
           bash boost cairo ghostscript jpeg-turbo
-          libdeflate libpng libtiff libpixman
+          libdeflate libpng libtiff pixman
           zstd poppler extra-cmake-modules
         )
 
@@ -211,7 +211,7 @@ runs:
 
         packages=(
           bash boost cairo ghostscript libjpeg-turbo
-          libdeflate libpng tiff pixman
+          libdeflate libpng tiff libpixman
           zstd poppler extra-cmake-modules
         )
 
