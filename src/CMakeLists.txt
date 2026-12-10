@@ -2,10 +2,10 @@
 # -- CMakeLists.txt for GLE - Graphics Layout Engine
 #
 cmake_minimum_required (VERSION 3.25)
-cmake_policy(SET CMP0091 NEW) 	 # windows static runtime selection
+cmake_policy(SET CMP0091 NEW) 	   # windows static runtime selection
 cmake_policy(SET CMP0074 NEW)	   # uses <PackageName>_ROOT variables.
 if(POLICY CMP0144)
-  cmake_policy(SET CMP0144 NEW)  # upper case package root variables
+  cmake_policy(SET CMP0144 NEW)    # upper case package root variables
 endif()
 
 project( gle-graphics VERSION 4.4.0 LANGUAGES CXX C)
@@ -70,22 +70,7 @@ set(EXAMPLES_TO_INSTALL "hello_world" "scatter_plot" "bar_chart" "math_mode_plot
 #
 # -- Windows option for static runtimes
 #
-if(WIN32)
-	#
-	# -- Windows option for runtime library - assume DLL /MD unless MSVC_USE_STATIC_RUNTIME=ON then use static /MT
-	#
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
-	if(DEFINED MSVC_USE_STATIC_RUNTIME AND MSVC_USE_STATIC_RUNTIME)
-		set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-		# tag CPACK_SYSTEM_NAME with "s" to denote static runtime - must rebuild the whole name as there is no way to add a tag
-        # Use pointer size to support both Ninja and Visual Studio generators.
-        if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-            set(CPACK_SYSTEM_NAME "win64s")
-        else()
-            set(CPACK_SYSTEM_NAME "win32s")
-        endif()
-	endif()
-endif()
+include(MSVCRuntime)
 if (POLICY CMP0069)
 	# link-time or inter-process optimization LTO or IPO
 	cmake_policy(SET CMP0069 NEW)
@@ -99,6 +84,8 @@ if (POLICY CMP0069)
 	endif()
 endif()
 
+# -- Discover platform information
+include(BuildPlatform)
 include(Packaging)
 include(Testing)
 #
@@ -144,11 +131,9 @@ if(BUILD_GUI)
     set(CMAKE_AUTORCC ON)
     set(CMAKE_AUTOUIC ON)
 endif()
-# -- Discover platform information
-include(BuildPlatform)
+# generate build report and include header with build and platform information
 include(BuildReport)
 include(BuildConfig)
-
 
 include_directories(
 	${ZLIB_INCLUDE_DIRS}

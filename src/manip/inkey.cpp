@@ -15,6 +15,8 @@
 #endif
 
 #include "edt.h"
+//#define true (!false)
+//#define false 0
 int fner(char *s);
 int scr_refresh(void);
 int scr_getch(void);

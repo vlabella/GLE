@@ -91,20 +91,20 @@ else()
     set(GLE_BUILD_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
 endif()
 
-# -- Normalized architecture for filenames
+# -- Normalize architecture for package filenames
 string(TOLOWER "${GLE_BUILD_ARCH}" GLE_BUILD_ARCH_TAG)
 
-if(GLE_BUILD_ARCH_TAG MATCHES "^(x86_64|amd64)$")
-    set(GLE_BUILD_ARCH_TAG "x64")
+if(GLE_BUILD_ARCH_TAG MATCHES "^(x86_64|amd64|x64)$")
+    set(GLE_BUILD_ARCH_TAG "x86_64")
 elseif(GLE_BUILD_ARCH_TAG MATCHES "^(aarch64|arm64)$")
-    set(GLE_BUILD_ARCH_TAG "arm64")
+    set(GLE_BUILD_ARCH_TAG "aarch64")
 elseif(GLE_BUILD_ARCH_TAG MATCHES "^(i[3-6]86|x86)$")
-    set(GLE_BUILD_ARCH_TAG "x86")
+    set(GLE_BUILD_ARCH_TAG "i686")
 endif()
 
 # -- Windows target architecture
 #    Prefer Visual Studio target platform when available.
-#    For Ninja, use the initialized MSVC target architecture.
+#    For Ninja/NMake, use the initialized MSVC target architecture.
 if(WIN32)
     if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64")
         set(GLE_BUILD_ARCH_TAG "arm64")
@@ -116,6 +116,7 @@ if(WIN32)
     # -- Ninja / NMake with initialized MSVC environment
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
            AND DEFINED ENV{VSCMD_ARG_TGT_ARCH})
+
         string(TOLOWER "$ENV{VSCMD_ARG_TGT_ARCH}" GLE_MSVC_TARGET_ARCH)
 
         if(GLE_MSVC_TARGET_ARCH STREQUAL "arm64")
@@ -125,12 +126,15 @@ if(WIN32)
         elseif(GLE_MSVC_TARGET_ARCH STREQUAL "x86")
             set(GLE_BUILD_ARCH_TAG "x86")
         endif()
+    endif()
 
-    # -- Preserve ARM64 if already detected
-    elseif(GLE_BUILD_ARCH_TAG STREQUAL "arm64")
-        # No change required
-
-    # -- Fallback to target pointer size
+    # -- Normalize detected architecture or use pointer-size fallback
+    if(GLE_BUILD_ARCH_TAG MATCHES "^(arm64|aarch64)$")
+        set(GLE_BUILD_ARCH_TAG "arm64")
+    elseif(GLE_BUILD_ARCH_TAG MATCHES "^(x64|x86_64|amd64)$")
+        set(GLE_BUILD_ARCH_TAG "x64")
+    elseif(GLE_BUILD_ARCH_TAG MATCHES "^(x86|i[3-6]86)$")
+        set(GLE_BUILD_ARCH_TAG "x86")
     elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
         set(GLE_BUILD_ARCH_TAG "x64")
     elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
@@ -187,6 +191,24 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
         "${GLE_BUILD_DISTRO_CODENAME}")
     if(NOT GLE_BUILD_DISTRO_CODENAME)
         set(GLE_BUILD_DISTRO_CODENAME "N/A")
+    endif()
+endif()
+#
+# -- Distribution-specific architecture names
+#
+if(GLE_BUILD_OS STREQUAL "Linux")
+    if(GLE_BUILD_DISTRO MATCHES "^(ubuntu|debian)$")
+        if(GLE_BUILD_ARCH_TAG STREQUAL "x86_64")
+            set(GLE_BUILD_ARCH_TAG "amd64")
+        elseif(GLE_BUILD_ARCH_TAG STREQUAL "aarch64")
+            set(GLE_BUILD_ARCH_TAG "arm64")
+        elseif(GLE_BUILD_ARCH_TAG STREQUAL "i686")
+            set(GLE_BUILD_ARCH_TAG "i386")
+        endif()
+    endif()
+elseif(APPLE)
+    if(GLE_BUILD_ARCH_TAG STREQUAL "aarch64")
+        set(GLE_BUILD_ARCH_TAG "arm64")
     endif()
 endif()
 #

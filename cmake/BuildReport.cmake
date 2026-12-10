@@ -64,12 +64,21 @@ if(WIN32 AND MSVC)
     gle_report_field("Visual Studio Version" "${GLE_BUILD_VS_VERSION}")
     gle_report_field("Platform Toolset" "${GLE_BUILD_VS_TOOLSET}")
     gle_report_field("MSVC Runtime" "${GLE_BUILD_MSVC_RUNTIME}")
+    gle_report_field("MSVC Use Static Runtime" "${MSVC_USE_STATIC_RUNTIME}")
+    gle_report_field("MSVC Runtime Library" "${CMAKE_MSVC_RUNTIME_LIBRARY}")
+    gle_report_field("Using vcpkg" "${GLE_USING_VCPKG}")
+    if(GLE_USING_VCPKG)
+        gle_report_field("vcpkg Triplet" "${VCPKG_TARGET_TRIPLET}")
+    endif()
 endif()
+
 
 if(APPLE AND GLE_BUILD_DEPLOYMENT_TARGET)
     gle_report_field("Deployment Target" "macOS ${GLE_BUILD_DEPLOYMENT_TARGET}")
 endif()
 gle_report_field("CMake Generator" "${CMAKE_GENERATOR}")
+gle_report_field("Build distribution tag" "${GLE_BUILD_DIST_TAG}")
+
 
 # -- External libraries
 string(APPEND BUILD_REPORT "#\n")

@@ -54,7 +54,7 @@ jobs:
         id: gle-build
         uses: ./gle/.github/actions/build-windows
         with:
-          mode: build
+          mode: package
           build-type:  ${{env.BUILD_TYPE}}
           packaging-dir: ${{env.PACKAGING_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}

@@ -596,6 +596,28 @@ runs:
         retention-days: 0
         compression-level: 0
 
+    - name: Publish GLE Build Report Summary
+      shell: pwsh
+      env:
+        REPORT_PATH: ${{ env.GLE_STAGING_DIR }}/usr/share/doc/gle-graphics/${{ env.GLE_BUILD_REPORT_NAME }}
+      run: |
+        if (Test-Path -LiteralPath $env:REPORT_PATH -PathType Leaf) {
+          "## GLE Build Report: $env:GLE_ARTIFACT_TAG" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          "" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          '```text' | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          Get-Content -LiteralPath $env:REPORT_PATH |
+            Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+        }
+        else {
+          "Build report not found: $env:REPORT_PATH" |
+            Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+        }
+
     - name: Create packaging dir
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: pwsh

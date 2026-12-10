@@ -17,6 +17,10 @@
    int vx_top = 1, vx_bot = 25;
 #endif
 
+//#define false 0
+//#define true (!false)
+
+
 #ifndef EMXOS2                  /* a.r. */
    #define BCOLOR BLUE
    #define FCOLOR MAGENTA

@@ -68,14 +68,14 @@ set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [=[
 #
 # -- Debian package specific settings
 #
-set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Vincent LaBella")
 set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "GLE Graphics Layout Engine")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "glx.sourceforge.io")
-set(CPACK_DEBIAN_ARCHITECTURE ${CMAKE_SYSTEM_PROCESSOR})
+set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${GLE_BUILD_ARCH_TAG}")
 #
 # -- wix specific settings unused no .msi generated
 # dont change these GUIDs once generated
