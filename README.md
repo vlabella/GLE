@@ -490,26 +490,29 @@ GLE automatically searches and finds `GLE_TOP` when it starts but setting it as 
 
 ### Options that control the build
 
-| Option Name                | Description                                                                 | Default Value                     |
-|----------------------------|-----------------------------------------------------------------------------------------|-------------------------|
-| `BUILD_GUI`                | Turn off to disable build of the GUI (`qgle`) that requires Qt.                                      | ON         |
-| `BUILD_MANIP`              | Turn off to disable build of the `manip` program.                             | OFF |
-| `BUILD_MAPAGES`            | Turn off to disable build of the manpages.                             | ON (Linux), OFF (Windows, Apple) |
-| `BUILD_DEVTOOLS`           | Turn off to disable build of the development tools.                             | OFF |
-| `WITH_GHOSTSCRIPT`         | Build GLE with Ghostscript support. | ON | 
-| `USE_POPPLER_GLIB`         | Use the Poppler GLib interface instead of the C++ interface. | OFF |
-| `CMAKE_INSTALL_PREFIX`     | Set this to a different install location than the default (`/usr/local` or `C:\Program Files`). | System default  |
-| `MSVC_USE_STATIC_RUNTIME`  | Set ON to build against Visual Studio static runtimes (`/MT` instead of `/MD`).  | OFF        |
-| `ZLIB_USE_STATIC_LIBS`     | Set ON to link to static variants of zlib (`.a`, `.lib` instead of `.so`, `.dll`).                   | OFF        |
-| `GLE_EXAMPLES_LIBRARY_PATH`| Set to the root folder of the `gle-library`. Needed for installation gle include files in the `gleinc` folder.  | empty    |
-| `INSTALL_EXAMPLES`         | Include examples from the `gle-library` in the installation & distributables in the `examples` folder. Examples are defined in EXAMPLES_TO_INCLUDE.   |OFF            |
-| `GLE_USER_MANUAL_PATH`     | Set to the root folder of the `gle-manual` folder on your computer. Used during install/packaging.   | empty    |
-| `BUILD_TEST`               | Build testing programs.                                                       | OFF        |
-| `INSTALL_FBUILD`           | Install the `fbuild` program – only needed during GLE build phase.            | OFF        |
-| `INSTALL_MAKEFMT`          | Install the `makefmt` program – only needed during GLE build phase.           | OFF        |
-| `CONSOLE_COLORS`           | Use ANSI color codes for console output. | ON      |
-| `INSTALL_CREATE_FILETYPE_ASSOCIATION` | Create filetype (.gle) associations for qgle during installation phase | OFF |
-
+| Option Name | Description | Default Value |
+|-------------|-------------|---------------|
+| `BUILD_GUI` | Build the QGLE graphical previewer (requires Qt 6). | ON |
+| `BUILD_MANIP` | Build the unsupported `manip` program. | OFF |
+| `BUILD_TESTING` | Build and enable regression tests using CTest. | OFF |
+| `BUILD_MANPAGES` | Build manual pages on Linux. | ON (Linux), OFF (Windows, macOS) |
+| `BUILD_DEV_TOOLS` | Build developer diagnostic tools and programs. | OFF |
+| `INSTALL_DEV_TOOLS` | Install developer diagnostic tools and programs. | OFF |
+| `INSTALL_FBUILD` | Install the `fbuild` program, normally only required during the GLE build process. | OFF |
+| `INSTALL_MAKEFMT` | Install the `makefmt` program, normally only required during the GLE build process. | OFF |
+| `MSVC_USE_STATIC_RUNTIME` | Use the static MSVC runtime (`/MT`) instead of the dynamic runtime (`/MD`) on Windows. | OFF |
+| `GLE_EXAMPLES_LIBRARY_PATH` | Path to the GLE examples library, used when creating distributable packages with CPack. | `./gle-examples` |
+| `GLE_USER_MANUAL_PATH` | Path to the GLE manual directory containing `gle-manual.pdf`, used during packaging. | `./gle-manual` |
+| `DEVELOPER_INSTALLATION` | On Linux, install all files into the staging area instead of the standard filesystem hierarchy (FHS) locations. | OFF |
+| `INSTALL_EXAMPLES` | Install examples from the GLE library, selected by `EXAMPLES_TO_INSTALL`. | OFF |
+| `CONSOLE_COLORS` | Enable ANSI color codes in console output. | ON |
+| `INSTALL_CREATE_FILETYPE_ASSOCIATION` | Create file associations for `.gle` files during installation. | OFF |
+| `WITH_GHOSTSCRIPT_LIBRARY` | Build GLE with Ghostscript library (GhostPDL) support. | ON |
+| `USE_POPPLER_GLIB` | Use the Poppler GLib interface instead of the C++ interface. | OFF |
+| `BUILD_GHOSTSCRIPT_DETECTION` | Compile and run test code to detect the installed Ghostscript runtime library. | OFF |
+| `REGENERATE_CONSTANTS` | Regenerate `gle-constants.h` using Python and SciPy. Not required for normal builds. | OFF |
+| `REGENERATE_ICONS` | Regenerate QGLE icons from SVG source files (requires `BUILD_GUI=ON`). | OFF |
+| `CMAKE_INSTALL_PREFIX` | Set the installation directory instead of the platform default. | Platform default |
 
 
 ### Regenerating Physical and Mathematical Constants
