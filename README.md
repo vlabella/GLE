@@ -205,6 +205,25 @@ With `CMAKE_INSTALL_PREFIX=/usr`, this installs files under `/tmp/gle-package/us
 
 **Note:** `CMAKE_INSTALL_PREFIX` determines the final installation location, while `DESTDIR` prepends a temporary staging directory. They can be used together.
 
+#### Filetype Associations and Desktop Integration
+
+The GLE installation copies the MIME type definition, desktop entry,
+and associated icons to their appropriate installation directories.
+However, the desktop databases may need to be updated manually before
+the file type association is recognized.
+
+Run the following commands, replacing `/usr` with the configured
+installation prefix if necessary:
+
+```bash
+sudo update-mime-database /usr/share/mime
+sudo update-desktop-database /usr/share/applications
+sudo gtk-update-icon-cache -f /usr/share/icons/hicolor
+```
+
+These commands update the MIME database, desktop application database,
+and icon cache, respectively.
+
 
 ### 5. Package (optional)
 
@@ -253,19 +272,66 @@ Building on windows requires [Visual Studio](https://visualstudio.microsoft.com/
 
 	Replace `<VCPKGROOT>` with the location of vcpkg. This will run vcpkg and download and build the needed libraries.  Be patient it will take some time.
 
+	**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
+CMake options specify the locations of the optional PDF user manual
+and GLE examples library, respectively. See the Linux build section
+above for additional information on configuring these options and
+including these components in the installation and distributable packages.
+
 4. Build 
 
 	```
 	cmake --build build --config Release
 	```
 
-5. Install gle in `C:\Program Files\gle-graphics`
+5. **Install GLE**
 
-	```
-	cmake --install build --config Release
-	```
+   Install GLE using the following command:
 
-All gle files will be installed to `C:\Program Files\gle-graphics` by default.  Add `C:\Program Files\gle-graphics\bin` to your PATH environment variable.  The installation location can be changed by setting `CMAKE_INSTALL_PREFEX` on the initial cmake call. Filetype associations (.gle to qgle) will be created if INSTALL_CREATE_FILETYPE_ASSOCIATION is set ON in initial cmake call.
+   ```cmd
+   cmake --install build --config Release
+   ```
+
+By default, GLE is installed in `C:\Program Files\gle-graphics`.
+Add `C:\Program Files\gle-graphics\bin` to your `PATH` environment
+variable to run GLE from the command line.
+
+The installation directory can be changed by setting
+`CMAKE_INSTALL_PREFIX` during the initial CMake configuration.
+
+Alternatively, the `DESTDIR` environment variable can be used to
+stage the installation in a separate directory without changing
+the configured installation prefix. For example:
+
+```powershell
+$env:DESTDIR = "C:\gle-staging"
+cmake --install build --config Release
+Remove-Item Env:DESTDIR
+```
+
+This is particularly useful when preparing distributable packages.
+The installation files are placed under the staging directory,
+preserving the configured installation path.
+
+### File Type Associations and Desktop Integration
+
+On Windows, `.gle` files can be associated with QGLE, allowing them
+to display the GLE icon in Windows Explorer and open directly in QGLE
+when double-clicked.
+
+To create the association, run the installation script located in
+`packaging/windows` with the following option:
+
+```cmd
+install.cmd --create_filetype_association
+```
+
+The script can also be used to remove an existing file type association
+using the corresponding removal option.
+
+```cmd
+install.cmd --remove_filetype_association
+```
 
 ### Building on macOS
 
@@ -273,8 +339,9 @@ Building on macOS requires [XCode](https://developer.apple.com/xcode/), [cmake](
 
 1. Install the needed packages
 	```
-	brew install --quiet boost cairo ghostscript jpeg-turbo 
-    libdeflate libpng libtiff pixman qt zstd poppler glib extra-cmake-modules
+	brew install --quiet bash boost cairo ghostscript jpeg-turbo
+          libdeflate libpng libtiff pixman zstd poppler extra-cmake-modules 
+          pandoc qt texlive
 	```
 
 2. Run cmake in the gle directory
@@ -282,8 +349,14 @@ Building on macOS requires [XCode](https://developer.apple.com/xcode/), [cmake](
 	```
 	cmake -S src -B build
         -DGLE_EXAMPLES_LIBRARY_PATH="/path/to/gle-library"
-        -DGLE_USER_MANUAL_PATH="path/to/gle-manual"
+        -DGLE_USER_MANUAL_PATH="path/to/gle-manual.pdf"
 	```
+
+	**Note:** The `GLE_USER_MANUAL_PATH` and `GLE_EXAMPLES_LIBRARY_PATH`
+CMake options specify the locations of the optional PDF user manual
+and GLE examples library, respectively. See the Linux build section
+above for additional information on configuring these options and
+including these components in the installation and distributable packages.
 
 3. Build 
 
