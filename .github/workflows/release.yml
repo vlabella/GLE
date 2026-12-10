@@ -11,14 +11,17 @@
 #
 #    - When completed manually bump version in src/CMakeLists.txt and create new entry in doc/ChangeLog.txt
 #
-name: Create Release
+name: Create GLE Release
 on:
   workflow_dispatch:
 
 jobs:
   release:
-    name: Create Release
+
+    name: Create GLE Release
+
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,51 +53,51 @@ jobs:
           echo "GLE Version: $VERSION"
           echo "Release Tag: $TAG"
 
-    # use sed to extract from change log and wrap in code fences for release notes
-    # must have blank line between version numbers in change log
-    - name: Extract changes from ChangeLog.txt for only this version
-      shell: bash
-      run: |
-        sed -n "/$VERSION/,/^$/p" ${{github.workspace}}/doc/ChangeLog.txt > changes.txt
-        { echo '```'; cat changes.txt; echo '```'; } > changes_fenced.txt
-        mv changes_fenced.txt changes.txt
+      # use sed to extract from change log and wrap in code fences for release notes
+      # must have blank line between version numbers in change log
+      - name: Extract changes from ChangeLog.txt for only this version
+        shell: bash
+        run: |
+          sed -n "/$VERSION/,/^$/p" ${{github.workspace}}/doc/ChangeLog.txt > changes.txt
+          { echo '```'; cat changes.txt; echo '```'; } > changes_fenced.txt
+          mv changes_fenced.txt changes.txt
 
-    # Create release on GitHub Repo with version number and TAG and add in changes text file
-    - name: Release
-      id: release
-      uses: softprops/action-gh-release@v2
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
-        tag_name: v${{ env.VERSION }}
-        name: v${{ env.VERSION }}
-        body_path:  ${{github.workspace}}/changes.txt
-        draft: false
-        prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+      # Create release on GitHub Repo with version number and TAG and add in changes text file
+      - name: Release
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
+          tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
+          body_path:  ${{github.workspace}}/changes.txt
+          draft: false
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
 
-    - name: display URL for uploading
-      run: echo ${{ steps.release.outputs.upload_url }}
+      - name: display URL for uploading
+        run: echo ${{ steps.release.outputs.upload_url }}
 
-    # Dispatch other repos to build and package passing in the version number nad release upload
-    - name: GLE Repository Dispatch
-      uses: peter-evans/repository-dispatch@v1
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-        event-type: release
-        client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+      # Dispatch other repos to build and package passing in the version number nad release upload
+      - name: GLE Repository Dispatch
+        uses: peter-evans/repository-dispatch@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          event-type: release
+          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
-    - name: GLE-manual Repository Dispatch
-      uses: peter-evans/repository-dispatch@v1
-      with:
-        token: ${{ secrets.GLE_MANUAL_PAT }}
-        repository: vlabella/gle-manual
-        event-type: gle-release
-        client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+      - name: GLE-manual Repository Dispatch
+        uses: peter-evans/repository-dispatch@v1
+        with:
+          token: ${{ secrets.GLE_MANUAL_PAT }}
+          repository: vlabella/gle-manual
+          event-type: gle-release
+          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
-    - name: GLE-library Repository Dispatch
-      uses: peter-evans/repository-dispatch@v1
-      with:
-        token: ${{ secrets.GLE_LIBRARY_PAT }}
-        repository: vlabella/gle-library
-        event-type: gle-release
-        client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+      - name: GLE-library Repository Dispatch
+        uses: peter-evans/repository-dispatch@v1
+        with:
+          token: ${{ secrets.GLE_LIBRARY_PAT }}
+          repository: vlabella/gle-library
+          event-type: gle-release
+          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
