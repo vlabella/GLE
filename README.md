@@ -511,22 +511,6 @@ GLE automatically searches and finds `GLE_TOP` when it starts but setting it as 
 | `CONSOLE_COLORS`            | Use ANSI color codes for console output. | ON      |
 | `INSTALL_CREATE_FILETYPE_ASSOCIATION` | Create filetype (.gle) associations for qgle during installation phase | OFF |
 
-### Creating packages with cpack
-
-Cpack can be utilized to create distributable packages.  The gle-manual and gle-library repos should be checked out and built to get included in the package.  Windows platform utilizes [NSIS](https://nsis.sourceforge.io/) for self installing exe building.  Debain packages can be created and require `dpkg-dev` to be installed on the local machine.
-
-
-	windows:
-
-	cd build && cpack -G "NSIS;ZIP;7Z"
-
-	linux
-
-	cd build && cpack -G "DEB;ZIP;7Z;TGZ"
-
-	macOS
-
-	cd build && cpack -G "DragNDrop;ZIP;7Z;TGZ"
 
 
 ### CI/CD Github Actions
