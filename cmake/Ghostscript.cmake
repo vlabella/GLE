@@ -119,15 +119,32 @@ if(WITH_GHOSTSCRIPT_LIBRARY)
                 endif()
             endif()
         endif()
-        if(UNIX AND NOT APPLE)
-            find_program(GHOSTSCRIPT_EXECUTABLE gs)
+        #
+        # -- Fallback to the installed Ghostscript executable.
+        # -- Used on Linux and macOS when the version cannot
+        # -- be determined from the source tree or installation.
+        #
+        if(UNIX AND NOT GHOSTPDL_VERSION)
+            find_program(GHOSTSCRIPT_EXECUTABLE
+                NAMES gs
+                HINTS
+                    /opt/local/bin
+                    /opt/homebrew/bin
+                    /usr/local/bin
+            )
+
             if(GHOSTSCRIPT_EXECUTABLE)
                 execute_process(
                     COMMAND "${GHOSTSCRIPT_EXECUTABLE}" --version
+                    RESULT_VARIABLE GHOSTSCRIPT_VERSION_RESULT
                     OUTPUT_VARIABLE GHOSTPDL_VERSION
                     OUTPUT_STRIP_TRAILING_WHITESPACE
                     ERROR_QUIET
                 )
+
+                if(NOT GHOSTSCRIPT_VERSION_RESULT EQUAL 0)
+                    set(GHOSTPDL_VERSION "")
+                endif()
             endif()
         endif()
         #
