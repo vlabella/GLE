@@ -38,6 +38,7 @@
 
 #define FONTDEF extern
 
+#include "gle-build-config.h"
 #include "all.h"
 #include "file_io.h"
 #include "bitmap/img2ps.h"
@@ -188,24 +189,29 @@ void g_get_version(string* version) {
 }
 
 void g_get_build_date(string* date) {
-	unsigned long epoch;
-	char *c_time_string;
-	date->resize(0);
-#if defined(DEBIAN_EPOCH)
-	// convert seconds since 1970 into date string
-	const time_t build = DEBIAN_EPOCH;
-	struct tm *tm = gmtime(&build);
-	char buf[20];
-	strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", tm);
-	string bdate(buf);
-#else
-  #if defined(__TIME__) && defined(__DATE__)
-	string bdate(__DATE__);
-	bdate += " "; bdate += __TIME__;
-	str_replace_all(bdate, "  ", " ");
-  #endif
-#endif
-	*date = bdate;
+	// return UTC time created during build by cmake
+	// this is the smae time that is in the build report.
+	// defeind in gle-build-config.h
+	*date = GLE_BUILD_DATE_UTC;
+
+// 	unsigned long epoch;
+// 	char *c_time_string;
+// 	date->resize(0);
+// #if defined(DEBIAN_EPOCH)
+// 	// convert seconds since 1970 into date string
+// 	const time_t build = DEBIAN_EPOCH;
+// 	struct tm *tm = gmtime(&build);
+// 	char buf[20];
+// 	strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", tm);
+// 	string bdate(buf);
+// #else
+//   #if defined(__TIME__) && defined(__DATE__)
+// 	string bdate(__DATE__);
+// 	bdate += " "; bdate += __TIME__;
+// 	str_replace_all(bdate, "  ", " ");
+//   #endif
+// #endif
+// 	*date = bdate;
 }
 
 string g_get_version() {

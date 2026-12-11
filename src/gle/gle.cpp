@@ -307,6 +307,7 @@ void do_show_info()
 	string version, bdate, usrlib;
 	g_get_version(&version);
 	g_get_build_date(&bdate);
+	bdate += " (UTC)";
 
 	GLEInterface* iface = GLEGetInterfacePointer();
 	cout << gle::colors::ansi::gleLogo() << " - Program Information" << endl;

@@ -1,5 +1,5 @@
 #
-# -- GLE build platform information header generation
+# -- GLE build platform information C++ header generation
 #
 #    Platform information comes from BuildPlatform.cmake
 #
@@ -18,6 +18,9 @@ file(WRITE "${GLE_BUILD_CONFIG_HEADER}"
 #define GLE_BUILD_CONFIG_H
 
 // gle-build-config.h - Automatically generated during build - do not edit.
+
+// -- Build date in UTC
+#define GLE_BUILD_DATE_UTC \"${BUILD_DATE}\"
 
 // -- Operating system
 #define GLE_BUILD_OS \"${GLE_BUILD_OS}\"

@@ -1,7 +1,10 @@
 #
 # -- BuildPlatform.cmake
+#
 #    Detect target architecture and operating system and sets variables
 #
+# -- Build date UTC
+string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S" UTC)
 
 # -- Operating system
 set(GLE_BUILD_OS "${CMAKE_SYSTEM_NAME}")

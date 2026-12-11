@@ -23,16 +23,13 @@ endfunction()
 
 # -- Build report filename -- see BuildPlatform.cmake
 
-# -- Build date
-string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S")
-
 # -- Report header
 set(BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${GLE_BUILD_OS} Build Report\n")
 string(APPEND BUILD_REPORT "#\n")
 
 gle_report_field("GLE version" "${GLE_VERSION}")
-gle_report_field("Build Date" "${BUILD_DATE}")
+gle_report_field("Build Date" "${BUILD_DATE} (UTC)")
 
 # -- Build platform
 # -- Build platform
