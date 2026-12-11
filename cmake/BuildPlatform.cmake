@@ -192,6 +192,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
     if(NOT GLE_BUILD_DISTRO_CODENAME)
         set(GLE_BUILD_DISTRO_CODENAME "N/A")
     endif()
+    # -- Correct Alpine distribution ID on GitHub ARM runners
+    if(GLE_BUILD_DISTRO STREQUAL "NotpineForGHA")
+        set(GLE_BUILD_DISTRO "alpine")
+    endif()
 endif()
 #
 # -- Distribution-specific architecture names
