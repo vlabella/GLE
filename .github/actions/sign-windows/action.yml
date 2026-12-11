@@ -1,0 +1,118 @@
+name: Windows Authenticode Signing
+description: Sign one or more explicit Windows files with a selected PFX certificate
+inputs:
+  files:
+    description: One full path or a comma-separated list of full paths (CSV quoting supported)
+    required: true
+  certificate-id:
+    description: Identifier used to select certificate secrets (e.g. GLE_DEV)
+    required: true
+  certificate-pfx-base64:
+    description: Base64 PFX for the selected certificate, supplied by the caller
+    required: true
+  certificate-password:
+    description: PFX password for the selected certificate, supplied by the caller
+    required: true
+  existing-signature:
+    description: 'Behavior for already-signed files: fail or replace'
+    required: false
+    default: fail
+  backup-mode:
+    description: 'Backup original as filename.unsigned before signing: none or unsigned'
+    required: false
+    default: none
+  timestamp-url:
+    description: RFC3161 timestamp server URL
+    required: false
+    default: http://timestamp.digicert.com
+outputs:
+  signed-count:
+    description: Number of successfully signed files
+    value: ${{ steps.sign.outputs.signed_count }}
+  signed-files:
+    description: JSON array of successfully signed absolute file paths
+    value: ${{ steps.sign.outputs.signed_files }}
+  certificate-thumbprint:
+    description: Thumbprint of signing certificate
+    value: ${{ steps.sign.outputs.certificate_thumbprint }}
+  signed-at-utc:
+    description: Completion time in UTC
+    value: ${{ steps.sign.outputs.signed_at_utc }}
+runs:
+  using: composite
+  steps:
+    - name: Sign files
+      id: sign
+      shell: pwsh
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        CERT_ID: ${{ inputs.certificate-id }}
+        PFX_BASE64: ${{ inputs.certificate-pfx-base64 }}
+        PFX_PASSWORD: ${{ inputs.certificate-password }}
+        EXISTING_SIGNATURE: ${{ inputs.existing-signature }}
+        BACKUP_MODE: ${{ inputs.backup-mode }}
+        TIMESTAMP_URL: ${{ inputs.timestamp-url }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-StrictMode -Version Latest
+        if ($env:EXISTING_SIGNATURE -notin @('fail','replace')) { throw 'existing-signature must be fail or replace' }
+        if ($env:BACKUP_MODE -notin @('none','unsigned')) { throw 'backup-mode must be none or unsigned' }
+        if (-not $env:CERT_ID) { throw 'certificate-id is required' }
+        if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { throw 'Certificate secrets are required' }
+        # Parse CSV with PowerShell's ConvertFrom-Csv, using a temporary header.
+        $raw = $env:INPUT_FILES
+        if ([string]::IsNullOrWhiteSpace($raw)) { throw 'No input files' }
+        $paths = @()
+        $parser = [Microsoft.VisualBasic.FileIO.TextFieldParser]::new([IO.StringReader]::new($raw))
+        try {
+          $parser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
+          $parser.SetDelimiters(',')
+          $parser.HasFieldsEnclosedInQuotes = $true
+          while (-not $parser.EndOfData) { $paths += $parser.ReadFields() }
+        } finally { $parser.Close() }
+        $paths = @($paths | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
+        if ($paths.Count -eq 0) { throw 'No valid input paths' }
+        foreach ($path in $paths) {
+          if (-not [IO.Path]::IsPathFullyQualified($path)) { throw "Absolute path required: $path" }
+          if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "File not found: $path" }
+          if ([IO.Path]::GetExtension($path).ToLowerInvariant() -notin @('.exe','.dll','.msi','.msix','.msixbundle','.sys')) { throw "Unsupported file extension: $path" }
+          $sig = Get-AuthenticodeSignature -LiteralPath $path
+          if ($sig.SignerCertificate -and $env:EXISTING_SIGNATURE -eq 'fail') { throw "Already signed: $path" }
+          if ($env:BACKUP_MODE -eq 'unsigned' -and (Test-Path -LiteralPath "$path.unsigned")) { throw "Backup already exists: $path.unsigned" }
+        }
+        $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
+        if ($signtool) { $tool = $signtool.Source }
+        else {
+          $candidate = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $candidate) { throw 'SignTool not found' }
+          $tool = $candidate.FullName
+        }
+        $pfx = Join-Path $env:RUNNER_TEMP ('sign-' + [guid]::NewGuid().ToString('N') + '.pfx')
+        $cert = $null
+        try {
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          $pw = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw -Exportable:$false
+          if (-not $cert -or -not $cert.HasPrivateKey) { throw 'PFX lacks private key' }
+          if (-not ($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) { throw 'Certificate lacks code-signing EKU' }
+          $signed = @()
+          foreach ($path in $paths) {
+            if ($env:BACKUP_MODE -eq 'unsigned') { Copy-Item -LiteralPath $path -Destination "$path.unsigned" -ErrorAction Stop }
+            & $tool sign /sha1 $cert.Thumbprint /fd SHA256 /tr $env:TIMESTAMP_URL /td SHA256 /v $path
+            if ($LASTEXITCODE -ne 0) { throw "SignTool failed: $path" }
+            $signature = Get-AuthenticodeSignature -LiteralPath $path
+            if (-not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "Signer verification failed: $path" }
+            # Self-signed signatures may be NotTrusted on GitHub runners.
+            # Verify cryptographic signature using a temporary isolated trust store in a future hardened version.
+            $signed += $path
+          }
+          "signed_count=$($signed.Count)" >> $env:GITHUB_OUTPUT
+          "signed_files=$($signed | ConvertTo-Json -Compress -AsArray)" >> $env:GITHUB_OUTPUT
+          "certificate_thumbprint=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
+          "signed_at_utc=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))" >> $env:GITHUB_OUTPUT
+          Write-Host "Signed $($signed.Count) file(s) using certificate ID '$env:CERT_ID'."
+        } finally {
+          if ($cert) { Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+          Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+        }

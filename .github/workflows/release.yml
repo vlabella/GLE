@@ -33,6 +33,17 @@ on:
         required: true
         default: false
 
+      requested_version:
+        description: "Confirm GLE version (e.g. 4.3.0-rc1); required for actual release"
+        type: string
+        required: false
+        default: ""
+
+      signing_mode:
+        description: "Windows signing policy"
+        required: false
+        default: "none"
+
       release_library:
         description: "Release GLE Library"
         type: boolean
@@ -44,6 +55,7 @@ on:
         type: boolean
         required: true
         default: false
+
 
 run-name: >-
   GLE Release
