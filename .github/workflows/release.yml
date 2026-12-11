@@ -48,7 +48,6 @@ permissions:
   contents: write
 
 concurrency:
-  group: gle-release
   group: gle-package-${{ github.event.client_payload.tag }}
   cancel-in-progress: false
 
