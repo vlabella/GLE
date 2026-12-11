@@ -518,11 +518,12 @@ runs:
             "Ninja"              { "ninja" }
             "Ninja Multi-Config" { "ninja-multi" }
             "NMake Makefiles"    { "nmake" }
-            "Visual Studio*"    { "vs" }
-            default             { "default" }
+            "Visual Studio*"     { "vs" }
+            default              { "default" }
         }
-
-        $artifactTag = "$packageName-$generatorTag"
+        # uncommet to tag with generator - not rely necessary since it does not change the executable
+        # $artifactTag = "$packageName-$generatorTag"
+        $artifactTag = "$packageName"
         $buildReportName = "$packageName-build-report.txt"
 
         # -- Export to subsequent composite action steps
