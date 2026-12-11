@@ -158,7 +158,7 @@ jobs:
           echo "================================"
 
       - name: Check release does not already exist
-        if: ${{ !inputs.test_mode && && inputs.release_gle}}
+        if: ${{ !inputs.test_mode && inputs.release_gle}}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
