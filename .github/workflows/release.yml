@@ -94,7 +94,6 @@ jobs:
           mv changes_fenced.txt changes.txt
 
       - name: Display release information
-        if: ${{ !inputs.test_mode }}
         run: |
           echo "================================"
           echo "GLE Release Information"
@@ -120,6 +119,7 @@ jobs:
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
 
       - name: display URL for uploading
+        if: ${{ !inputs.test_mode }}
         run: echo ${{ steps.release.outputs.upload_url }}
 
       # Dispatch other repos to build and package passing in the version number nad release upload
