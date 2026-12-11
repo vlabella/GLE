@@ -478,7 +478,7 @@ runs:
         compression-level: 0
 
     - name: Publish GLE Build Report Summary
-      if: inputs.dispaly-build-report == 'true'
+      if: inputs.display-build-report == 'true'
       shell: bash
       run: |
         REPORT="${{ env.GLE_STAGING_DIR }}/usr/share/doc/gle-graphics/${{ env.GLE_BUILD_REPORT_NAME }}"

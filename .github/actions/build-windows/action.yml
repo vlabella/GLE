@@ -602,7 +602,7 @@ runs:
         compression-level: 0
 
     - name: Publish GLE Build Report Summary
-      if: inputs.dispaly-build-report == 'true'
+      if: inputs.display-build-report == 'true'
       shell: pwsh
       env:
         REPORT_PATH: ${{ env.GLE_STAGING_DIR }}/doc/${{ env.GLE_BUILD_REPORT_NAME }}
