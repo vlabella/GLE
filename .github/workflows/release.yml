@@ -27,6 +27,12 @@ on:
         required: true
         default: true
 
+      release_gle:
+        description: "Release GLE"
+        type: boolean
+        required: true
+        default: false
+
       release_library:
         description: "Release GLE Library"
         type: boolean
@@ -48,7 +54,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: gle-package-${{ github.event.client_payload.tag }}
+  group: gle-release
   cancel-in-progress: false
 
 jobs:
@@ -140,7 +146,7 @@ jobs:
           echo "================================"
 
       - name: Check release does not already exist
-        if: ${{ !inputs.test_mode }}
+        if: ${{ !inputs.test_mode && && inputs.release_gle}}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,7 +165,7 @@ jobs:
           fi
 
       - name: Release
-        if: ${{ !inputs.test_mode }}
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
         id: release
         uses: softprops/action-gh-release@v2
         with:
@@ -197,12 +203,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: display URL for uploading
-        if: ${{ !inputs.test_mode }}
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
         run: echo ${{ steps.release.outputs.upload_url }}
 
       # Dispatch other repos to build and package passing in the version number nad release upload
       - name: GLE Repository Dispatch
-        if: ${{ !inputs.test_mode }}
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -210,7 +216,7 @@ jobs:
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-manual Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_manual }}
+        if: ${{ !inputs.test_mode && inputs.release_manual  && inputs.release_gle }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
@@ -219,7 +225,7 @@ jobs:
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-library Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_library }}
+        if: ${{ !inputs.test_mode && inputs.release_library && inputs.release_gle}}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_LIBRARY_PAT }}
