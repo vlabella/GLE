@@ -132,7 +132,7 @@ jobs:
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-manual Repository Dispatch
-         if: ${{ !inputs.test_mode && inputs.release_manual }}
+        if: ${{ !inputs.test_mode && inputs.release_manual }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
@@ -141,7 +141,7 @@ jobs:
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-library Repository Dispatch
-         if: ${{ !inputs.test_mode && inputs.release_library }}
+        if: ${{ !inputs.test_mode && inputs.release_library }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_LIBRARY_PAT }}
