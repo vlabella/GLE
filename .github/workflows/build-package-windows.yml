@@ -10,6 +10,13 @@ name: Build & Package Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      sign-binaries:
+        description: "Sign Windows executables and installers"
+        type: boolean
+        required: true
+        default: false
+
   repository_dispatch:
     types: [release]
 
@@ -20,6 +27,7 @@ env:
   UPLOAD_ARTIFACTS: "true"
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
   GHOSTSCRIPT_VERSION: "10.08.0"
+  SIGN_BINARIES: ${{ github.event_name == 'repository_dispatch' || inputs.sign-binaries }}
 
 jobs:
   build:
@@ -61,6 +69,12 @@ jobs:
           triplet: ${{ matrix.triplet }}
           ghostscript-version: ${{env.GHOSTSCRIPT_VERSION}}
           cmake-generator: "Ninja"
+          # -- Windows code signing
+          sign-binaries: ${{ env.SIGN_BINARIES }}
+          signing-certificate-id: GLE_DEV
+          signing-certificate-thumbprint: ${{ vars.GLE_SIGNING_THUMBPRINT }}
+          signing-pfx-base64: ${{ secrets.GLE_SIGNING_PFX }}
+          signing-pfx-password: ${{ secrets.GLE_SIGNING_PASSWORD }}
 
       # -- Upload To Release - everything in packaging folder
       - name: Upload Packages to Release

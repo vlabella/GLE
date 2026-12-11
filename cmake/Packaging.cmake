@@ -81,12 +81,29 @@ set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${GLE_BUILD_ARCH_TAG}")
 set(CPACK_RPM_PACKAGE_ARCHITECTURE "${GLE_BUILD_ARCH_TAG}")
 
 #
-# -- wix specific settings unused no .msi generated
-#3
-# dont change these GUIDs once generated
-#set(CPACK_WIX_UPGRADE_GUID "" )
-#set(CPACK_WIX_PRODUCT_GUID "" )
-#set(CPACK_WIX_PRODUCT_ICON "")
+# -- WiX MSI installer settings
+#
+if(WIN32 AND WIX_NSIS)
+
+    # Generate once and NEVER change for the same product.
+    set(CPACK_WIX_UPGRADE_GUID
+        "REPLACE-WITH-PERMANENT-UPGRADE-GUID"
+    )
+
+    # Allow WiX to generate a new Product GUID for each release.
+    # Do not set CPACK_WIX_PRODUCT_GUID.
+
+    set(CPACK_WIX_PRODUCT_ICON
+        "${CMAKE_CURRENT_SOURCE_DIR}/gui/images/gle.ico"
+    )
+
+    set(CPACK_WIX_PROGRAM_MENU_FOLDER "GLE")
+
+    set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT
+        "https://glx.sourceforge.io"
+    )
+
+endif()
 #
 # -- DragNDrop MacOS dmg settings
 #
