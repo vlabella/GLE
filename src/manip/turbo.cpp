@@ -8,8 +8,6 @@
 //#include "int32.h"
 #define MANIP
 
-//#define true (!false)
-//#define false 0
 #if ( ! ( defined _WIN32 || defined EMXOS2 ))       /* a.r. */
 getch()
 {
