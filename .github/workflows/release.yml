@@ -14,13 +14,44 @@
 name: Create GLE Release
 on:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create draft release"
+        required: true
+        type: boolean
+        default: true
+
+      test_mode:
+        description: "Test version and changelog extraction only"
+        type: boolean
+        required: true
+        default: true
+
+      release_library:
+        description: "Release GLE Library"
+        type: boolean
+        required: true
+        default: false
+
+      release_manual:
+        description: "Release GLE Manual"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gle-release
+  cancel-in-progress: false
 
 jobs:
   release:
-
     name: Create GLE Release
-
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: release
 
     steps:
       - name: Checkout
@@ -62,16 +93,30 @@ jobs:
           { echo '```'; cat changes.txt; echo '```'; } > changes_fenced.txt
           mv changes_fenced.txt changes.txt
 
-      # Create release on GitHub Repo with version number and TAG and add in changes text file
+      - name: Display release information
+        if: ${{ !inputs.test_mode }}
+        run: |
+          echo "================================"
+          echo "GLE Release Information"
+          echo "================================"
+          echo "Version: $VERSION"
+          echo "Tag:     $TAG"
+          echo ""
+          echo "Release Notes:"
+          echo "================================"
+          cat changes.txt
+          echo "================================"
+
       - name: Release
+        if: ${{ !inputs.test_mode }}
         id: release
         uses: softprops/action-gh-release@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
+          token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: v${{ env.VERSION }}
           name: v${{ env.VERSION }}
-          body_path:  ${{github.workspace}}/changes.txt
-          draft: false
+          body_path: ${{ github.workspace }}/changes.txt
+          draft: ${{ inputs.draft }}
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
 
       - name: display URL for uploading
@@ -79,14 +124,16 @@ jobs:
 
       # Dispatch other repos to build and package passing in the version number nad release upload
       - name: GLE Repository Dispatch
-        uses: peter-evans/repository-dispatch@v1
+        if: ${{ !inputs.test_mode }}
+        uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           event-type: release
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-manual Repository Dispatch
-        uses: peter-evans/repository-dispatch@v1
+         if: ${{ !inputs.test_mode && inputs.release_manual }}
+        uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
           repository: vlabella/gle-manual
@@ -94,7 +141,8 @@ jobs:
           client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
 
       - name: GLE-library Repository Dispatch
-        uses: peter-evans/repository-dispatch@v1
+         if: ${{ !inputs.test_mode && inputs.release_library }}
+        uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_LIBRARY_PAT }}
           repository: vlabella/gle-library
