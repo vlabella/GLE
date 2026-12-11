@@ -478,7 +478,7 @@ runs:
         compression-level: 0
 
     - name: Publish GLE Build Report Summary
-      if: inputs.dispaly-build-report == "true"
+      if: inputs.dispaly-build-report == 'true'
       shell: bash
       run: |
         REPORT="${{ env.GLE_STAGING_DIR }}/usr/share/doc/gle-graphics/${{ env.GLE_BUILD_REPORT_NAME }}"
@@ -491,21 +491,6 @@ runs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "</details>" >> "$GITHUB_STEP_SUMMARY"
-        else
-          echo "Build report not found: $REPORT" >> "$GITHUB_STEP_SUMMARY"
-        fi
-
-    - name: Publish GLE Build Report Summary
-      shell: bash
-      run: |
-        REPORT="${{ env.GLE_STAGING_DIR }}/usr/share/doc/gle-graphics/${{ env.GLE_BUILD_REPORT_NAME }}"
-
-        if [ -f "$REPORT" ]; then
-          echo "## GLE Build Report: ${{ env.GLE_ARTIFACT_TAG }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
         else
           echo "Build report not found: $REPORT" >> "$GITHUB_STEP_SUMMARY"
         fi
