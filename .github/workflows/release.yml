@@ -12,6 +12,7 @@
 #    - When completed manually bump version in src/CMakeLists.txt and create new entry in doc/ChangeLog.txt
 #
 name: Create GLE Release
+run-name: "[RELEASE ${{ github.event.release.tag_name }}] Create GLE Release"
 on:
   workflow_dispatch:
     inputs:
