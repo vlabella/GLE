@@ -12,10 +12,10 @@ run-name: >-
       || 'Build & Package Alpine' }}
 on:
   workflow_dispatch:
-  # uncomment to run on push
-  #pull_request:
-  #push:
-  #  branches: [main]
+
+  repository_dispatch:
+    types: [release]
+
 
 env:
   BUILD_TYPE: Release
