@@ -39,10 +39,11 @@ on:
         required: false
         default: ""
 
-      signing_mode:
-        description: "Windows signing policy"
-        required: false
-        default: "none"
+      sign_binaries:
+        description: "Sign Windows executables and installers"
+        type: boolean
+        required: true
+        default: false
 
       release_library:
         description: "Release GLE Library"
@@ -225,7 +226,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           event-type: release
-          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+          client-payload: >-
+            {
+              "upload_url": "${{ steps.release.outputs.upload_url }}",
+              "tag": "${{ env.TAG }}",
+              "signing_mode": "${{ inputs.signing_mode }}"
+            }
 
       - name: GLE-manual Repository Dispatch
         if: ${{ !inputs.test_mode && inputs.release_manual  && inputs.release_gle }}

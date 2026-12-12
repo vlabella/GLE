@@ -1,9 +1,14 @@
 #
 # -- Windows - build, build manual, package, and upload
 #
-
 name: Build & Package Windows
-run-name: ${{ inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build Windows' }}
+
+run-name: >-
+  ${{ github.event_name == 'repository_dispatch'
+      && format('Build & Package Windows (RELEASE {0}{1})',
+          github.event.client_payload.tag,
+          github.event.client_payload.sign_binaries == true && ', SIGNED' || '')
+      || (inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build Windows') }}
 
 on:
 
@@ -14,7 +19,7 @@ on:
       sign-binaries:
         description: "Sign Windows executables and installers"
         type: boolean
-        required: true
+        required: false
         default: false
 
   repository_dispatch:
@@ -26,7 +31,12 @@ env:
   UPLOAD_ARTIFACTS: "true"
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
   GHOSTSCRIPT_VERSION: "10.08.1"
-  SIGN_BINARIES: ${{ github.event_name == 'repository_dispatch' || inputs.sign-binaries }}
+  SIGN_BINARIES: >-
+    ${{
+      github.event_name == 'repository_dispatch' && github.event.client_payload.sign_binaries == true
+      ||
+      github.event_name == 'workflow_dispatch' && inputs.sign-binaries
+    }}
 
 jobs:
   build:
