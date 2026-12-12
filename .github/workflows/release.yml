@@ -321,7 +321,7 @@ jobs:
             {
               "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "sign_binaries": ${{ inputs.sign_binaries }}
+              "sign_binaries": ${{ inputs.sign_binaries }},
               "release_id": ${{ steps.release.outputs.id }}
             }
 
