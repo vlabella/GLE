@@ -26,10 +26,6 @@ inputs:
     description: 'Backup original as filename.unsigned before signing: none or unsigned'
     required: false
     default: none
-  timestamp-url:
-    description: RFC3161 timestamp server URL
-    required: false
-    default: http://timestamp.digicert.com
   report-directory:
     description: Directory where signing reports will be saved
     required: false
