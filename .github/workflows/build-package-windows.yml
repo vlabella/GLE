@@ -8,7 +8,7 @@ run-name: >-
       && format('Build & Package Windows (RELEASE {0}{1})',
           github.event.client_payload.tag,
           github.event.client_payload.sign_binaries == true && ', SIGNED' || '')
-      || (inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build Windows') }}
+      || (inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build & Package Windows') }}
 
 on:
 
