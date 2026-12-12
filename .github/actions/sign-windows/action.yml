@@ -53,6 +53,10 @@ outputs:
   signing-reports:
     description: JSON array of generated signing report paths
     value: ${{ steps.sign.outputs.signing_reports }}
+  allow-untrusted-certificate:
+    description: "Allow a self-signed development certificate"
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -69,6 +73,7 @@ runs:
         TIMESTAMP_URL: ${{ inputs.timestamp-url }}
         REPORT_DIRECTORY: ${{ inputs.report-directory }}
         EXPECTED_THUMBPRINT: ${{ inputs.expected-thumbprint }}
+        ALLOW_UNTRUSTED_CERTIFICATE: ${{ inputs.allow-untrusted-certificate }}
       run: |
         $ErrorActionPreference = 'Stop'
         Set-StrictMode -Version Latest
@@ -77,6 +82,7 @@ runs:
         if ($env:BACKUP_MODE -notin @('none','unsigned')) { throw 'backup-mode must be none or unsigned' }
         if (-not $env:CERT_ID) { throw 'certificate-id is required' }
         if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { throw 'Certificate secrets are required' }
+        if ($env:ALLOW_UNTRUSTED_CERTIFICATE -notin @('true', 'false')) { throw 'allow-untrusted-certificate must be true or false'}
         # -- Parse CSV with PowerShell's ConvertFrom-Csv, using a temporary header.
         $raw = $env:INPUT_FILES
         if ([string]::IsNullOrWhiteSpace($raw)) { throw 'No input files' }
@@ -109,6 +115,7 @@ runs:
         }
         $pfx = Join-Path $env:RUNNER_TEMP ('sign-' + [guid]::NewGuid().ToString('N') + '.pfx')
         $cert = $null
+        $temporaryRootCert = $null
         try {
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
           $pw = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
@@ -127,6 +134,42 @@ runs:
               $actual = $cert.Thumbprint.ToUpperInvariant()
               if ($actual -ne $expected) {
                   throw "Certificate thumbprint mismatch. Expected: $expected, Actual: $actual"
+              }
+          }
+          # -- Temporarily trust self-signed development certificate
+          if ($env:ALLOW_UNTRUSTED_CERTIFICATE -eq 'true') {
+              # Only allow a self-signed certificate
+              if ($cert.Subject -ne $cert.Issuer) {
+                  throw 'allow-untrusted-certificate requires a self-signed certificate'
+              }
+              # Require an explicitly configured certificate identity
+              if ([string]::IsNullOrWhiteSpace($env:EXPECTED_THUMBPRINT)) {
+                  throw 'expected-thumbprint is required when allowing an untrusted certificate'
+              }
+              # Check whether the certificate is already trusted
+              $rootPath = "Cert:\CurrentUser\Root\$($cert.Thumbprint)"
+              if (-not (Test-Path -LiteralPath $rootPath)) {
+                  # Export only the public certificate, never the private key
+                  $publicCert = Join-Path $env:RUNNER_TEMP (
+                      'sign-root-' + [guid]::NewGuid().ToString('N') + '.cer'
+                  )
+                  try {
+                      Export-Certificate `
+                          -Cert $cert `
+                          -FilePath $publicCert `
+                          -Type CERT `
+                          -ErrorAction Stop | Out-Null
+
+                      Import-Certificate `
+                          -FilePath $publicCert `
+                          -CertStoreLocation Cert:\CurrentUser\Root `
+                          -ErrorAction Stop | Out-Null
+
+                      $temporaryRootCert = $rootPath
+                      Write-Host "Temporarily trusted development certificate: $($cert.Thumbprint)"
+                  } finally {
+                      Remove-Item -LiteralPath $publicCert -Force -ErrorAction SilentlyContinue
+                  }
               }
           }
           # -- Configure signing report directory
@@ -327,6 +370,13 @@ runs:
 
           Write-Host "Signed and verified $($signed.Count) file(s)."
          } finally {
+            # -- Remove temporarily trusted certificate
+            if ($temporaryRootCert) {
+                Remove-Item `
+                    -LiteralPath $temporaryRootCert `
+                    -Force `
+                    -ErrorAction SilentlyContinue
+            }
             # Remove imported certificate
             if ($cert) {
                 $certPath = "Cert:\CurrentUser\My\$($cert.Thumbprint)"
