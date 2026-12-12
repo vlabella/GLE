@@ -406,7 +406,8 @@ runs:
                 ;;
         esac
 
-        artifactTag="$packageName-$generatorTag"
+        #artifactTag="$packageName-$generatorTag"
+        artifactTag="$packageName"
         buildReportName="$packageName-build-report.txt"
 
         # -- Export to subsequent composite action steps

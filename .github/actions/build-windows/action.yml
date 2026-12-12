@@ -527,10 +527,10 @@ runs:
             }) -join ','
              # -- Fail if no binaries were selected
             if ([string]::IsNullOrWhiteSpace($binaryList)) {
-                throw "Binary signing requested, but SIGNED_BINARIES is empty."
+                throw "Binary signing requested, but BINARIES_TO_SIGN is empty."
             }
             # -- Export to subsequent GitHub Actions steps
-            "SIGNED_BINARIES=$binaryList" >> $env:GITHUB_ENV
+            "BINARIES_TO_SIGN=$binaryList" >> $env:GITHUB_ENV
             Write-Host "Binaries selected for signing:"
             $signedBinaries | ForEach-Object {
                 Write-Host "  $_"
@@ -617,6 +617,18 @@ runs:
         cmake --install "$env:GLE_BUILD_DIR" --config "$env:INPUT_BUILD_TYPE"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+    - name: Sign Windows Binaries
+      if: inputs.sign-binaries == 'true' && env.BINARIES_TO_SIGN != ''
+      uses: ./gle/.github/actions/sign-windows
+      with:
+        files: ${{ env.BINARIES_TO_SIGN }}
+        certificate-id: ${{ inputs.signing-certificate-id }}
+        expected-thumbprint: ${{ inputs.signing-certificate-thumbprint }}
+        certificate-pfx-base64: ${{ inputs.signing-pfx-base64 }}
+        certificate-password: ${{ inputs.signing-pfx-password }}
+        existing-signature: fail
+        backup-mode: none
+
     - name: Build & Install Manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
       shell: pwsh
@@ -626,6 +638,7 @@ runs:
         # -- Configure manual build environment
         $env:GLE_USRLIB = "$env:WS/gle-library/include".Replace('/', '\')
         $gleTop = $env:GLE_STAGING_DIR.Replace('/', '\')
+        $env:PATH = "$gleTop\bin;$env:PATH"
         # -- Build manual using NMake
         & nmake /nologo /f Makefile.vc "GLE_TOP=$gleTop"
         if ($LASTEXITCODE -ne 0) {
@@ -637,18 +650,6 @@ runs:
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
         }
-
-    - name: Sign Windows Binaries
-      if: inputs.sign-binaries == 'true' && env.SIGNED_BINARIES != ''
-      uses: ./gle/.github/actions/sign-windows
-      with:
-        files: ${{ env.SIGNED_BINARIES }}
-        certificate-id: ${{ inputs.signing-certificate-id }}
-        expected-thumbprint: ${{ inputs.signing-certificate-thumbprint }}
-        certificate-pfx-base64: ${{ inputs.signing-pfx-base64 }}
-        certificate-password: ${{ inputs.signing-pfx-password }}
-        existing-signature: fail
-        backup-mode: none
 
     # upload binary artifacts and build log if desired
     - name: Upload GLE Binaries as Artifacts - not a distribution
@@ -789,7 +790,7 @@ runs:
                     '"' + $_.Replace('"', '""') + '"'
                 }) -join ','
                 # -- Export to subsequent GitHub Actions steps
-                "SIGNED_PACKAGES=$packageList" >> $env:GITHUB_ENV
+                "PACKAGES_TO_SIGN=$packageList" >> $env:GITHUB_ENV
                 Write-Host "Packages selected for signing:"
                 $signedPackages | ForEach-Object {
                     Write-Host "  $_"
@@ -826,10 +827,10 @@ runs:
         retention-days: 7
 
     - name: Sign Windows Packages
-      if: inputs.sign-binaries == 'true' && inputs.mode == 'package' && env.SIGNED_PACKAGES != ''
+      if: inputs.sign-binaries == 'true' && inputs.mode == 'package' && env.PACKAGES_TO_SIGN != ''
       uses: ./gle/.github/actions/sign-windows
       with:
-        files: ${{ env.SIGNED_PACKAGES }}
+        files: ${{ env.PACKAGES_TO_SIGN }}
         certificate-id: ${{ inputs.signing-certificate-id }}
         expected-thumbprint: ${{ inputs.signing-certificate-thumbprint }}
         certificate-pfx-base64: ${{ inputs.signing-pfx-base64 }}
