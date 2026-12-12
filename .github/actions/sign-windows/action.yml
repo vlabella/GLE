@@ -89,7 +89,6 @@ runs:
         EXPECTED_THUMBPRINT: ${{ inputs.expected-thumbprint }}
         ALLOW_UNTRUSTED_CERTIFICATE: ${{ inputs.allow-untrusted-certificate }}
         TIMESTAMP_ENABLED: ${{ inputs.timestamp-enabled }}
-        TIMESTAMP_URL: ${{ inputs.timestamp-url }}
         TIMESTAMP_TIMEOUT: ${{ inputs.timestamp-timeout }}
       run: |
         $ErrorActionPreference = 'Stop'
