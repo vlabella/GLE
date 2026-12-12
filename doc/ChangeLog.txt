@@ -75,6 +75,9 @@
     - reorganized cmake files in to cmake directory
     - Remove obsolete boolean macros for C++20 compatibility
     - macOS: Added custom Info.plist for QGLE.app with Uniform Type Identifier (UTI) declarations for .gle files, enabling native Finder file associations through macOS Launch Services.
+    - Added Windows Authenticode signing support for executables and installers using a self-signed development certificate, including signature verification and signing reports.
+    - Added GitHub artifact attestations to provide cryptographically verifiable build provenance for release packages across Windows, Linux, and macOS.
+
 
 4.3.9 (January 2026)
     - Change project name to gle-graphics in cmake file to be consistent with existing Debian package
