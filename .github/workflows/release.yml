@@ -16,13 +16,12 @@ name: Create GLE Release
 run-name: >-
   [RELEASE ${{ github.event_name == 'repository_dispatch'
       && github.event.client_payload.tag
-      || github.event_name == 'workflow_dispatch'
-      && inputs.tag
-      || github.event.release.tag_name
-      || github.ref_name }}]
+      || inputs.requested_version
+      && format('v{0}', inputs.requested_version)
+      || 'UNKNOWN' }}]
   Create GLE Release
   ${{ inputs.test_mode && '(TEST)' || '' }}
-  ${{ github.event.release.draft && '(DRAFT)' || '' }}
+  ${{ inputs.draft_mode && '(DRAFT)' || '' }}
 
 on:
   workflow_dispatch:
