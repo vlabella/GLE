@@ -25,6 +25,11 @@ inputs:
     description: RFC3161 timestamp server URL
     required: false
     default: http://timestamp.digicert.com
+  report-directory:
+    description: Directory where signing reports will be saved
+    required: false
+    default: ''
+
 outputs:
   signed-count:
     description: Number of successfully signed files
@@ -38,6 +43,12 @@ outputs:
   signed-at-utc:
     description: Completion time in UTC
     value: ${{ steps.sign.outputs.signed_at_utc }}
+  report-directory:
+    description: Absolute directory containing signing reports
+    value: ${{ steps.sign.outputs.report_directory }}
+  signing-reports:
+    description: JSON array of generated signing report paths
+    value: ${{ steps.sign.outputs.signing_reports }}
 runs:
   using: composite
   steps:
@@ -52,6 +63,7 @@ runs:
         EXISTING_SIGNATURE: ${{ inputs.existing-signature }}
         BACKUP_MODE: ${{ inputs.backup-mode }}
         TIMESTAMP_URL: ${{ inputs.timestamp-url }}
+        REPORT_DIRECTORY: ${{ inputs.report-directory }}
       run: |
         $ErrorActionPreference = 'Stop'
         Set-StrictMode -Version Latest
@@ -96,23 +108,208 @@ runs:
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw -Exportable:$false
           if (-not $cert -or -not $cert.HasPrivateKey) { throw 'PFX lacks private key' }
           if (-not ($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) { throw 'Certificate lacks code-signing EKU' }
-          $signed = @()
-          foreach ($path in $paths) {
-            if ($env:BACKUP_MODE -eq 'unsigned') { Copy-Item -LiteralPath $path -Destination "$path.unsigned" -ErrorAction Stop }
-            & $tool sign /sha1 $cert.Thumbprint /fd SHA256 /tr $env:TIMESTAMP_URL /td SHA256 /v $path
-            if ($LASTEXITCODE -ne 0) { throw "SignTool failed: $path" }
-            $signature = Get-AuthenticodeSignature -LiteralPath $path
-            if (-not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "Signer verification failed: $path" }
-            # Self-signed signatures may be NotTrusted on GitHub runners.
-            # Verify cryptographic signature using a temporary isolated trust store in a future hardened version.
-            $signed += $path
+                    # -- Configure signing report directory
+          $reportDir = $env:REPORT_DIRECTORY
+
+          if ([string]::IsNullOrWhiteSpace($reportDir)) {
+            $reportDir = Join-Path $env:GITHUB_WORKSPACE 'signing-reports'
           }
+
+          $reportDir = [IO.Path]::GetFullPath($reportDir)
+
+          New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+
+          $signed = @()
+          $reports = @()
+
+          foreach ($path in $paths) {
+
+            $binaryName = [IO.Path]::GetFileName($path)
+            $reportName = "$binaryName-signed-report.txt"
+            $reportPath = Join-Path $reportDir $reportName
+
+            # -- Prevent report name collisions
+            if ($reports -contains $reportPath) {
+              throw "Duplicate signing report name: $reportName"
+            }
+
+            $reports += $reportPath
+
+            $report = [System.Collections.Generic.List[string]]::new()
+
+            $report.Add("============================================================")
+            $report.Add("Windows Authenticode Signing Report")
+            $report.Add("============================================================")
+            $report.Add("")
+            $report.Add("Binary:                $binaryName")
+            $report.Add("Full Path:             $path")
+            $report.Add("Certificate ID:        $env:CERT_ID")
+            $report.Add("Certificate Subject:   $($cert.Subject)")
+            $report.Add("Certificate Issuer:    $($cert.Issuer)")
+            $report.Add("Certificate Thumbprint: $($cert.Thumbprint)")
+            $report.Add("Timestamp Server:      $env:TIMESTAMP_URL")
+            $report.Add("Report Generated UTC:  $((Get-Date).ToUniversalTime().ToString('o'))")
+            $report.Add("")
+
+            $signExit = -1
+            $verifyExit = -1
+            $signature = $null
+            $verificationPassed = $false
+
+            try {
+
+              # -- Backup original if requested
+              if ($env:BACKUP_MODE -eq 'unsigned') {
+                Copy-Item -LiteralPath $path `
+                  -Destination "$path.unsigned" `
+                  -ErrorAction Stop
+              }
+
+              # -- Sign binary
+              $report.Add("============================================================")
+              $report.Add("SIGNTOOL SIGN OUTPUT")
+              $report.Add("============================================================")
+
+              $signOutput = & $tool sign `
+                /sha1 $cert.Thumbprint `
+                /fd SHA256 `
+                /tr $env:TIMESTAMP_URL `
+                /td SHA256 `
+                /v `
+                $path 2>&1
+
+              $signExit = $LASTEXITCODE
+
+              foreach ($line in $signOutput) {
+                $report.Add([string]$line)
+              }
+
+              $report.Add("")
+              $report.Add("SignTool Sign Exit Code: $signExit")
+              $report.Add("")
+
+              if ($signExit -ne 0) {
+                throw "SignTool signing failed: $path"
+              }
+
+              # -- Verify signed binary
+              $report.Add("============================================================")
+              $report.Add("SIGNTOOL VERIFY OUTPUT")
+              $report.Add("============================================================")
+
+              $verifyOutput = & $tool verify `
+                /pa `
+                /all `
+                /v `
+                $path 2>&1
+
+              $verifyExit = $LASTEXITCODE
+
+              foreach ($line in $verifyOutput) {
+                $report.Add([string]$line)
+              }
+
+              $report.Add("")
+              $report.Add("SignTool Verify Exit Code: $verifyExit")
+              $report.Add("")
+
+              # -- Independent PowerShell signature inspection
+              $report.Add("============================================================")
+              $report.Add("POWERSHELL AUTHENTICODE VERIFICATION")
+              $report.Add("============================================================")
+
+              $signature = Get-AuthenticodeSignature -LiteralPath $path
+
+              $report.Add("Status:          $($signature.Status)")
+              $report.Add("Status Message:  $($signature.StatusMessage)")
+              $report.Add("Signature Type:  $($signature.SignatureType)")
+
+              if ($signature.SignerCertificate) {
+                $report.Add("Signer Subject:  $($signature.SignerCertificate.Subject)")
+                $report.Add("Signer Issuer:   $($signature.SignerCertificate.Issuer)")
+                $report.Add("Signer SHA1:     $($signature.SignerCertificate.Thumbprint)")
+              }
+
+              if ($signature.TimeStamperCertificate) {
+                $report.Add("Timestamp Subject: $($signature.TimeStamperCertificate.Subject)")
+                $report.Add("Timestamp Issuer:  $($signature.TimeStamperCertificate.Issuer)")
+              }
+
+              $report.Add("")
+
+              # -- Record SHA256 hash of signed binary
+              $hash = Get-FileHash -LiteralPath $path -Algorithm SHA256
+
+              $report.Add("============================================================")
+              $report.Add("SIGNED BINARY HASH")
+              $report.Add("============================================================")
+              $report.Add("Algorithm: SHA256")
+              $report.Add("Hash:      $($hash.Hash)")
+              $report.Add("")
+
+              # -- Check signer identity and trust verification
+              $signerMatches = (
+                $signature.SignerCertificate -and
+                $signature.SignerCertificate.Thumbprint -eq $cert.Thumbprint
+              )
+
+              $verificationPassed = (
+                $signExit -eq 0 -and
+                $verifyExit -eq 0 -and
+                $signerMatches -and
+                $signature.Status -eq 'Valid'
+              )
+
+              if (-not $verificationPassed) {
+                throw "Signature verification failed: $path"
+              }
+
+              $signed += $path
+
+            } catch {
+
+              $report.Add("")
+              $report.Add("ERROR: $($_.Exception.Message)")
+
+              throw
+
+            } finally {
+
+              $report.Add("")
+              $report.Add("============================================================")
+              $report.Add("FINAL RESULT")
+              $report.Add("============================================================")
+
+              if ($verificationPassed) {
+                $report.Add("RESULT: PASS")
+              } else {
+                $report.Add("RESULT: FAIL")
+              }
+
+              $report.Add("Signing Exit Code:      $signExit")
+              $report.Add("Verification Exit Code: $verifyExit")
+              $report.Add("")
+
+              $report | Set-Content -LiteralPath $reportPath -Encoding utf8
+
+              Write-Host "Signing report: $reportPath"
+            }
+          }
+
+          # -- GitHub Actions outputs
           "signed_count=$($signed.Count)" >> $env:GITHUB_OUTPUT
           "signed_files=$($signed | ConvertTo-Json -Compress -AsArray)" >> $env:GITHUB_OUTPUT
           "certificate_thumbprint=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
           "signed_at_utc=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))" >> $env:GITHUB_OUTPUT
-          Write-Host "Signed $($signed.Count) file(s) using certificate ID '$env:CERT_ID'."
-        } finally {
-          if ($cert) { Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
-          Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
-        }
+          "report_directory=$reportDir" >> $env:GITHUB_OUTPUT
+          "signing_reports=$($reports | ConvertTo-Json -Compress -AsArray)" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Signed and verified $($signed.Count) file(s)."
+
+    - name: Upload signing reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: windows-signing-reports
+        path: ${{ github.workspace }}/signing-reports/
+        if-no-files-found: warn
