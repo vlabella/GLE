@@ -42,6 +42,18 @@ inputs:
     description: "Allow a self-signed development certificate"
     required: false
     default: "false"
+  timestamp-enabled:
+    description: "Use RFC 3161 timestamping when signing"
+    required: false
+    default: "true"
+  timestamp-url:
+    description: "RFC 3161 timestamp server"
+    required: false
+    default: "http://timestamp.digicert.com"
+  timestamp-timeout:
+    description: "Maximum seconds allowed for each SignTool operation"
+    required: false
+    default: "120"
 
 outputs:
   signed-count:
@@ -80,6 +92,9 @@ runs:
         REPORT_DIRECTORY: ${{ inputs.report-directory }}
         EXPECTED_THUMBPRINT: ${{ inputs.expected-thumbprint }}
         ALLOW_UNTRUSTED_CERTIFICATE: ${{ inputs.allow-untrusted-certificate }}
+        TIMESTAMP_ENABLED: ${{ inputs.timestamp-enabled }}
+        TIMESTAMP_URL: ${{ inputs.timestamp-url }}
+        TIMESTAMP_TIMEOUT: ${{ inputs.timestamp-timeout }}
       run: |
         $ErrorActionPreference = 'Stop'
         Set-StrictMode -Version Latest
@@ -240,15 +255,106 @@ runs:
               $report.Add("SIGNTOOL SIGN OUTPUT")
               $report.Add("============================================================")
 
-              $signOutput = & $tool sign `
-                /sha1 $cert.Thumbprint `
-                /fd SHA256 `
-                /tr $env:TIMESTAMP_URL `
-                /td SHA256 `
-                /v `
-                $path 2>&1
+              # -- Configure timestamping
+              if ($env:TIMESTAMP_ENABLED -notin @('true', 'false')) {
+                  throw 'timestamp-enabled must be true or false'
+              }
 
-              $signExit = $LASTEXITCODE
+              $useTimestamp = $env:TIMESTAMP_ENABLED -eq 'true'
+
+              [int]$timeoutSeconds = 0
+              if (-not [int]::TryParse($env:TIMESTAMP_TIMEOUT, [ref]$timeoutSeconds) -or
+                  $timeoutSeconds -lt 10 -or $timeoutSeconds -gt 600) {
+                  throw 'timestamp-timeout must be between 10 and 600 seconds'
+              }
+
+              # -- Build SignTool arguments
+              $signArgs = @(
+                  'sign'
+                  '/sha1', $cert.Thumbprint
+                  '/fd', 'SHA256'
+              )
+
+              if ($useTimestamp) {
+                  if ([string]::IsNullOrWhiteSpace($env:TIMESTAMP_URL)) {
+                      throw 'timestamp-url is required when timestamping is enabled'
+                  }
+
+                  $signArgs += @(
+                      '/tr', $env:TIMESTAMP_URL
+                      '/td', 'SHA256'
+                  )
+              }
+
+              $signArgs += @('/v', $path)
+
+              Write-Host "Signing: $path"
+              Write-Host "Timestamping: $useTimestamp"
+
+              if ($useTimestamp) {
+                  Write-Host "Timestamp server: $env:TIMESTAMP_URL"
+              }
+
+              Write-Host "SignTool timeout: $timeoutSeconds seconds"
+
+              # -- Execute SignTool with timeout
+              $stdoutFile = Join-Path $env:RUNNER_TEMP (
+                  'signtool-out-' + [guid]::NewGuid().ToString('N') + '.txt'
+              )
+
+              $stderrFile = Join-Path $env:RUNNER_TEMP (
+                  'signtool-err-' + [guid]::NewGuid().ToString('N') + '.txt'
+              )
+
+              $signOutput = @()
+              $signExit = -1
+
+              try {
+                  $process = Start-Process `
+                      -FilePath $tool `
+                      -ArgumentList $signArgs `
+                      -PassThru `
+                      -NoNewWindow `
+                      -RedirectStandardOutput $stdoutFile `
+                      -RedirectStandardError $stderrFile
+
+                  try {
+                      $completed = $process.WaitForExit($timeoutSeconds * 1000)
+
+                      if (-not $completed) {
+                          Write-Warning "SignTool exceeded $timeoutSeconds seconds"
+
+                          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+
+                          $process.WaitForExit()
+
+                          throw "SignTool timed out signing: $path"
+                      }
+
+                      $signExit = $process.ExitCode
+
+                  } finally {
+                      $process.Dispose()
+                  }
+
+              } finally {
+                  if (Test-Path -LiteralPath $stdoutFile) {
+                      $signOutput += @(Get-Content -LiteralPath $stdoutFile)
+                      Remove-Item -LiteralPath $stdoutFile -Force
+                  }
+
+                  if (Test-Path -LiteralPath $stderrFile) {
+                      $signOutput += @(Get-Content -LiteralPath $stderrFile)
+                      Remove-Item -LiteralPath $stderrFile -Force
+                  }
+
+                  foreach ($line in $signOutput) {
+                      Write-Host $line
+                      $report.Add([string]$line)
+                  }
+              }
+
+              Write-Host "SignTool exit code: $signExit"
 
               foreach ($line in $signOutput) {
                 $report.Add([string]$line)
@@ -301,6 +407,13 @@ runs:
               }
 
               if ($signature.TimeStamperCertificate) {
+                $report.Add("Timestamp Enabled:     $useTimestamp")
+                if ($useTimestamp) {
+                    $report.Add("Timestamp Server:      $env:TIMESTAMP_URL")
+                } else {
+                    $report.Add("Timestamp Server:      Disabled")
+                }
+                $report.Add("Signing Time UTC:      $((Get-Date).ToUniversalTime().ToString('o'))")
                 $report.Add("Timestamp Subject: $($signature.TimeStamperCertificate.Subject)")
                 $report.Add("Timestamp Issuer:  $($signature.TimeStamperCertificate.Issuer)")
               }

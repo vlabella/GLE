@@ -119,6 +119,11 @@ inputs:
     required: false
     default: "true"
 
+  attest-packages:
+    description: "Generate GitHub build provenance attestations"
+    required: false
+    default: "false"
+
   # windows specific
   triplet:
     description: "vcpkg target triplet"
@@ -175,6 +180,12 @@ inputs:
     description: "Allow self-signed development signing certificate"
     required: false
     default: "false"
+
+  timestamp-enabled:
+    description: "Timestamp signed Windows binaries using DigiCert"
+    type: boolean
+    required: false
+    default: true
 
 outputs:
   package-name:
@@ -649,6 +660,8 @@ runs:
         backup-mode: none
         report-directory: ${{ env.GLE_SIGNING_REPORTS_DIR }}
         allow-untrusted-certificate: ${{ inputs.allow-untrusted-certificate }}
+        timestamp-enabled: ${{ inputs.timestamp-enabled }}
+        timestamp-timeout: "120"
 
     - name: Build & Install Manual
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -860,8 +873,10 @@ runs:
         backup-mode: none
         report-directory: ${{ env.GLE_SIGNING_REPORTS_DIR }}
         allow-untrusted-certificate: ${{ inputs.allow-untrusted-certificate }}
+        timestamp-enabled: ${{ inputs.timestamp-enabled }}
+        timestamp-timeout: "120"
 
-     # upload all reporsrts this will get binareis too
+     # upload all reports this will get binaries too
     - name: Upload GLE Signing Reports
       if: always() && inputs.sign-binaries == 'true'
       uses: actions/upload-artifact@v7
@@ -880,6 +895,12 @@ runs:
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
+
+   - name: Attest release packages
+        if: ${{ inputs.attest-packages == 'true' && inputs.upload-artifacts == 'true' && inputs.mode == 'package'}}
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ env.GLE_PACKAGING_DIR }}/*
 
 
     # - name: Verify NSIS resources
