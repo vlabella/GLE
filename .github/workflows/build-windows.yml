@@ -14,12 +14,12 @@ on:
   #push:
   #  branches: [main]
 
-  inputs:
-    sign-binaries:
-      description: "Sign Windows executables and installers"
-      type: boolean
-      required: true
-      default: false
+    inputs:
+      sign-binaries:
+        description: "Sign Windows executables and installers"
+        type: boolean
+        required: true
+        default: false
 
 env:
   BUILD_TYPE: Release
