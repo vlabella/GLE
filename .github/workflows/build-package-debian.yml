@@ -3,7 +3,7 @@
 name: Build & Package Debian
 run-name: >-
   ${{ github.event_name == 'repository_dispatch'
-      && format('(RELEASE {0}) Build & Package Debian', github.event.client_payload.tag)
+      && format('[RELEASE {0}] Build & Package Debian', github.event.client_payload.tag)
       || 'Build & Package Alpine' }}
 
 

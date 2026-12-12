@@ -9,8 +9,8 @@ on:
   # run manually
   workflow_dispatch:
   # run on completion of "Create Release" workflow
-  repository_dispatch:
-    types: [release]
+  #repository_dispatch:
+  #  types: [release]
 jobs:
   build:
     name: Build & Package on ${{ matrix.os }}

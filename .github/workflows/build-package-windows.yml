@@ -5,7 +5,7 @@ name: Build & Package Windows
 
 run-name: >-
   ${{ github.event_name == 'repository_dispatch'
-      && format('Build & Package Windows (RELEASE {0}{1})',
+      && format('[RELEASE {0}{1}] Build & Package Windows ',
           github.event.client_payload.tag,
           github.event.client_payload.sign_binaries == true && ', SIGNED' || '')
       || (inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build & Package Windows') }}
