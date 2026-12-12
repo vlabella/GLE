@@ -146,19 +146,7 @@ cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
 -DGLE_USER_MANUAL_PATH=/path/to/gle-manual.pdf
 ```
 
-Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. 
-
-### Optional: Building the User Manual from Source
-
-If you download the prebuilt PDF user manual, no additional build steps
-are necessary. However, if you prefer to build the manual from source,
-a working GLE installation is required. This involves two installation
-passes:
-
-1. Build and install GLE.
-2. Build the PDF manual following the instructions in the
-   [GLE Manual repository](https://github.com/vlabella/gle-manual).
-3. Run the GLE installation again to install the generated manual.
+Installation of the PDF user manual is optional and controlled by GLE_USER_MANUAL_PATH. If the PDF is available in the specified directory, it is installed alongside GLE. If not, the installation proceeds normally without the manual. For notes on building the manual see below.
 
 The GLE example library contains include files distributed with GLE that provide important extended functionality beyond the core scripting language. Installing the example library is optional and must be explicitly enabled through the corresponding CMake option. This ensures that the include files are installed in the appropriate location and included in distributable packages. Some scripts in the GLE user manual depend on these include files and may not function correctly if the example library is not installed.
 
@@ -620,3 +608,17 @@ option(REGENERATE_ICONS
 When enabled, icon regeneration is added as a dependency of the `qgle` target, ensuring icons are regenerated before QGLE is built.
 
 As with the constants, generated icons are included in the repository and do not need to be regenerated during normal builds.
+
+
+## Building the User Manual from Source
+
+If you download the prebuilt PDF user manual, no additional build steps
+are necessary. However, if you prefer to build the manual from source,
+a working GLE installation is required. This involves two installation
+passes:
+
+1. Build and install GLE.
+2. Build the PDF manual following the instructions in the
+   [GLE Manual repository](https://github.com/vlabella/gle-manual).
+3. Run the GLE installation again to install the generated manual.
+
