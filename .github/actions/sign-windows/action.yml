@@ -29,6 +29,10 @@ inputs:
     description: Directory where signing reports will be saved
     required: false
     default: ''
+  expected-thumbprint:
+    description: "Expected SHA1 thumbprint of signing certificate"
+    required: false
+    default: ""
 
 outputs:
   signed-count:
@@ -64,14 +68,16 @@ runs:
         BACKUP_MODE: ${{ inputs.backup-mode }}
         TIMESTAMP_URL: ${{ inputs.timestamp-url }}
         REPORT_DIRECTORY: ${{ inputs.report-directory }}
+        EXPECTED_THUMBPRINT: ${{ inputs.expected-thumbprint }}
       run: |
         $ErrorActionPreference = 'Stop'
         Set-StrictMode -Version Latest
+        $PSNativeCommandUseErrorActionPreference = $false
         if ($env:EXISTING_SIGNATURE -notin @('fail','replace')) { throw 'existing-signature must be fail or replace' }
         if ($env:BACKUP_MODE -notin @('none','unsigned')) { throw 'backup-mode must be none or unsigned' }
         if (-not $env:CERT_ID) { throw 'certificate-id is required' }
         if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { throw 'Certificate secrets are required' }
-        # Parse CSV with PowerShell's ConvertFrom-Csv, using a temporary header.
+        # -- Parse CSV with PowerShell's ConvertFrom-Csv, using a temporary header.
         $raw = $env:INPUT_FILES
         if ([string]::IsNullOrWhiteSpace($raw)) { throw 'No input files' }
         $paths = @()
@@ -93,8 +99,9 @@ runs:
           if ($env:BACKUP_MODE -eq 'unsigned' -and (Test-Path -LiteralPath "$path.unsigned")) { throw "Backup already exists: $path.unsigned" }
         }
         $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
-        if ($signtool) { $tool = $signtool.Source }
-        else {
+        if ($signtool) {
+          $tool = $signtool.Source
+        } else {
           $candidate = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $candidate) { throw 'SignTool not found' }
@@ -106,9 +113,23 @@ runs:
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
           $pw = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw -Exportable:$false
-          if (-not $cert -or -not $cert.HasPrivateKey) { throw 'PFX lacks private key' }
-          if (-not ($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) { throw 'Certificate lacks code-signing EKU' }
-                    # -- Configure signing report directory
+
+          if (-not $cert -or -not $cert.HasPrivateKey) {
+            throw 'PFX lacks private key'
+          }
+          if (-not ($cert.EnhancedKeyUsageList |
+            Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) {
+              throw 'Certificate lacks code-signing EKU'
+          }
+          # -- Verify expected certificate thumbprint
+          if (-not [string]::IsNullOrWhiteSpace($env:EXPECTED_THUMBPRINT)) {
+              $expected = $env:EXPECTED_THUMBPRINT.Replace(' ', '').ToUpperInvariant()
+              $actual = $cert.Thumbprint.ToUpperInvariant()
+              if ($actual -ne $expected) {
+                  throw "Certificate thumbprint mismatch. Expected: $expected, Actual: $actual"
+              }
+          }
+          # -- Configure signing report directory
           $reportDir = $env:REPORT_DIRECTORY
 
           if ([string]::IsNullOrWhiteSpace($reportDir)) {
@@ -305,4 +326,18 @@ runs:
           "signing_reports=$($reports | ConvertTo-Json -Compress -AsArray)" >> $env:GITHUB_OUTPUT
 
           Write-Host "Signed and verified $($signed.Count) file(s)."
+         } finally {
+            # Remove imported certificate
+            if ($cert) {
+                $certPath = "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+                if (Test-Path -LiteralPath $certPath) {
+                    Remove-Item -LiteralPath $certPath -Force
+                }
+            }
+
+            # Remove temporary PFX file
+            if (Test-Path -LiteralPath $pfx) {
+                Remove-Item -LiteralPath $pfx -Force
+            }
+        }
 
