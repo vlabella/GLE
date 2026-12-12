@@ -12,7 +12,14 @@
 #    - When completed manually bump version in src/CMakeLists.txt and create new entry in doc/ChangeLog.txt
 #
 name: Create GLE Release
-run-name: "[RELEASE ${{ github.event.release.tag_name }}] Create GLE Release"
+
+run-name: >-
+  [RELEASE ${{ github.event.release.tag_name || github.ref_name }}]
+  Create GLE Release
+  ${{ inputs.test_mode && '(TEST)' || '' }}
+  ${{ github.event.release.draft && '(DRAFT)' || '' }}
+
+
 on:
   workflow_dispatch:
     inputs:
@@ -57,12 +64,6 @@ on:
         type: boolean
         required: true
         default: false
-
-
-run-name: >-
-  GLE Release
-  ${{ inputs.test_mode && '(TEST)' || '' }}
-  ${{ github.ref_name }}
 
 permissions:
   contents: write
