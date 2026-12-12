@@ -14,12 +14,20 @@ on:
   #push:
   #  branches: [main]
 
+  inputs:
+    sign-binaries:
+      description: "Sign Windows executables and installers"
+      type: boolean
+      required: true
+      default: false
+
 env:
   BUILD_TYPE: Release
   PACKAGING_DIR: packages
   UPLOAD_ARTIFACTS: "true"
   GLE_NUGET_CACHE_PAT: ${{ secrets.GLE_NUGET_CACHE_PAT }}
   GHOSTSCRIPT_VERSION: "10.08.1"
+  SIGN_BINARIES: ${{ inputs.sign-binaries }}
 
 jobs:
   build:
@@ -31,7 +39,6 @@ jobs:
         runner:
           - windows-2022
           - windows-2025
-
 
         # -- Static runtime for static vcpkg triplets
         # x64-windows-static-release    /MT (static MSVC runtime)
@@ -61,35 +68,9 @@ jobs:
           triplet: ${{ matrix.triplet }}
           ghostscript-version: ${{env.GHOSTSCRIPT_VERSION}}
           cmake-generator: "Ninja"
-
-
-
-
-
-
-# for debugging
-    #- name: List directory
-    #  run: DIR /S "${{ github.workspace }}/build/vcpkg_installed/x64-windows-static-release/include/poppler"
-    #  shell: cmd
-
-
-# - name: Enable GitHub Actions Cache backend
-    #   uses: actions/github-script@v7
-    #   with:
-    #     script: |
-    #       core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
-    #       core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
-
-    #- name: Copy custom triplet to vcpkg
-    #  run: copy src\x64-windows-static-release-only.cmake vcpkg\triplets\
-     # shell: cmd
-
-    #- name: Install dependencies with custom buildtrees
-    #  working-directory: ${{ github.workspace }}/src
-    #  run: >
-      #   ..\vcpkg\vcpkg install
-      #   --x-buildtrees-root=${{env.VCPKG_BUILD_TREES_ROOT}}
-      #   --x-install-root=${{env.MY_VCPKG_ROOT}}
-      #   --x-packages-root=${{env.VCPKG_PACAKGES_ROOT}}
-      #   --triplet ${{env.TRIPLET}}
-      # shell: cmd
+           # -- Windows code signing
+          sign-binaries: ${{ env.SIGN_BINARIES }}
+          signing-certificate-id: GLE_DEV
+          signing-certificate-thumbprint: ${{ vars.GLE_SIGNING_THUMBPRINT }}
+          signing-pfx-base64: ${{ secrets.GLE_SIGNING_PFX }}
+          signing-pfx-password: ${{ secrets.GLE_SIGNING_PASSWORD }}
