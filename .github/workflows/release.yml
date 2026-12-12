@@ -21,7 +21,7 @@ run-name: >-
       || 'UNKNOWN' }}]
   Create GLE Release
   ${{ inputs.test_mode && '(TEST)' || '' }}
-  ${{ inputs.draft_mode && '(DRAFT)' || '' }}
+  ${{ inputs.draft && '(DRAFT)' || '' }}
   (${{ github.event_name == 'repository_dispatch'
       && github.event.client_payload.branch
       || github.ref_name }})
@@ -119,6 +119,26 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "GLE Version: $VERSION"
           echo "Release Tag: $TAG"
+
+      - name: Validate requested version
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.requested_version }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$REQUESTED_VERSION" ]]; then
+            echo "::error::Requested version is required"
+            exit 1
+          fi
+
+          if [[ "$REQUESTED_VERSION" != "$VERSION" ]]; then
+            echo "::error::Version mismatch: requested $REQUESTED_VERSION, CMakeLists.txt specifies $VERSION"
+            exit 1
+          fi
+
+          echo "Version confirmed: $VERSION"
 
       # use sed to extract from change log and wrap in code fences for release notes
       # must have blank line between version numbers in change log
@@ -301,7 +321,7 @@ jobs:
             {
               "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "signing_mode": "${{ inputs.signing_mode }}",
+              "sign_binaries": ${{ inputs.sign_binaries }}
               "release_id": ${{ steps.release.outputs.id }}
             }
 
