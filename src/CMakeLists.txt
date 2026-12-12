@@ -7,7 +7,10 @@ cmake_policy(SET CMP0074 NEW)	   # uses <PackageName>_ROOT variables.
 if(POLICY CMP0144)
   cmake_policy(SET CMP0144 NEW)    # upper case package root variables
 endif()
-
+# -- Minimum supported macOS version
+if(APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS deployment version")
+endif()
 project( gle-graphics VERSION 4.4.0 LANGUAGES CXX C)
 set(GLE_VERSION_SUFFIX "-rc1")
 set(GLE_VERSION "${PROJECT_VERSION}${GLE_VERSION_SUFFIX}")
@@ -29,7 +32,6 @@ find_package(ECM CONFIG NO_MODULE) # optional extra-cmake-modules needed for fin
 if(ECM_FOUND)
 	list(INSERT CMAKE_MODULE_PATH 0 ${ECM_MODULE_PATH})
 endif()
-set( CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")	# minimum supported by apple
 add_compile_definitions(GLEVN="${GLE_VERSION}")
 set( CMAKE_DEBUG_POSTFIX  "d")
 # defult for unix
