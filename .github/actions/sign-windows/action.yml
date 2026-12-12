@@ -1,5 +1,10 @@
+#
+# -- Windows executable code signing composite action
+#
 name: Windows Authenticode Signing
+
 description: Sign one or more explicit Windows files with a selected PFX certificate
+
 inputs:
   files:
     description: One full path or a comma-separated list of full paths (CSV quoting supported)
@@ -33,6 +38,10 @@ inputs:
     description: "Expected SHA1 thumbprint of signing certificate"
     required: false
     default: ""
+  allow-untrusted-certificate:
+    description: "Allow a self-signed development certificate"
+    required: false
+    default: "false"
 
 outputs:
   signed-count:
@@ -53,10 +62,7 @@ outputs:
   signing-reports:
     description: JSON array of generated signing report paths
     value: ${{ steps.sign.outputs.signing_reports }}
-  allow-untrusted-certificate:
-    description: "Allow a self-signed development certificate"
-    required: false
-    default: "false"
+
 runs:
   using: composite
   steps:

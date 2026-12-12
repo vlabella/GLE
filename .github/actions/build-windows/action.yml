@@ -169,7 +169,6 @@ inputs:
   signing-reports-dir:
     description: Directory for signing reports
     required: false
-    type: string
     default: signing-reports
 
   allow-untrusted-certificate:
