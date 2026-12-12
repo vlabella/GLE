@@ -3,6 +3,7 @@
 #
 
 name: Build & Package Windows
+run-name: ${{ inputs.sign-binaries && 'Build & Package Windows & Sign' || 'Build Windows' }}
 
 on:
 

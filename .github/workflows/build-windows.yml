@@ -6,6 +6,7 @@
 #    Runs manually
 #
 name: Build Windows
+run-name: ${{ inputs.sign-binaries && 'Build Windows & Sign' || 'Build Windows' }}
 
 on:
   workflow_dispatch:
