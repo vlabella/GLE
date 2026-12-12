@@ -306,10 +306,3 @@ runs:
 
           Write-Host "Signed and verified $($signed.Count) file(s)."
 
-    - name: Upload signing reports
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: windows-signing-reports
-        path: ${{ github.workspace }}/signing-reports/
-        if-no-files-found: warn
