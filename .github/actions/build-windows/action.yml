@@ -290,7 +290,7 @@ runs:
           "GLE_CPACK_OUTPUT_DIR=$GLE_DIR/$env:INPUT_CPACK_OUTPUT"
           "GLE_STAGING_DIR=$WS/$env:INPUT_STAGING_DIR"
           "GLE_PACKAGING_DIR=$WS/$env:INPUT_PACKAGING_DIR"
-          "GLE_SIGNING_REPORTS_DIR=$WS/$env:SIGNING_REPORTS_DIR"
+          "GLE_SIGNING_REPORTS_DIR=$WS/$env:INPUT_SIGNING_REPORTS_DIR"
         ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
     - name: Acquire vcpkg
@@ -854,7 +854,7 @@ runs:
         # upload all reporsrts this will get binareis too
     - name: Upload GLE Signing Reports
       if: always() && inputs.sign-binaries == 'true'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: GLE-Signing-Reports-${{ env.GLE_ARTIFACT_TAG }}
         path: ${{ env.GLE_SIGNING_REPORTS_DIR }}/*.txt
