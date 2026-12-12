@@ -211,7 +211,11 @@ runs:
         INPUT_BUILD_TESTS: ${{ inputs.build-tests }}
         INPUT_TRIPLET: ${{ inputs.triplet }}
         INPUT_CMAKE_GENERATOR: ${{ inputs.cmake-generator }}
+        INPUT_SIGN_BINARIES: ${{ inputs.sign-binaries }}
+        INPUT_SIGNING_CERTIFICATE_ID: ${{ inputs.signing-certificate-id }}
+        INPUT_SIGNING_CERTIFICATE_THUMBPRINT: ${{ inputs.signing-certificate-thumbprint }}
         INPUT_SIGNING_REPORTS_DIR: ${{ inputs.signing-reports-dir }}
+
       run: |
         $ErrorActionPreference = 'Stop'
         # -- Validate inputs
