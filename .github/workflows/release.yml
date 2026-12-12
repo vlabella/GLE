@@ -189,20 +189,24 @@ jobs:
                   dst.write(wrapped + "\n")
           PY
 
-          # -- Generate Markdown release notes
-          # Code fences preserve indentation and formatting
+          # -- Generate Markdown release notes with release banner
           {
-            echo '```'
+            echo "# GLE Release $TAG"
+            echo ""
+            echo "**Release Date:** $(date -u '+%B %d, %Y')"
+            echo ""
+            echo "**Version:** $VERSION"
+            echo ""
+            echo "**Git Tag:** \`$TAG\`"
+            echo ""
+            echo "---"
+            echo ""
+            echo "## Changes in this release"
+            echo ""
+            echo '```text'
             cat changes_wrapped.txt
             echo '```'
           } > changes.txt
-
-          # -- Display formatted release notes
-          echo "================================"
-          echo "GLE Release Notes: $VERSION"
-          echo "================================"
-          cat changes.txt
-          echo "================================"
 
       - name: Display release information
         run: |
