@@ -230,7 +230,8 @@ jobs:
             {
               "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "signing_mode": "${{ inputs.signing_mode }}"
+              "signing_mode": "${{ inputs.signing_mode }}",
+              "release_id": ${{ steps.release.outputs.id }}
             }
 
       - name: GLE-manual Repository Dispatch
