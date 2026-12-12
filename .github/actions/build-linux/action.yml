@@ -593,7 +593,7 @@ runs:
         [[ -n "$GLE_PACKAGING_DIR" ]]
         [[ "$GLE_PACKAGING_DIR" != "$GITHUB_WORKSPACE" ]]
         rm -rf -- "$GLE_PACKAGING_DIR"
-        mkdir -p "$GLE_PACKAGING_DIR"
+        mkdir -p "$GLE_PACKAGING_DIR/docs"
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -601,9 +601,9 @@ runs:
       run: |
         set -euxo pipefail
         docDir="$GLE_STAGING_DIR/usr/share/doc/gle-graphics"
-        cp "$docDir/gle-manual.pdf" "$GLE_PACKAGING_DIR/"
-        cp "$docDir/ChangeLog.txt" "$GLE_PACKAGING_DIR/"
-        cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/"
+        cp "$docDir/gle-manual.pdf" "$GLE_PACKAGING_DIR/docs"
+        cp "$docDir/ChangeLog.txt" "$GLE_PACKAGING_DIR/docs"
+        cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/docs"
 
     - name: Package - CPACK RPM / DEB & copy to pacakging dir
       if: inputs.mode == 'package' && !contains(fromJSON('["arch", "alpine"]'), env.LINUX_DISTRO)
@@ -643,12 +643,12 @@ runs:
           "$GLE_PACKAGING_DIR/$packageName" \
           gz,xz,bz2,zip true --force
 
-    - name: Upload Packages as GLE Build Artifacts
+    - name: Upload Packages as GLE Build Artifacts everythign including docs subfolder
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
-        path: ${{ env.GLE_PACKAGING_DIR }}/*
+        path: ${{ env.GLE_PACKAGING_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0

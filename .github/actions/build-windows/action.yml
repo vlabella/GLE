@@ -747,7 +747,7 @@ runs:
         if (Test-Path -LiteralPath $packagingDir) {
             Remove-Item -LiteralPath $packagingDir -Recurse -Force
         }
-        New-Item -ItemType Directory -Path $packagingDir -Force | Out-Null
+        New-Item -ItemType Directory -Path "$packagingDir/docs" -Force | Out-Null
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -758,12 +758,12 @@ runs:
         # -- Define directories
         $manualDir = "$env:WS/gle-manual"
         $docDir = "$env:GLE_STAGING_DIR/doc"
-        $packageDir = $env:GLE_PACKAGING_DIR
+        $packageDocDir = "$env:GLE_PACKAGING_DIR/docs"
 
         # -- Copy documentation
-        Copy-Item "$manualDir/gle-manual.pdf" $packageDir -ErrorAction Stop
-        Copy-Item "$docDir/ChangeLog.txt" $packageDir -ErrorAction Stop
-        Copy-Item "$docDir/*build-report*.txt" $packageDir -ErrorAction Stop
+        Copy-Item "$manualDir/gle-manual.pdf" $packageDocDir -ErrorAction Stop
+        Copy-Item "$docDir/ChangeLog.txt" $packageDocDir -ErrorAction Stop
+        Copy-Item "$docDir/*build-report*.txt" $packageDocDir -ErrorAction Stop
 
     - name: Package using CPack EXE, ZIP and 7Z & copy to packaging dir
       if: inputs.mode == 'package'
@@ -886,12 +886,13 @@ runs:
         if-no-files-found: warn
         retention-days: 0
 
-    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir
+    - name: Upload Packages as GLE Build Artifacts - everything in packaging dir including docs subfolder
       if: inputs.upload-artifacts == 'true' && inputs.mode == 'package'
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
-        path: ${{ github.workspace }}/${{ env.INPUT_PACKAGING_DIR }}/*
+        # uploads sub folders too
+        path: ${{ env.GLE_PACKAGING_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
