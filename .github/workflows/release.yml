@@ -259,7 +259,7 @@ jobs:
           echo "================================"
 
       - name: Check release does not already exist
-        if: ${{ !inputs.test_mode && inputs.release_gle}}
+        if: ${{ !inputs.test_mode && (inputs.release_gle || inputs.release_manual || inputs.release_library) }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -292,6 +292,55 @@ jobs:
           draft: ${{ inputs.draft }}
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
           target_commitish: ${{ github.sha }}
+
+      #
+      # -- Resolve GLE Release - failsafe check or if runing against an estalbished release
+      # -- Works with newly created or existing releases
+      # -- Retrieves release ID, upload URL, SHA, and draft status
+      #
+      - name: Resolve GLE Release
+        id: release_info
+        if: >-
+          ${{ !inputs.test_mode &&
+          ((inputs.release_gle && inputs.build_gle) ||
+          inputs.release_manual ||
+          inputs.release_library) }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # Retrieve release information from GitHub
+          RELEASE_JSON=$(gh api \
+            "repos/${{ github.repository }}/releases/tags/$TAG")
+
+          RELEASE_ID=$(jq -r '.id' <<< "$RELEASE_JSON")
+          UPLOAD_URL=$(jq -r '.upload_url' <<< "$RELEASE_JSON")
+          DRAFT=$(jq -r '.draft' <<< "$RELEASE_JSON")
+
+          # Retrieve the commit SHA associated with the release tag
+          git fetch origin "refs/tags/$TAG"
+          SOURCE_SHA=$(git rev-parse "FETCH_HEAD^{commit}")
+
+          if [[ -z "$RELEASE_ID" || "$RELEASE_ID" == "null" ||
+                -z "$UPLOAD_URL" || "$UPLOAD_URL" == "null" ||
+                -z "$DRAFT" || "$DRAFT" == "null" ]]; then
+            echo "::error::Failed to retrieve complete release information for $TAG"
+            exit 1
+          fi
+
+          # Export outputs
+          echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+          echo "upload_url=$UPLOAD_URL" >> "$GITHUB_OUTPUT"
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "draft=$DRAFT" >> "$GITHUB_OUTPUT"
+
+          # Display information
+          echo "Release: $TAG"
+          echo "Release ID: $RELEASE_ID"
+          echo "Commit SHA: $SOURCE_SHA"
+          echo "Draft: $DRAFT"
 
       - name: Upload ChangeLog to Release
         if: ${{ !inputs.test_mode && inputs.release_gle }}
@@ -349,18 +398,18 @@ jobs:
           event-type: release
           client-payload: >-
             {
-              "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "sha": "${{ github.sha }}",
-              "sign_binaries": ${{ inputs.sign_binaries }},
-              "release_id": ${{ steps.release.outputs.id }}
+              "upload_url": "${{ steps.release_info.outputs.upload_url }}",
+              "sha": "${{ steps.release_info.outputs.sha }}",
+              "release_id": ${{ steps.release_info.outputs.release_id }},
+              "sign_binaries": ${{ inputs.sign_binaries }}
             }
 
       #
-      # -- Build GLE Maual
+      # -- Build GLE Manual
       #
       - name: GLE Manual Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_manual && inputs.release_gle }}
+        if: ${{ !inputs.test_mode && inputs.release_manual }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
@@ -368,17 +417,18 @@ jobs:
           event-type: gle-release
           client-payload: >-
             {
-              "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "sha": "${{ github.sha }}",
-              "draft": ${{ inputs.draft }}
+              "upload_url": "${{ steps.release_info.outputs.upload_url }}",
+              "sha": "${{ steps.release_info.outputs.sha }}",
+              "release_id": ${{ steps.release_info.outputs.release_id }},
+              "draft": ${{ steps.release_info.outputs.draft }}
             }
 
       #
       # -- Build GLE Library
       #
       - name: GLE Library Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_library && inputs.release_gle }}
+        if: ${{ !inputs.test_mode && inputs.release_library }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
@@ -386,9 +436,10 @@ jobs:
           event-type: gle-release
           client-payload: >-
             {
-              "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
-              "sha": "${{ github.sha }}",
-              "draft": ${{ inputs.draft }}
+              "upload_url": "${{ steps.release_info.outputs.upload_url }}",
+              "sha": "${{ steps.release_info.outputs.sha }}",
+              "release_id": ${{ steps.release_info.outputs.release_id }},
+              "draft": ${{ steps.release_info.outputs.draft }}
             }
 
