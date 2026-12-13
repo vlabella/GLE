@@ -14,6 +14,10 @@ endif()
 project( gle-graphics VERSION 4.4.0 LANGUAGES CXX C)
 set(GLE_VERSION_SUFFIX "-rc1")
 set(GLE_VERSION "${PROJECT_VERSION}${GLE_VERSION_SUFFIX}")
+file(WRITE
+    "${CMAKE_BINARY_DIR}/gle-version.txt"
+    "${GLE_VERSION}\n"
+)
 enable_language(CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
