@@ -66,6 +66,7 @@ jobs:
       - name: Checkout GLE
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.client_payload.sha || github.sha }}
           repository: vlabella/gle
           path: gle
 

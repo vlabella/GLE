@@ -28,17 +28,13 @@ run-name: >-
 
 on:
   workflow_dispatch:
+
     inputs:
+
       draft:
         description: "Create draft release"
         required: true
         type: boolean
-        default: true
-
-      test_mode:
-        description: "Test version and changelog extraction only"
-        type: boolean
-        required: true
         default: true
 
       release_gle:
@@ -59,6 +55,12 @@ on:
         required: true
         default: false
 
+      build_gle:
+        description: "Build and package GLE for all platforms"
+        type: boolean
+        required: true
+        default: true
+
       release_library:
         description: "Release GLE Library"
         type: boolean
@@ -70,6 +72,13 @@ on:
         type: boolean
         required: true
         default: false
+
+      test_mode:
+        description: "Test version and changelog extraction only"
+        type: boolean
+        required: true
+        default: false
+
 
 permissions:
   contents: write
@@ -268,6 +277,9 @@ jobs:
             exit 1
           fi
 
+      #
+      # - create relase
+      #
       - name: Release
         if: ${{ !inputs.test_mode && inputs.release_gle }}
         id: release
@@ -307,6 +319,9 @@ jobs:
             echo ""
             echo "**Draft:** ${{ inputs.draft }}"
             echo ""
+            echo "**Build GLE:** ${{ inputs.build_gle }}"
+            echo ""
+            echo ""
             echo "**Release Library:** ${{ inputs.release_library }}"
             echo ""
             echo "**Release Manual:** ${{ inputs.release_manual }}"
@@ -316,13 +331,18 @@ jobs:
             cat changes.txt
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: display URL for uploading
+      - name: Display URL for uploading
         if: ${{ !inputs.test_mode && inputs.release_gle }}
         run: echo ${{ steps.release.outputs.upload_url }}
 
-      # Dispatch other repos to build and package passing in the version number nad release upload
+      # Dispatch other repos to build and package
+      # passing in the version number nad release upload
+
+      #
+      # -- Build GLE
+      #
       - name: GLE Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_gle }}
+        if: ${{ !inputs.test_mode && inputs.release_gle && inputs.build_gle }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -331,25 +351,44 @@ jobs:
             {
               "upload_url": "${{ steps.release.outputs.upload_url }}",
               "tag": "${{ env.TAG }}",
+              "sha": "${{ github.sha }}",
               "sign_binaries": ${{ inputs.sign_binaries }},
               "release_id": ${{ steps.release.outputs.id }}
             }
 
-      - name: GLE-manual Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_manual  && inputs.release_gle }}
+      #
+      # -- Build GLE Maual
+      #
+      - name: GLE Manual Repository Dispatch
+        if: ${{ !inputs.test_mode && inputs.release_manual && inputs.release_gle }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.GLE_MANUAL_PAT }}
           repository: vlabella/gle-manual
           event-type: gle-release
-          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+          client-payload: >-
+            {
+              "upload_url": "${{ steps.release.outputs.upload_url }}",
+              "tag": "${{ env.TAG }}",
+              "sha": "${{ github.sha }}",
+              "draft": ${{ inputs.draft }}
+            }
 
-      - name: GLE-library Repository Dispatch
-        if: ${{ !inputs.test_mode && inputs.release_library && inputs.release_gle}}
+      #
+      # -- Build GLE Library
+      #
+      - name: GLE Library Repository Dispatch
+        if: ${{ !inputs.test_mode && inputs.release_library && inputs.release_gle }}
         uses: peter-evans/repository-dispatch@v4
         with:
-          token: ${{ secrets.GLE_LIBRARY_PAT }}
+          token: ${{ secrets.GLE_MANUAL_PAT }}
           repository: vlabella/gle-library
           event-type: gle-release
-          client-payload: '{"upload_url": "${{ steps.release.outputs.upload_url }}", "tag": "v${{ env.VERSION }}"}'
+          client-payload: >-
+            {
+              "upload_url": "${{ steps.release.outputs.upload_url }}",
+              "tag": "${{ env.TAG }}",
+              "sha": "${{ github.sha }}",
+              "draft": ${{ inputs.draft }}
+            }
 
