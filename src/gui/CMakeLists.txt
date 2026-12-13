@@ -113,6 +113,11 @@ add_executable(qgle WIN32 MACOSX_BUNDLE
 	qgle.qrc
 	${GLE_ICONS_QRC}
 )
+set_target_properties(qgle PROPERTIES
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
+)
 if(REGENERATE_ICONS)
     add_dependencies(qgle regenerate_icons)
 endif()

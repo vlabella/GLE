@@ -129,9 +129,6 @@ if(BUILD_GUI)
         OpenGL
         OpenGLWidgets
     )
-    set(CMAKE_AUTOMOC ON)
-    set(CMAKE_AUTORCC ON)
-    set(CMAKE_AUTOUIC ON)
 endif()
 # generate build report and include header with build and platform information
 include(BuildReport)
