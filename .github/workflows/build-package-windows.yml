@@ -87,7 +87,7 @@ jobs:
           signing-pfx-base64: ${{ secrets.GLE_SIGNING_PFX }}
           signing-pfx-password: ${{ secrets.GLE_SIGNING_PASSWORD }}
           allow-untrusted-certificate: "true"
-          timestamp-enabled: "false"
+          timestamp-enabled: "true"
 
       # -- Upload To Release - everything in packaging folder
       - name: Upload Packages to Release

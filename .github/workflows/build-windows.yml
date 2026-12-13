@@ -39,13 +39,13 @@ jobs:
       matrix:
         runner:
           - windows-2022
-       #   - windows-2025
+          - windows-2025
 
         # -- Static runtime for static vcpkg triplets
         # x64-windows-static-release    /MT (static MSVC runtime)
         # x64-windows-static-md-release /MD (dynamic MSVC runtime)
         triplet:
-        #  - x64-windows-static-release
+          - x64-windows-static-release
           - x64-windows-static-md-release
 
     runs-on: ${{ matrix.runner }}
