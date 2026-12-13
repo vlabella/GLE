@@ -1,5 +1,10 @@
+#
+# -- sign windows using authenticode signing
+#
 name: Sign Windows files
+
 description: Authenticode signing, verification and reporting
+
 inputs:
   files:
     description: CSV of absolute paths to sign
