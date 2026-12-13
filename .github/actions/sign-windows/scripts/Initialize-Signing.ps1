@@ -108,20 +108,91 @@ $state.thumbprint = $cert.Thumbprint
 $state.certSubject = $cert.Subject
 $state.certIssuer = $cert.Issuer
 Save-State $state
-if (-not ($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' })) { throw 'Certificate lacks code-signing EKU' }
-if ($env:EXPECTED_THUMBPRINT -and $cert.Thumbprint.ToUpperInvariant() -ne $env:EXPECTED_THUMBPRINT.Replace(' ','').ToUpperInvariant()) { throw 'Certificate thumbprint mismatch' }
-if ($env:ALLOW_UNTRUSTED_CERTIFICATE -eq 'true') {
-  if ($cert.Subject -ne $cert.Issuer -or -not $env:EXPECTED_THUMBPRINT) { throw 'Temporary trust requires a self-signed certificate and expected thumbprint' }
-  $rootPath = "Cert:\CurrentUser\Root\$($cert.Thumbprint)"
-  if (-not (Test-Path -LiteralPath $rootPath)) {
-    $publicCert = Join-Path $env:RUNNER_TEMP ('sign-root-' + [guid]::NewGuid().ToString('N') + '.cer')
-    try {
-      Export-Certificate -Cert $cert -FilePath $publicCert -Type CERT -ErrorAction Stop | Out-Null
-      Import-Certificate -FilePath $publicCert -CertStoreLocation Cert:\CurrentUser\Root -ErrorAction Stop | Out-Null
-      $state.temporaryRoot = $rootPath
-      Save-State $state
-      Write-Host 'Temporarily trusted development certificate'
-    } finally { Remove-Item -LiteralPath $publicCert -Force -ErrorAction SilentlyContinue }
-  }
+# ------------------------------------------------------------
+# Validate code-signing certificate
+# ------------------------------------------------------------
+
+if (-not ($cert.EnhancedKeyUsageList | Where-Object {
+    $_.ObjectId -eq '1.3.6.1.5.5.7.3.3'
+})) {
+    throw 'Certificate lacks code-signing EKU'
 }
+
+if ($env:EXPECTED_THUMBPRINT -and
+    $cert.Thumbprint.ToUpperInvariant() -ne
+    $env:EXPECTED_THUMBPRINT.Replace(' ', '').ToUpperInvariant()) {
+
+    throw 'Certificate thumbprint mismatch'
+}
+
+# ------------------------------------------------------------
+# Development signing mode
+# ------------------------------------------------------------
+
+if ($state.allowUntrustedCertificate) {
+    Write-Host 'Development signing mode enabled'
+    Write-Host 'Skipping Windows certificate trust installation'
+    Write-Host "Certificate: $($cert.Subject)"
+    Write-Host "Thumbprint: $($cert.Thumbprint)"
+}
+
+# ------------------------------------------------------------
+# Experimental: Temporary trust for self-signed certificates
+#
+# DISABLED
+#
+# Previously attempted to import the self-signed certificate
+# into the Windows CurrentUser trusted root store.
+#
+# This did not work reliably in GitHub Actions.
+# Retained for possible future investigation.
+# ------------------------------------------------------------
+
+if ($false -and $state.allowUntrustedCertificate) {
+
+    if ($cert.Subject -ne $cert.Issuer -or
+        -not $env:EXPECTED_THUMBPRINT) {
+
+        throw 'Temporary trust requires a self-signed certificate and expected thumbprint'
+    }
+
+    $rootPath = "Cert:\CurrentUser\Root\$($cert.Thumbprint)"
+
+    if (-not (Test-Path -LiteralPath $rootPath)) {
+
+        $publicCert = Join-Path $env:RUNNER_TEMP (
+            'sign-root-' + [guid]::NewGuid().ToString('N') + '.cer'
+        )
+
+        try {
+            Export-Certificate `
+                -Cert $cert `
+                -FilePath $publicCert `
+                -Type CERT `
+                -ErrorAction Stop | Out-Null
+
+            Import-Certificate `
+                -FilePath $publicCert `
+                -CertStoreLocation Cert:\CurrentUser\Root `
+                -ErrorAction Stop | Out-Null
+
+            $state.temporaryRoot = $rootPath
+
+            Save-State $state
+
+            Write-Host 'Temporarily trusted development certificate'
+        }
+        finally {
+            Remove-Item `
+                -LiteralPath $publicCert `
+                -Force `
+                -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# ------------------------------------------------------------
+# Initialization complete
+# ------------------------------------------------------------
+
 Write-Host "Initialized signing for $($files.Count) file(s)"
