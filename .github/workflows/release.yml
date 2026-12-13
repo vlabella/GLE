@@ -301,6 +301,12 @@ jobs:
       # -- Works with newly created or existing releases
       # -- Retrieves release ID, upload URL, SHA, and draft status
       #
+            #
+      # -- Resolve GLE Release
+      # -- Works with newly created or existing releases
+      # -- Supports draft and published releases
+      # -- Retrieves release ID, upload URL, SHA, and draft status
+      #
       - name: Resolve GLE Release
         id: release_info
         if: >-
@@ -311,27 +317,50 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
 
-          # Retrieve release information from GitHub
-          RELEASE_JSON=$(gh api --paginate \
-            "repos/${{ github.repository }}/releases?per_page=100" \
-            --jq ".[] | select(.tag_name == \"$TAG\")")
+          # First try the release created by the preceding action
+          if [[ -n "$RELEASE_ID" ]]; then
+            echo "Using newly created release ID: $RELEASE_ID"
 
-          if [[ -z "$RELEASE_JSON" ]]; then
-            echo "::error::Release $TAG not found"
-            exit 1
+            RELEASE_JSON=$(gh api \
+              "repos/$REPOSITORY/releases/$RELEASE_ID")
+          else
+            echo "Searching for existing release: $TAG"
+
+            # Search all releases, including drafts
+            RELEASE_JSON=$(gh api --paginate \
+              "repos/$REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\")")
+
+            if [[ -z "$RELEASE_JSON" ]]; then
+              echo "::error::Release $TAG not found"
+              exit 1
+            fi
           fi
 
+          # Extract release information
           RELEASE_ID=$(jq -r '.id' <<< "$RELEASE_JSON")
           UPLOAD_URL=$(jq -r '.upload_url' <<< "$RELEASE_JSON")
           DRAFT=$(jq -r '.draft' <<< "$RELEASE_JSON")
 
           # Retrieve the commit SHA associated with the release tag
-          git fetch origin "refs/tags/$TAG"
-          SOURCE_SHA=$(git rev-parse "FETCH_HEAD^{commit}")
+          if git fetch origin "refs/tags/$TAG"; then
+            SOURCE_SHA=$(git rev-parse "FETCH_HEAD^{commit}")
+          else
+            echo "Tag $TAG not yet available; using release target"
+            SOURCE_SHA=$(jq -r '.target_commitish' <<< "$RELEASE_JSON")
 
+            # Resolve branch or SHA to a commit
+            SOURCE_SHA=$(gh api \
+              "repos/$REPOSITORY/commits/$SOURCE_SHA" \
+              --jq '.sha')
+          fi
+
+          # Validate release information
           if [[ -z "$RELEASE_ID" || "$RELEASE_ID" == "null" ||
                 -z "$UPLOAD_URL" || "$UPLOAD_URL" == "null" ||
                 -z "$DRAFT" || "$DRAFT" == "null" ]]; then
