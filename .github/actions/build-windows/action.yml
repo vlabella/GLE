@@ -76,10 +76,10 @@ inputs:
     required: false
     default: stage
 
-  packaging-dir:
+  packages-dir:
     description: "Directory for generated packages"
     required: false
-    default: packaging
+    default: packages
 
   upload-artifacts:
     description: "Upload staged binaries & build report"
@@ -218,7 +218,7 @@ runs:
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_BUILD_TYPE: ${{ inputs.build-type }}
         INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
-        INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
+        INPUT_PACKAGES_DIR: ${{ inputs.packages-dir }}
         INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
         INPUT_BUILD_GUI: ${{ inputs.build-gui }}
         INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
@@ -287,7 +287,7 @@ runs:
           "INPUT_MODE=$env:INPUT_MODE"
           "INPUT_BUILD_TYPE=$env:INPUT_BUILD_TYPE"
           "INPUT_STAGING_DIR=$env:INPUT_STAGING_DIR"
-          "INPUT_PACKAGING_DIR=$env:INPUT_PACKAGING_DIR"
+          "INPUT_PACKAGES_DIR=$env:INPUT_PACKAGES_DIR"
           "INPUT_UPLOAD_ARTIFACTS=$env:INPUT_UPLOAD_ARTIFACTS"
           "INPUT_BUILD_GUI=$env:INPUT_BUILD_GUI"
           "INPUT_BUILD_MANUAL=$env:INPUT_BUILD_MANUAL"
@@ -311,7 +311,7 @@ runs:
           "GLE_SOURCE_DIR=$GLE_DIR/src"
           "GLE_CPACK_OUTPUT_DIR=$GLE_DIR/$env:INPUT_CPACK_OUTPUT"
           "GLE_STAGING_DIR=$WS/$env:INPUT_STAGING_DIR"
-          "GLE_PACKAGING_DIR=$WS/$env:INPUT_PACKAGING_DIR"
+          "GLE_PACKAGES_DIR=$WS/$env:INPUT_PACKAGES_DIR"
           "GLE_SIGNING_REPORTS_DIR=$WS/$env:INPUT_SIGNING_REPORTS_DIR"
         ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
@@ -740,12 +740,12 @@ runs:
       run: |
         $ErrorActionPreference = 'Stop'
         # -- Validate packaging directory
-        $packagingDir = [System.IO.Path]::GetFullPath($env:GLE_PACKAGING_DIR)
+        $packagingDir = [System.IO.Path]::GetFullPath($env:GLE_PACKAGES_DIR)
         $workspace = [System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
-        if ([string]::IsNullOrWhiteSpace($env:GLE_PACKAGING_DIR) -or
+        if ([string]::IsNullOrWhiteSpace($env:GLE_PACKAGES_DIR) -or
             $packagingDir -eq $workspace -or
             $packagingDir -eq [System.IO.Path]::GetPathRoot($packagingDir)) {
-            throw "Invalid packaging directory: $env:GLE_PACKAGING_DIR"
+            throw "Invalid packaging directory: $env:GLE_PACKAGES_DIR"
         }
         # -- Clean and create packaging directory
         if (Test-Path -LiteralPath $packagingDir) {
@@ -762,7 +762,7 @@ runs:
         # -- Define directories
         $manualDir = "$env:WS/gle-manual"
         $docDir = "$env:GLE_STAGING_DIR/doc"
-        $packageDocDir = "$env:GLE_PACKAGING_DIR/docs"
+        $packageDocDir = "$env:GLE_PACKAGES_DIR/docs"
 
         # -- Copy documentation
         Copy-Item "$manualDir/gle-manual.pdf" $packageDocDir -ErrorAction Stop
@@ -802,7 +802,7 @@ runs:
             exit $LASTEXITCODE
         }
         # -- Copy generated packages to packaging directory
-        $packageDir = $env:GLE_PACKAGING_DIR
+        $packageDir = $env:GLE_PACKAGES_DIR
 
         New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
 
@@ -843,7 +843,7 @@ runs:
         $ErrorActionPreference = 'Stop'
 
         $cpackDir = $env:GLE_CPACK_OUTPUT_DIR
-        $packagingDir = $env:GLE_PACKAGING_DIR
+        $packagingDir = $env:GLE_PACKAGES_DIR
 
         if (Test-Path $cpackDir) {
           New-Item -ItemType Directory -Force -Path $packagingDir | Out-Null
@@ -860,7 +860,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-NSIS-Errors-${{ env.GLE_ARTIFACT_TAG }}
-        path: ${{ env.GLE_PACKAGING_DIR }}/NSISOutput.log
+        path: ${{ env.GLE_PACKAGES_DIR }}/NSISOutput.log
         if-no-files-found: ignore
         retention-days: 7
 
@@ -896,7 +896,7 @@ runs:
       with:
         name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
         # uploads sub folders too
-        path: ${{ env.GLE_PACKAGING_DIR }}
+        path: ${{ env.GLE_PACKAGES_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -905,7 +905,7 @@ runs:
       if: ${{ inputs.attest-packages == 'true' && inputs.upload-artifacts == 'true' && inputs.mode == 'package'}}
       uses: actions/attest@v4
       with:
-        subject-path: ${{ env.GLE_PACKAGING_DIR }}/*
+        subject-path: ${{ env.GLE_PACKAGES_DIR }}/*
 
 
     # - name: Verify NSIS resources

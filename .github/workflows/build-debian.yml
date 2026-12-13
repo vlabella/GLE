@@ -10,7 +10,7 @@ on:
 
 env:
   BUILD_TYPE: Release
-  PACKAGING_DIR: packages
+  PACKAGES_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
 permissions:
@@ -52,6 +52,6 @@ jobs:
         with:
           mode: build
           build-type: ${{env.BUILD_TYPE}}
-          packaging-dir: ${{env.PACKAGING_DIR}}
+          packaging-dir: ${{env.PACKAGES_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
 

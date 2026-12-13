@@ -38,7 +38,7 @@
 #      ├── gle-manual/      <- Manual repository (when needed)
 #      ├── gle-library/     <- Examples/library repository (when needed)
 #      ├── stage/           <- Staged GLE installation
-#      └── packaging/       <- Distribution packages and documentation
+#      └── packages/       <- Distribution packages and documentation
 #
 #    Repository, staging, and packaging directories are configurable.
 #
@@ -62,10 +62,10 @@ inputs:
     required: false
     default: stage
 
-  packaging-dir:
+  packages-dir:
     description: "Directory for generated packages"
     required: false
-    default: packaging
+    default: packages
 
   upload-artifacts:
     description: "Upload staged binaries & build report"
@@ -143,7 +143,7 @@ runs:
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_BUILD_TYPE: ${{ inputs.build-type }}
         INPUT_STAGING_DIR: ${{ inputs.staging-dir }}
-        INPUT_PACKAGING_DIR: ${{ inputs.packaging-dir }}
+        INPUT_PACKAGES_DIR: ${{ inputs.packages-dir }}
         INPUT_UPLOAD_ARTIFACTS: ${{ inputs.upload-artifacts }}
         INPUT_BUILD_GUI: ${{ inputs.build-gui }}
         INPUT_BUILD_MANUAL: ${{ inputs.build-manual }}
@@ -193,7 +193,7 @@ runs:
           echo "INPUT_MODE=$INPUT_MODE"
           echo "INPUT_BUILD_TYPE=$INPUT_BUILD_TYPE"
           echo "INPUT_STAGING_DIR=$INPUT_STAGING_DIR"
-          echo "INPUT_PACKAGING_DIR=$INPUT_PACKAGING_DIR"
+          echo "INPUT_PACKAGES_DIR=$INPUT_PACKAGES_DIR"
           echo "INPUT_UPLOAD_ARTIFACTS=$INPUT_UPLOAD_ARTIFACTS"
           echo "INPUT_BUILD_GUI=$INPUT_BUILD_GUI"
           echo "INPUT_BUILD_MANUAL=$INPUT_BUILD_MANUAL"
@@ -206,7 +206,7 @@ runs:
           echo "GLE_SOURCE_DIR=$GLE_DIR/src"
           echo "GLE_CPACK_OUTPUT_DIR=$GLE_DIR/$INPUT_CPACK_OUTPUT"
           echo "GLE_STAGING_DIR=$GITHUB_WORKSPACE/$INPUT_STAGING_DIR"
-          echo "GLE_PACKAGING_DIR=$GITHUB_WORKSPACE/$INPUT_PACKAGING_DIR"
+          echo "GLE_PACKAGES_DIR=$GITHUB_WORKSPACE/$INPUT_PACKAGES_DIR"
         } >> "$GITHUB_ENV"
 
         if [[ "$ID" == "ubuntu" || "$ID" == "debian" ]]; then
@@ -592,10 +592,10 @@ runs:
       shell: bash
       run: |
         set -euxo pipefail
-        [[ -n "$GLE_PACKAGING_DIR" ]]
-        [[ "$GLE_PACKAGING_DIR" != "$GITHUB_WORKSPACE" ]]
-        rm -rf -- "$GLE_PACKAGING_DIR"
-        mkdir -p "$GLE_PACKAGING_DIR/docs"
+        [[ -n "$GLE_PACKAGES_DIR" ]]
+        [[ "$GLE_PACKAGES_DIR" != "$GITHUB_WORKSPACE" ]]
+        rm -rf -- "$GLE_PACKAGES_DIR"
+        mkdir -p "$GLE_PACKAGES_DIR/docs"
 
     - name: Copy documentation to packaging
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
@@ -603,9 +603,9 @@ runs:
       run: |
         set -euxo pipefail
         docDir="$GLE_STAGING_DIR/usr/share/doc/gle-graphics"
-        cp "$docDir/gle-manual.pdf" "$GLE_PACKAGING_DIR/docs"
-        cp "$docDir/ChangeLog.txt" "$GLE_PACKAGING_DIR/docs"
-        cp "$docDir/"*build-report*.txt "$GLE_PACKAGING_DIR/docs"
+        cp "$docDir/gle-manual.pdf" "$GLE_PACKAGES_DIR/docs"
+        cp "$docDir/ChangeLog.txt" "$GLE_PACKAGES_DIR/docs"
+        cp "$docDir/"*build-report*.txt "$GLE_PACKAGES_DIR/docs"
 
     - name: Package - CPACK RPM / DEB & copy to pacakging dir
       if: inputs.mode == 'package' && !contains(fromJSON('["arch", "alpine"]'), env.LINUX_DISTRO)
@@ -632,7 +632,7 @@ runs:
           -C "$INPUT_BUILD_TYPE" \
           -B "$GLE_CPACK_OUTPUT_DIR"
         # -- store the outputs in packagin dir
-        find "$GLE_CPACK_OUTPUT_DIR" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGING_DIR/" \;
+        find "$GLE_CPACK_OUTPUT_DIR" -maxdepth 1 -type f -exec cp -v {} "$GLE_PACKAGES_DIR/" \;
 
     - name: Package - flat compressed archives in packaging dir
       if: inputs.mode == 'package'
@@ -642,7 +642,7 @@ runs:
         packageName="$(cat "$GLE_BUILD_DIR/gle-package-name.txt")"
         "$GLE_DIR/scripts/fhs-to-standalone.sh" \
           "$GLE_STAGING_DIR/usr" \
-          "$GLE_PACKAGING_DIR/$packageName" \
+          "$GLE_PACKAGES_DIR/$packageName" \
           gz,xz,bz2,zip true --force
 
     - name: Upload Packages as GLE Build Artifacts everythign including docs subfolder
@@ -650,7 +650,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: GLE-Packages-${{ env.GLE_ARTIFACT_TAG }}
-        path: ${{ env.GLE_PACKAGING_DIR }}
+        path: ${{ env.GLE_PACKAGES_DIR }}
         if-no-files-found: error
         retention-days: 0
         compression-level: 0
@@ -660,4 +660,4 @@ runs:
       if: ${{ inputs.attest-packages == 'true' && inputs.upload-artifacts == 'true' && inputs.mode == 'package'}}
       uses: actions/attest@v4
       with:
-        subject-path: ${{ env.GLE_PACKAGING_DIR }}/*
+        subject-path: ${{ env.GLE_PACKAGES_DIR }}/*

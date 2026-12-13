@@ -18,7 +18,7 @@ on:
 
 env:
   BUILD_TYPE: Release
-  PACKAGING_DIR: packages
+  PACKAGES_DIR: packages
   UPLOAD_ARTIFACTS: "true"
 
 permissions:
@@ -70,7 +70,7 @@ jobs:
         with:
           mode: package
           build-type: ${{ env.BUILD_TYPE }}
-          packaging-dir: ${{ env.PACKAGING_DIR }}
+          packaging-dir: ${{ env.PACKAGES_DIR }}
           upload-artifacts: ${{ env.UPLOAD_ARTIFACTS }}
 
       - name: Upload packages to release only if releasing
@@ -79,7 +79,7 @@ jobs:
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file_glob: true
-          file: ${{ env.PACKAGING_DIR }}/*.*
+          file: ${{ env.PACKAGES_DIR }}/*.*
           tag: ${{ github.event.client_payload.tag }}
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}
