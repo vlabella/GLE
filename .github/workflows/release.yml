@@ -31,17 +31,17 @@ on:
 
     inputs:
 
+      release_gle:
+        description: "Create GLE Release"
+        type: boolean
+        required: true
+        default: false
+
       draft:
         description: "Create draft release"
         required: true
         type: boolean
         default: true
-
-      release_gle:
-        description: "Release GLE"
-        type: boolean
-        required: true
-        default: false
 
       requested_version:
         description: "Confirm GLE version (e.g. 4.3.0-rc1); required for actual release"
@@ -315,8 +315,14 @@ jobs:
           set -euo pipefail
 
           # Retrieve release information from GitHub
-          RELEASE_JSON=$(gh api \
-            "repos/${{ github.repository }}/releases/tags/$TAG")
+          RELEASE_JSON=$(gh api --paginate \
+            "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$TAG\")")
+
+          if [[ -z "$RELEASE_JSON" ]]; then
+            echo "::error::Release $TAG not found"
+            exit 1
+          fi
 
           RELEASE_ID=$(jq -r '.id' <<< "$RELEASE_JSON")
           UPLOAD_URL=$(jq -r '.upload_url' <<< "$RELEASE_JSON")
