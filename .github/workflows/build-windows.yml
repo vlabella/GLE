@@ -75,5 +75,5 @@ jobs:
           signing-certificate-thumbprint: ${{ vars.GLE_SIGNING_THUMBPRINT }}
           signing-pfx-base64: ${{ secrets.GLE_SIGNING_PFX }}
           signing-pfx-password: ${{ secrets.GLE_SIGNING_PASSWORD }}
-          #allow-untrusted-certificate: "true"
+          allow-untrusted-certificate: "true"
           timestamp-enabled: "false"

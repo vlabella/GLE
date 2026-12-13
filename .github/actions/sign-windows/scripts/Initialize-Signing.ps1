@@ -45,7 +45,24 @@ if ([string]::IsNullOrWhiteSpace($reportDir)) { $reportDir = Join-Path $env:GITH
 $reportDir = [IO.Path]::GetFullPath($reportDir)
 New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
 $pfx = Join-Path $env:RUNNER_TEMP ('sign-' + [guid]::NewGuid().ToString('N') + '.pfx')
-$state = [pscustomobject]@{ tool=$tool; thumbprint=''; certSubject=''; certIssuer=''; certId=$env:CERT_ID; pfx=$pfx; temporaryRoot=''; importedCert=''; reportDir=$reportDir; timeout=$timeout; timestampEnabled=($env:TIMESTAMP_ENABLED -eq 'true'); timestampUrl=$env:TIMESTAMP_URL; backupMode=$env:BACKUP_MODE; files=$files }
+$state = [pscustomobject]@{
+    tool                      = $tool
+    thumbprint                = ''
+    certSubject               = ''
+    certIssuer                = ''
+    certId                    = $env:CERT_ID
+    pfx                       = $pfx
+    temporaryRoot             = ''
+    importedCert              = ''
+    reportDir                 = $reportDir
+    timeout                   = $timeout
+    timestampEnabled          = ($env:TIMESTAMP_ENABLED -eq 'true')
+    timestampUrl              = $env:TIMESTAMP_URL
+    backupMode                = $env:BACKUP_MODE
+    allowUntrustedCertificate = ($env:ALLOW_UNTRUSTED_CERTIFICATE -eq 'true')
+    files                     = $files
+}
+
 Save-State $state
 Write-Host 'Importing signing certificate'
 Write-Host 'Importing signing certificate'
