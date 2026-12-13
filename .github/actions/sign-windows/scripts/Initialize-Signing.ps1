@@ -48,9 +48,43 @@ $pfx = Join-Path $env:RUNNER_TEMP ('sign-' + [guid]::NewGuid().ToString('N') + '
 $state = [pscustomobject]@{ tool=$tool; thumbprint=''; certSubject=''; certIssuer=''; certId=$env:CERT_ID; pfx=$pfx; temporaryRoot=''; importedCert=''; reportDir=$reportDir; timeout=$timeout; timestampEnabled=($env:TIMESTAMP_ENABLED -eq 'true'); timestampUrl=$env:TIMESTAMP_URL; backupMode=$env:BACKUP_MODE; files=$files }
 Save-State $state
 Write-Host 'Importing signing certificate'
-[IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:PFX_BASE64))
-$pw = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
-$cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw -Exportable:$false -ErrorAction Stop
+Write-Host 'Importing signing certificate'
+
+try {
+    $bytes = [Convert]::FromBase64String(
+        $env:PFX_BASE64.Trim()
+    )
+
+    Write-Host "Decoded PFX size: $($bytes.Length) bytes"
+
+    [IO.File]::WriteAllBytes($pfx, $bytes)
+
+    $pw = ConvertTo-SecureString `
+        $env:PFX_PASSWORD `
+        -AsPlainText -Force
+
+    Write-Host 'Calling Import-PfxCertificate'
+
+    $cert = Import-PfxCertificate `
+        -FilePath $pfx `
+        -CertStoreLocation Cert:\CurrentUser\My `
+        -Password $pw `
+        -Exportable:$false `
+        -ErrorAction Stop
+
+    Write-Host 'Certificate import completed'
+
+    if (-not $cert -or -not $cert.HasPrivateKey) {
+        throw 'PFX lacks private key'
+    }
+
+    Write-Host "Certificate thumbprint: $($cert.Thumbprint)"
+    Write-Host "Private key available: $($cert.HasPrivateKey)"
+}
+catch {
+    Write-Error "Certificate import failed: $($_.Exception.Message)"
+    throw
+}
 if (-not $cert -or -not $cert.HasPrivateKey) { throw 'PFX lacks private key' }
 $state.importedCert = "Cert:\CurrentUser\My\$($cert.Thumbprint)"
 $state.thumbprint = $cert.Thumbprint
