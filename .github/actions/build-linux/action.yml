@@ -550,7 +550,7 @@ runs:
         echo "Distribution tag: $distributionTag"
         echo "Artifact tag: $artifactTag"
         echo "Build report: $buildReportName"
-        echo "GLE version: $gleVerson"
+        echo "GLE version: $gleVersion"
     #
     # -- Build GLE
     #
