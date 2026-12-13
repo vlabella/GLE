@@ -72,7 +72,7 @@ jobs:
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file_glob: true
-          file: ${{ env.PACKAGING_DIR }}/*
+          file: ${{ env.PACKAGING_DIR }}/*.*
           tag: ${{ github.event.client_payload.tag }}
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}
