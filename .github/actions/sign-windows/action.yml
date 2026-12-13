@@ -21,7 +21,7 @@ inputs:
     default: none
   timestamp-url:
     description: RFC3161 timestamp URL
-    default: ''
+    default: 'http://timestamp.digicert.com'
   timestamp-enabled:
     description: Enable timestamping
     default: 'true'
