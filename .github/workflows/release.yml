@@ -258,8 +258,12 @@ jobs:
           cat changes.txt
           echo "================================"
 
+      #
+      # -- Check release does not already exist
+      # -- Only when creating a new GLE release
+      #
       - name: Check release does not already exist
-        if: ${{ !inputs.test_mode && (inputs.release_gle || inputs.release_manual || inputs.release_library) }}
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -276,7 +280,6 @@ jobs:
             echo "::error::Release $TAG already exists"
             exit 1
           fi
-
       #
       # - create relase
       #
