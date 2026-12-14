@@ -37,7 +37,9 @@ jobs:
       matrix:
         include:
           - {runner: ubuntu-latest, image: archlinux:latest}
-          - {runner: ubuntu-26.04-arm, image: danhunsaker/archlinuxarm:latest}
+          - {runner: ubuntu-26.04-arm, image: arch4edu/archlinuxarm:latest}
+          # pulled with pcaman issues - {runner: ubuntu-26.04-arm, image: gomasy/archlinuxarm:latest}
+          # did not pull - {runner: ubuntu-26.04-arm, image: danhunsaker/archlinuxarm:latest}
 
     runs-on: ${{ matrix.runner }}
 
