@@ -80,7 +80,7 @@ jobs:
 
       - name: Notify GLE Release Assets Updater
         if: >-
-          success() &&
+          always() &&
           github.event_name == 'repository_dispatch' &&
           github.event.action == 'gle-release'
         shell: bash

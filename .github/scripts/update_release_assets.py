@@ -58,7 +58,7 @@ PREFERENCES = {
     },
 
     "Arch Linux": {
-        "match": ("arch",),
+        "match": ("-arch-",),
         "extensions": (".tar.gz",),
         "exclude": (),
     },
