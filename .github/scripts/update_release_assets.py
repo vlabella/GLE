@@ -2,6 +2,7 @@ import json
 import os
 import re
 from pathlib import Path
+from datetime import datetime, timezone
 
 
 # ============================================================
@@ -20,6 +21,46 @@ from pathlib import Path
 #
 # Matching is case-insensitive.
 # ============================================================
+
+# ============================================================
+# RELEASE HIGHLIGHTS
+#
+# Displayed at the top of the GitHub release description.
+# ============================================================
+
+# ============================================================
+# GLE DESCRIPTION AND TAGLINE
+# ============================================================
+
+GLE_TAGLINE = "GLE: Publication-quality scientific graphics through scripting."
+
+GLE_DESCRIPTION = """
+GLE provides a powerful scripting environment for creating
+publication-quality scientific graphs and illustrations.
+""".strip()
+
+
+# ============================================================
+# RELEASE HIGHLIGHTS
+#
+# Read from docs/highlights-<tag>.txt
+# ============================================================
+
+tag = os.environ.get("RELEASE_TAG")
+
+if not tag:
+    raise RuntimeError("RELEASE_TAG environment variable is not set")
+
+highlights_file = Path("docs") / f"highlights-{tag}.md"
+
+if highlights_file.is_file():
+    RELEASE_HIGHLIGHTS = highlights_file.read_text(
+        encoding="utf-8"
+    ).strip()
+else:
+    print(f"No release highlights found: {highlights_file}")
+    RELEASE_HIGHLIGHTS = ""
+
 
 PREFERENCES = {
     "Windows": {
@@ -136,6 +177,23 @@ with open("release.json", encoding="utf-8") as f:
 body = release.get("body") or ""
 assets = release.get("assets") or []
 
+# ============================================================
+# RELEASE VERSION AND DATE
+# ============================================================
+
+version = release.get("tagName") or tag
+
+published_at = release.get("publishedAt")
+
+if published_at:
+    release_date = datetime.fromisoformat(
+        published_at.replace("Z", "+00:00")
+    ).strftime("%B %d, %Y")
+else:
+    release_date = datetime.now(
+        timezone.utc
+    ).strftime("%B %d, %Y")
+
 
 # ============================================================
 # COLLECT MATCHING ASSETS
@@ -211,6 +269,22 @@ def collapsible_section(title, groups, show_headings=False):
     return "\n".join(lines)
 
 
+
+# ============================================================
+# GENERATE RELEASE INTRODUCTION
+# ============================================================
+
+introduction = [
+    f"## GLE {version}",
+    f"**Release Date:** {release_date}",
+    GLE_TAG_LINE,
+]
+
+if RELEASE_HIGHLIGHTS:
+    introduction.append(RELEASE_HIGHLIGHTS)
+
+release_introduction = "\n\n".join(introduction)
+
 # ============================================================
 # GENERATE RELEASE SECTIONS
 # ============================================================
@@ -235,36 +309,79 @@ for title, packages in additional_assets.items():
 
 sections.append("<!-- GLE-ASSETS-END -->")
 
-new_section = "\n\n".join(sections)
-
-
 # ============================================================
 # UPDATE EXISTING RELEASE DESCRIPTION
 #
-# Preserve the changelog and replace only the assets.
+# Preserve existing release notes.
+# Update introduction and assets independently.
 # ============================================================
 
-pattern = (
-    r"<!-- GLE-ASSETS-START -->.*?"
-    r"<!-- GLE-ASSETS-END -->"
+def replace_section(body, start, end, content, prepend=False):
+    """
+    Replace an existing marked section.
+
+    If the section does not exist, insert it at the beginning
+    or end of the release description.
+    """
+
+    section = f"{start}\n\n{content.strip()}\n\n{end}"
+
+    pattern = (
+        re.escape(start)
+        + r".*?"
+        + re.escape(end)
+    )
+
+    if re.search(pattern, body, flags=re.DOTALL):
+        return re.sub(
+            pattern,
+            lambda match: section,
+            body,
+            count=1,
+            flags=re.DOTALL,
+        )
+
+    if prepend:
+        return section + "\n\n" + body.lstrip()
+
+    return body.rstrip() + "\n\n" + section
+
+
+# ============================================================
+# UPDATE RELEASE INTRODUCTION
+# ============================================================
+
+body = replace_section(
+    body,
+    "<!-- GLE-INTRO-START -->",
+    "<!-- GLE-INTRO-END -->",
+    release_introduction,
+    prepend=True,
 )
 
-if re.search(pattern, body, flags=re.DOTALL):
-    body = re.sub(
-        pattern,
-        lambda match: new_section,
-        body,
-        flags=re.DOTALL,
-    )
-else:
-    body = body.rstrip() + "\n\n" + new_section
+
+# ============================================================
+# UPDATE RELEASE ASSETS
+# ============================================================
+
+body = replace_section(
+    body,
+    "<!-- GLE-ASSETS-START -->",
+    "<!-- GLE-ASSETS-END -->",
+    "\n\n".join(sections[1:-1]),
+)
+
+
+# ============================================================
+# WRITE RELEASE DESCRIPTION
+# ============================================================
 
 Path("release-notes.md").write_text(
     body.rstrip() + "\n",
     encoding="utf-8",
 )
 
-print("Updated release asset sections.")
+print("Updated release description.")
 
 for platform, packages in platform_assets.items():
     print(f"{platform}: {len(packages)} packages")
