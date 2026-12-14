@@ -35,38 +35,37 @@ PREFERENCES = {
     },
 
     "Debian": {
-        "match": ("debian", "trixie"),
-        "extensions": (".deb",),
+        "match": ("debian-13",),
+        "extensions": (".deb","tar.gz"),
         "exclude": (),
     },
-
     "Ubuntu": {
         "match": ("ubuntu", "26.04"),
-        "extensions": (".deb",),
+        "extensions": (".deb","tar.gz"),
         "exclude": (),
     },
 
     "openSUSE": {
         "match": ("opensuse", "leap"),
-        "extensions": (".rpm",),
+        "extensions": (".rpm","tar.gz"),
         "exclude": (),
     },
 
     "Fedora": {
         "match": ("fedora",),
-        "extensions": (".rpm",),
+        "extensions": (".rpm","tar.gz"),
         "exclude": (),
     },
 
     "Arch Linux": {
         "match": ("arch",),
-        "extensions": (".tgz",),
+        "extensions": (".tar.gz",),
         "exclude": (),
     },
 
-    "Alpine Linux": {
+   "Alpine Linux": {
         "match": ("alpine",),
-        "extensions": (".tgz",),
+        "extensions": (".tar.gz",),
         "exclude": (),
     },
 }

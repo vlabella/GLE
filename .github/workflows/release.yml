@@ -227,6 +227,7 @@ jobs:
 
           PY
 
+          cp changes_wrapped.txt changes.txt
           # -- Initial collapsible release assets section
           {
             echo ""
