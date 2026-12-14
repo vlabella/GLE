@@ -460,29 +460,9 @@ runs:
         "C:\Program Files\NSIS" >> $env:GITHUB_PATH
         "C:\Program Files(x86)\NSIS" >> $env:GITHUB_PATH
 
-    - name: Install MiKTeX
+    - name: Install and configure MiKTeX
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
-      shell: pwsh
-      run: |
-        choco install miktex -y --no-progress
-        if ($LASTEXITCODE -ne 0) {
-          exit $LASTEXITCODE
-        }
-        "C:\Program Files\MiKTeX\miktex\bin\x64" >> $env:GITHUB_PATH
-
-    - name: Configure MikTeX and update its packages
-      if: inputs.mode == 'package' || inputs.build-manual == 'true'
-      shell: cmd
-      run: |
-        initexmf --admin --verbose --set-config-value=[MPM]AutoInstall=1
-        miktex --admin --verbose packages update-package-database
-        miktex --admin --verbose packages update
-        miktex --verbose packages update
-        miktex --admin --verbose packages install cm-super
-        miktex --admin --verbose fndb refresh
-        initexmf --admin --verbose --update-fndb
-        initexmf --admin --verbose --mklinks --force
-        updmap --admin
+      uses: ./gle/.github/actions/install-miktex-win
 
     - name: Configure & Run CMake
       shell: pwsh

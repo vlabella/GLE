@@ -1,0 +1,55 @@
+
+name: Install MiKTeX on Windows
+
+description: Install MiKTeX with retries and configure its packages
+
+runs:
+
+  using: composite
+
+  steps:
+
+    - name: Install MiKTeX
+      shell: pwsh
+      run: |
+        $maxAttempts = 3
+        $installed = $false
+        for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+          Write-Host "Installing MiKTeX (attempt $attempt/$maxAttempts)"
+          choco install miktex -y --no-progress
+          if ($LASTEXITCODE -eq 0) {
+            $installed = $true
+            break
+          }
+          if ($attempt -lt $maxAttempts) {
+            Write-Warning "MiKTeX installation failed; retrying in 30 seconds"
+            Start-Sleep -Seconds 30
+          }
+        }
+        if (-not $installed) {
+          Get-Content 'C:\ProgramData\chocolatey\logs\chocolatey.log' -Tail 100 -ErrorAction SilentlyContinue
+          throw "MiKTeX installation failed after $maxAttempts attempts"
+        }
+        'C:\Program Files\MiKTeX\miktex\bin\x64' >> $env:GITHUB_PATH
+
+    - name: Configure MiKTeX and update its packages
+      shell: cmd
+      run: |
+        initexmf --admin --verbose --set-config-value=[MPM]AutoInstall=1
+        if errorlevel 1 exit /b %errorlevel%
+        miktex --admin --verbose packages update-package-database
+        if errorlevel 1 exit /b %errorlevel%
+        miktex --admin --verbose packages update
+        if errorlevel 1 exit /b %errorlevel%
+        miktex --verbose packages update
+        if errorlevel 1 exit /b %errorlevel%
+        miktex --admin --verbose packages install cm-super
+        if errorlevel 1 exit /b %errorlevel%
+        miktex --admin --verbose fndb refresh
+        if errorlevel 1 exit /b %errorlevel%
+        initexmf --admin --verbose --update-fndb
+        if errorlevel 1 exit /b %errorlevel%
+        initexmf --admin --verbose --mklinks --force
+        if errorlevel 1 exit /b %errorlevel%
+        updmap --admin
+        if errorlevel 1 exit /b %errorlevel%
