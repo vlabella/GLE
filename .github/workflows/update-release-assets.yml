@@ -31,7 +31,7 @@ jobs:
     steps:
       # Checkout repository to access Python script
       - name: Checkout GLE
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Retrieve current release metadata
       - name: Retrieve release information
