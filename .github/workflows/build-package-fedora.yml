@@ -75,3 +75,21 @@ jobs:
           tag: ${{ github.event.client_payload.tag }}
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}
+
+      - name: Notify GLE Release Assets Updater
+        if: >-
+          success() &&
+          github.event_name == 'repository_dispatch' &&
+          github.event.action == 'gle-release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GLE_PAT }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+
+          gh api \
+            --method POST \
+            repos/vlabella/GLE/dispatches \
+            -f event_type=gle-assets-updated \
+            -f client_payload[tag]="$RELEASE_TAG"

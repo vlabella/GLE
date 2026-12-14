@@ -1,0 +1,70 @@
+# Update release description after packages are uploaded
+
+name: Update Release Assets
+
+run-name: >-
+  Update Release Assets - ${{ github.event.client_payload.tag || inputs.tag }}
+
+on:
+  repository_dispatch:
+    types: [gle-assets-updated]
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to update
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-assets-${{ github.event.client_payload.tag || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update Release Asset Links
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout repository to access Python script
+      - name: Checkout GLE
+        uses: actions/checkout@v4
+
+      # Retrieve current release metadata
+      - name: Retrieve release information
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          gh release view "$TAG" \
+            --repo "$REPO" \
+            --json body,assets > release.json
+
+      # Generate updated release description
+      - name: Generate release description
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 .github/scripts/update_release_assets.py
+
+      # Update release with new asset links
+      - name: Update GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          gh release edit "$TAG" \
+            --repo "$REPO" \
+            --notes-file release-notes.md
