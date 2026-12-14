@@ -500,7 +500,7 @@ void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 //
 // -- Generate LaTeX definitions for the GLE manual
 //
-static int do_create_defs_tex_for_manual()
+int do_create_defs_tex_for_manual()
 {
     const std::string filename = "defs.tex";
 

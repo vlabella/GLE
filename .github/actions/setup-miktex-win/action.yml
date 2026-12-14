@@ -12,19 +12,21 @@ runs:
     - name: Install MiKTeX
       shell: pwsh
       run: |
-        $maxAttempts = 3
+        $maxAttempts = 5
         $installed = $false
         for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
-          Write-Host "Installing MiKTeX (attempt $attempt/$maxAttempts)"
-          choco install miktex -y --no-progress
-          if ($LASTEXITCODE -eq 0) {
-            $installed = $true
-            break
-          }
-          if ($attempt -lt $maxAttempts) {
-            Write-Warning "MiKTeX installation failed; retrying in 30 seconds"
-            Start-Sleep -Seconds 30
-          }
+            Write-Host "Installing MiKTeX: attempt $attempt"
+            choco install miktex -y --no-progress
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "MiKTeX installed successfully"
+                break
+            }
+            if ($attempt -eq $maxAttempts) {
+                Get-Content "C:\ProgramData\chocolatey\logs\chocolatey.log" `
+                    -Tail 150
+                throw "MiKTeX installation failed after $maxAttempts attempts"
+            }
+            Start-Sleep -Seconds (30 * $attempt)
         }
         if (-not $installed) {
           Get-Content 'C:\ProgramData\chocolatey\logs\chocolatey.log' -Tail 100 -ErrorAction SilentlyContinue
