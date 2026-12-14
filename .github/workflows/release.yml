@@ -227,7 +227,14 @@ jobs:
 
           PY
 
-          cp changes_wrapped.txt changes.txt
+          {
+            echo "<details>"
+            echo "<summary><strong>Changes</strong></summary>"
+            echo ""
+            cat changes_wrapped.txt
+            echo ""
+            echo "</details>"
+          } > changes.txt
           # -- Initial collapsible release assets section
           {
             echo ""
