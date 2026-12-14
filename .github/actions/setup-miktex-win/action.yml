@@ -14,24 +14,30 @@ runs:
       run: |
         $maxAttempts = 5
         $installed = $false
+
         for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
             Write-Host "Installing MiKTeX: attempt $attempt"
             choco install miktex -y --no-progress
+
             if ($LASTEXITCODE -eq 0) {
                 Write-Host "MiKTeX installed successfully"
+                $installed = $true
                 break
             }
+
             if ($attempt -eq $maxAttempts) {
-                Get-Content "C:\ProgramData\chocolatey\logs\chocolatey.log" `
-                    -Tail 150
+                Get-Content "C:\ProgramData\chocolatey\logs\chocolatey.log" -Tail 150
                 throw "MiKTeX installation failed after $maxAttempts attempts"
             }
+
             Start-Sleep -Seconds (30 * $attempt)
         }
+
         if (-not $installed) {
-          Get-Content 'C:\ProgramData\chocolatey\logs\chocolatey.log' -Tail 100 -ErrorAction SilentlyContinue
-          throw "MiKTeX installation failed after $maxAttempts attempts"
+            Get-Content 'C:\ProgramData\chocolatey\logs\chocolatey.log' -Tail 100 -ErrorAction SilentlyContinue
+            throw "MiKTeX installation failed after $maxAttempts attempts"
         }
+
         'C:\Program Files\MiKTeX\miktex\bin\x64' >> $env:GITHUB_PATH
 
     - name: Configure MiKTeX and update its packages
