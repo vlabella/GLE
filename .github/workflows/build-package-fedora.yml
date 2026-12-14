@@ -9,7 +9,7 @@ name: Build & Package Fedora
 run-name: >-
   ${{ github.event_name == 'repository_dispatch'
       && format('[RELEASE {0}] Build & Package Fedora', github.event.client_payload.tag)
-      || 'Build & Package Alpine' }}
+      || 'Build & Package Fedora' }}
       (${{ github.event_name == 'repository_dispatch'
       && github.event.client_payload.branch
       || github.ref_name }})
