@@ -462,7 +462,7 @@ runs:
 
     - name: Install and configure MiKTeX
       if: inputs.mode == 'package' || inputs.build-manual == 'true'
-      uses: ./gle/.github/actions/install-miktex-win
+      uses: ./gle/.github/actions/setup-miktex-win
 
     - name: Configure & Run CMake
       shell: pwsh
