@@ -37,6 +37,7 @@ jobs:
       matrix:
         include:
           - {runner: ubuntu-latest, image: archlinux:latest}
+          - {runner: ubuntu-24.04-arm, image: archlinux:latest}
 
     runs-on: ${{ matrix.runner }}
 
