@@ -199,6 +199,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
     if(GLE_BUILD_DISTRO STREQUAL "NotpineForGHA")
         set(GLE_BUILD_DISTRO "alpine")
     endif()
+    # -- Arch Linux is a rolling-release distribution
+    if(GLE_BUILD_DISTRO STREQUAL "arch")
+        set(GLE_BUILD_DISTRO_CODENAME "rolling")
+    endif()
 endif()
 #
 # -- Distribution-specific architecture names
@@ -227,9 +231,15 @@ set(GLE_BUILD_DIST_TAG
 )
 # -- Linux distribution
 if(GLE_BUILD_OS STREQUAL "Linux")
-    set(GLE_BUILD_DIST_TAG
-        "${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}"
-    )
+    if(GLE_BUILD_DISTRO STREQUAL "arch")
+        set(GLE_BUILD_DIST_TAG
+            "${GLE_BUILD_DISTRO}-rolling-${GLE_BUILD_ARCH_TAG}"
+        )
+    else()
+        set(GLE_BUILD_DIST_TAG
+            "${GLE_BUILD_DISTRO}-${GLE_BUILD_DISTRO_VERSION}-${GLE_BUILD_ARCH_TAG}"
+        )
+    endif()
 endif()
 # -- Windows distribution
 if(WIN32)

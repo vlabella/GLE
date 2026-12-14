@@ -42,6 +42,7 @@
 #ifdef _WIN32
 	#include <io.h>
 #endif
+#include <fstream>
 
 #include "all.h"
 #include "tokens/Tokenizer.h"
@@ -59,7 +60,6 @@
 #include "var.h"
 #include <boost/math/constants/constants.hpp>
 #include "gle-constants.h"
-
 #include "gle-build-config.h"
 
 using namespace std;
@@ -76,6 +76,7 @@ bool GS_PREVIEW = false;
 
 void do_find_deps(CmdLineObj& cmdline);
 void gle_as_a_calculator(vector<string>* exprs);
+
 
 extern string GLE_TOP_DIR;
 extern string GLE_BIN_DIR;
@@ -101,6 +102,7 @@ void gle_do_socket(const string& commands);
 void gle_cleanup();
 void tex_term();
 void do_show_info();
+int do_create_defs_tex_for_manual();
 void get_out_name(const string& name, CmdLineObj& cmdline, GLEFileLocation* outname);
 
 #include "glearray.h"
@@ -142,6 +144,10 @@ int main(int argc, char **argv) {
 			return -1;
 		}
 
+		// -- Generate LaTeX definitions for the manual
+		if (g_CmdLine.hasOption(GLE_OPT_CREATE_DEFS_TEX_FOR_MANUAL)) {
+		    return do_create_defs_tex_for_manual();
+		}
 		/* Has calculator option? */
 		if (g_CmdLine.hasOption(GLE_OPT_CALC)) {
 			if (g_CmdLine.getNbMainArgs() == 0) {
@@ -491,6 +497,113 @@ void do_gen_inittex(CmdLineObj& cmdline, GLEOptions& options) {
 	}
 }
 
+//
+// -- Generate LaTeX definitions for the GLE manual
+//
+static int do_create_defs_tex_for_manual()
+{
+    const std::string filename = "defs.tex";
+
+    std::ofstream out(filename, std::ios::trunc);
+
+    if (!out) {
+        std::cerr << "Error: cannot create " << filename << '\n';
+        return 1;
+    }
+
+    // -- GLE version
+    std::string version;
+    g_get_version(&version);
+
+    // -- Platform
+#if defined(_WIN32)
+    constexpr bool onWindows = true;
+#else
+    constexpr bool onWindows = false;
+#endif
+
+#if defined(__APPLE__)
+    constexpr bool onMacOS = true;
+#else
+    constexpr bool onMacOS = false;
+#endif
+
+#if defined(__linux__)
+    constexpr bool onLinux = true;
+#else
+    constexpr bool onLinux = false;
+#endif
+
+    // -- Rendering engines
+    const bool hasCairo = g_has_cairo();
+
+    // This describes compiled Ghostscript library support.
+    const bool hasGhostscript =
+        g_has_ghostscript_library_support();
+
+    // -- Write conditional LaTeX macro
+    auto writeCondition =
+        [&](const std::string& name, bool enabled)
+    {
+        out << "\\newcommand{\\" << name << "}[1]{";
+
+        if (enabled) {
+            out << "#1";
+        }
+
+        out << "}\n";
+    };
+
+    // -- Header
+    out << "%\n"
+        << "% -- defs.tex - Automatically generated. "
+           "All changes will be lost.\n"
+        << "%\n\n";
+
+    // -- Version
+    out << "% -- GLE version\n";
+    out << "\\newcommand{\\gleversion}{"
+        << version << "}\n\n";
+
+
+	// -- Additional fonts (legacy manual compatibility)
+	out << "\n% -- Additional fonts\n";
+	writeCondition("extrafonts", true);
+
+    // -- Platform
+    out << "% -- Platform\n";
+
+    writeCondition("onwindows",  onWindows);
+    writeCondition("notwindows", !onWindows);
+
+    writeCondition("onmacos",  onMacOS);
+    writeCondition("notmacos", !onMacOS);
+
+    writeCondition("onlinux",  onLinux);
+    writeCondition("notlinux", !onLinux);
+
+    // -- Rendering engines
+    out << "\n% -- Rendering engines\n";
+
+    writeCondition("hascairo", hasCairo);
+    writeCondition("notcairo", !hasCairo);
+
+    writeCondition("hasghostscript", hasGhostscript);
+    writeCondition("notghostscript", !hasGhostscript);
+
+    out.close();
+
+    if (!out) {
+        std::cerr << "Error: failed writing "
+                  << filename << '\n';
+        return 1;
+    }
+
+    std::cout << "Created " << filename << '\n';
+
+    return 0;
+}
+
 void process_option_args(CmdLineObj& cmdline, GLEOptions& options) {
 	if (cmdline.hasOption(GLE_OPT_COMPAT)) {
 		const string& compat = cmdline.getStringValue(GLE_OPT_COMPAT);
@@ -735,6 +848,9 @@ void init_option_args(CmdLineObj& cmdline) {
 	cmdline.addMainArgSep("args");
 	cmdline.addMainArgSep("a");
 	cmdline.initOptions();
+	option = new CmdLineOption("create-defs-tex-for-manual");
+	option->setHelp("Creates defs.tex containing LaTeX definitions for the GLE manual");
+	cmdline.addOption(option, GLE_OPT_CREATE_DEFS_TEX_FOR_MANUAL);
 }
 
 void gle_preview_file(const char* name, CmdLineObj& cmdline) {
