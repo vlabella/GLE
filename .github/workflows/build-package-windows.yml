@@ -76,7 +76,7 @@ jobs:
         with:
           mode: package
           build-type:  ${{env.BUILD_TYPE}}
-          packaging-dir: ${{env.PACKAGES_DIR}}
+          packages-dir: ${{env.PACKAGES_DIR}}
           upload-artifacts: ${{env.UPLOAD_ARTIFACTS}}
           triplet: ${{ matrix.triplet }}
           ghostscript-version: ${{env.GHOSTSCRIPT_VERSION}}
@@ -122,4 +122,3 @@ jobs:
             -f client_payload[tag]="$RELEASE_TAG"
 
 
-            

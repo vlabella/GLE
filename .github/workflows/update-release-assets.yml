@@ -3,7 +3,7 @@
 name: Update Release Assets
 
 run-name: >-
-  Update Release Assets - ${{ github.event.client_payload.tag || inputs.tag }}
+  ${{ format('[RELEASE {0}] Update Release Assets', github.event.client_payload.tag) }}
 
 on:
   repository_dispatch:
