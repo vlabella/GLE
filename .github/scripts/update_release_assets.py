@@ -52,7 +52,7 @@ PREFERENCES = {
     },
 
     "Fedora": {
-        "match": ("fedora",),
+        "match": ("fedora","43"),
         "extensions": (".rpm","tar.gz"),
         "exclude": (),
     },
