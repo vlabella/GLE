@@ -282,9 +282,7 @@ if published_at:
         published_at.replace("Z", "+00:00")
     ).strftime("%B %d, %Y")
 else:
-    release_date = datetime.now(
-        timezone.utc
-    ).strftime("%B %d, %Y")
+    release_date = "Not yet published"
 
 
 # ============================================================

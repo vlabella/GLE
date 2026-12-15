@@ -149,7 +149,6 @@ jobs:
 
           echo "Version confirmed: $VERSION"
 
-
       - name: Display release information
         run: |
           echo "================================"
@@ -305,35 +304,6 @@ jobs:
           else
             echo "No release highlights found. Skipping upload."
           fi
-
-
-      - name: Generate release summary
-        shell: bash
-        run: |
-          {
-            echo "## GLE Release"
-            echo ""
-            echo "**Version:** $VERSION"
-            echo ""
-            echo "**Tag:** $TAG"
-            echo ""
-            echo "**Commit:** $GITHUB_SHA"
-            echo ""
-            echo "**Test Mode:** ${{ inputs.test_mode }}"
-            echo ""
-            echo "**Draft:** ${{ inputs.draft }}"
-            echo ""
-            echo "**Build GLE:** ${{ inputs.build_gle }}"
-            echo ""
-            echo ""
-            echo "**Release Library:** ${{ inputs.release_library }}"
-            echo ""
-            echo "**Release Manual:** ${{ inputs.release_manual }}"
-            echo ""
-            echo "### Release Notes"
-            echo ""
-            cat changes.txt
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Display URL for uploading
         if: ${{ !inputs.test_mode && inputs.release_gle }}
