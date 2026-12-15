@@ -51,7 +51,7 @@ tag = os.environ.get("RELEASE_TAG")
 if not tag:
     raise RuntimeError("RELEASE_TAG environment variable is not set")
 
-highlights_file = Path("docs") / f"highlights-{tag}.md"
+highlights_file = Path("doc") / f"highlights-{tag}.md"
 
 if highlights_file.is_file():
     RELEASE_HIGHLIGHTS = highlights_file.read_text(
