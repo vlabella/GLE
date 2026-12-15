@@ -39,6 +39,9 @@ GLE provides a powerful scripting environment for creating
 publication-quality scientific graphs and illustrations.
 """.strip()
 
+GLE_ICON_STYLE="minimal"
+GLE_ICON_FILENAME="gle-icon-transparent.svg"
+
 
 # ============================================================
 # RELEASE HIGHLIGHTS
@@ -50,6 +53,17 @@ tag = os.environ.get("RELEASE_TAG")
 
 if not tag:
     raise RuntimeError("RELEASE_TAG environment variable is not set")
+
+
+GLE_BANNER = f"""\
+<img src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
+     alt="GLE Logo" width="80" align="left" hspace="12">
+
+### GLE: {GLE_TAGLINE}
+
+<br clear="all">
+"""
+
 
 highlights_file = Path("doc") / f"highlights-{tag}.md"
 
@@ -242,7 +256,7 @@ def changelog_section(changelog):
 
     return "\n".join([
         "<details>",
-        "<summary><strong>Changes</strong></summary>",
+        "<summary><strong>Complete List of Changes</strong></summary>",
         "",
         changelog,
         "",
@@ -403,7 +417,7 @@ additional_assets = {
 # ============================================================
 
 introduction = [
-    f"## GLE: {GLE_TAGLINE}",
+    f"{GLE_BANNER}",
     f"**Date:** {release_date}",
     f"**Version:** {version}"
 ]
