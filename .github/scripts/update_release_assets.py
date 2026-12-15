@@ -403,10 +403,9 @@ additional_assets = {
 # ============================================================
 
 introduction = [
-    f"## GLE {version}",
-    f"**Release Date:** {release_date}",
-    f"**{GLE_TAGLINE}**",
-#    GLE_DESCRIPTION,
+    f"## GLE: {GLE_TAGLINE}",
+    f"**Date:** {release_date}",
+    f"**Version:** {version}"
 ]
 
 if RELEASE_HIGHLIGHTS:
