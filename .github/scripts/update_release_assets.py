@@ -32,7 +32,7 @@ import textwrap
 # GLE DESCRIPTION AND TAGLINE
 # ============================================================
 
-GLE_TAGLINE = "GLE: Publication-quality scientific graphics through scripting."
+GLE_TAGLINE = "Publication-quality scientific graphics through scripting."
 
 GLE_DESCRIPTION = """
 GLE provides a powerful scripting environment for creating
