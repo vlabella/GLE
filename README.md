@@ -1,4 +1,5 @@
-# GLE - Graphics Layout Engine
+
+<img src="graphics/minimal/gle-icon-transparent.svg" alt="GLE Logo" width="100"> # GLE - Graphics Layout Engine
 
 An open-source graphics scripting language for producing publication-quality scientific plots, mathematical diagrams, and technical illustrations.
 
