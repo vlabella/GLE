@@ -308,7 +308,7 @@ Bug Fixes
     Added Python script to generate GLE palette functions (contributed by Brandon Aubie)
     Fixed "too many open files" when including bitmaps in filled boxes (reported by Alexis Letessier)
     Fixed issue with filled boxes (reported by Alexis Letessier)
-    Make GLE compile with GCC 4.7.x (issue raised by Terje Røsten)
+    Make GLE compile with GCC 4.7.x (issue raised by Terje RÃ¸sten)
     Support other 64bit systems besides x86
     Fixed more GLU problems introduced in Qt4.8
 
@@ -445,7 +445,7 @@ Bug Fixes
 New Features
 
     Added "range" and "nsteps" options to the graph block's let command.
-    Added functions file$() and path$() to retrieve the script's name and path (suggested by Jörg Baumgartner).
+    Added functions file$() and path$() to retrieve the script's name and path (suggested by JÃ¶rg Baumgartner).
     Added function isname() that tests if its argument is a named point or object.
     Added "set background" to set background color of shade / grid filling patterns.
     Added "background" to bar command and key block.
@@ -494,7 +494,7 @@ Bug Fixes
     GLE can't handle filenames with a dot (#2015073).
     Fix for auto-range function with data sets with no spread (suggested by Florian Wisser).
     Fix for "nox" option of "data" command of graph block.
-    Fixes for incorrect code points in GLE's Unicode table (o.a., for "ü").
+    Fixes for incorrect code points in GLE's Unicode table (o.a., for "Ã¼").
     Combining "clip" + "fill" in "begin path/end path" does not perform the requested fill.
     Command line option "-noctrl-d" and some others are not documented in GLE's man page and "-help" output.
     Landscape detection PS mode is now more robust.
@@ -505,7 +505,7 @@ Bug Fixes
     GLE fails to read certain JPG files (bitmap command).
     Colormap command does not work for non-square .z files.
     Bug "rotate + tex = misplacement of text" (#1881020).
-    Patch to make GLE compile with gcc 4.3 (include limits.h) (by Terje Røsten).
+    Patch to make GLE compile with gcc 4.3 (include limits.h) (by Terje RÃ¸sten).
     QGLE's export fails if path contains a space or '.' character.
 
 4.1.1 (January, 2008)
