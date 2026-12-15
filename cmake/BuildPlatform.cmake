@@ -169,8 +169,7 @@ set(GLE_BUILD_DISTRO "")
 set(GLE_BUILD_DISTRO_VERSION "")
 set(GLE_BUILD_DISTRO_CODENAME "")
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
-   AND EXISTS "/etc/os-release")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND EXISTS "/etc/os-release")
 
     file(STRINGS "/etc/os-release" OS_RELEASE)
 
@@ -229,6 +228,11 @@ endif()
 set(GLE_BUILD_DIST_TAG
     "${GLE_BUILD_OS}-${GLE_BUILD_ARCH_TAG}"
 )
+# -- macOS distribution
+if(APPLE)
+    set(GLE_BUILD_OS_NAME "macOS")
+    set(GLE_BUILD_DIST_TAG "macos-${GLE_BUILD_ARCH_TAG}" )
+endif()
 # -- Linux distribution
 if(GLE_BUILD_OS STREQUAL "Linux")
     if(GLE_BUILD_DISTRO STREQUAL "arch")
