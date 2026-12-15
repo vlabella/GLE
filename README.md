@@ -1,6 +1,24 @@
-# GLE - Graphics Layout Engine
 
-An open-source graphics scripting language for producing publication-quality scientific plots, mathematical diagrams, and technical illustrations.
+<table border="0" cellspacing="0" cellpadding="0">
+  <tr>
+    <td width="200" valign="middle">
+      <img src="graphics/minimal/gle-icon-dark.svg" alt="GLE Logo" width="200">
+    </td>
+    <td valign="middle">
+      <h1><bold>GLE - Graphics Layout Engine</bold></h1>
+      <p>
+        <sub>
+          <h3>Publication-quality scientific graphics through scripting.</h3>
+        </sub>
+      </p>
+    </td>
+  </tr>
+</table>
+
+
+
+<br clear="all">
+
 
 GLE (Graphics Layout Engine) is a powerful, open-source graphics scripting language for creating publication-quality graphs, plots, diagrams, and scientific illustrations. It supports a wide range of visualizations, including function plots, histograms, bar charts, scatter plots, contour plots, color maps, and 3D surface plots. GLE combines an intuitive set of graphics commands with a flexible scripting language featuring variables, subroutines, and control structures, enabling users to create everything from simple plots to complex, highly customized figures. Its integration with LaTeX provides high-quality mathematical typesetting, making it particularly well suited for scientific and technical publications. GLE supports multiple output formats, including PDF, EPS, PS, SVG, PNG, and JPEG.
 
