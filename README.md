@@ -1,7 +1,21 @@
 
-<img src="graphics/minimal/gle-icon-dark.svg" alt="GLE Logo" width="100"> 
+<table>
+  <tr>
+    <td width="110" valign="middle">
+      <img src="graphics/minimal/gle-icon-dark.svg" alt="GLE Logo" width="200">
+    </td>
+    <td valign="middle">
+      <h1>GLE - Graphics Layout Engine</h1>
+      <p>
+        <sub>
+          Publication-quality scientific graphics through scripting.
+        </sub>
+      </p>
+    </td>
+  </tr>
+</table>
 
-# GLE - Graphics Layout Engine
+
 
 An open-source graphics scripting language for producing publication-quality scientific plots, mathematical diagrams, and technical illustrations.
 
