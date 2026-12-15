@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release-assets-${{ github.event.client_payload.tag || inputs.tag }}
@@ -50,7 +51,7 @@ jobs:
       - name: Download GLE Build Reports
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
         run: |
           python .github/scripts/download_build_reports.py
 
