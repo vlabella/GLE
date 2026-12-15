@@ -157,11 +157,6 @@ jobs:
           echo "================================"
           echo "Version: $VERSION"
           echo "Tag:     $TAG"
-          echo ""
-          echo "Release Notes:"
-          echo "================================"
-          cat changes.txt
-          echo "================================"
 
       #
       # -- Check release does not already exist
