@@ -52,7 +52,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: |
-          python scripts/download_build_reports.py
+          python .github/scripts/download_build_reports.py
 
       # Generate updated release description
       - name: Generate release description
