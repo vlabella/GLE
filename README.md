@@ -1,5 +1,5 @@
 
-<img src="graphics/minimal/gle-icon-transparent.svg" alt="GLE Logo" width="100"> 
+<img src="graphics/minimal/gle-icon-dark.svg" alt="GLE Logo" width="100"> 
 
 # GLE - Graphics Layout Engine
 
