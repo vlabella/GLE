@@ -423,7 +423,7 @@ introduction = [
 ]
 
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"## {ver} Release Highlights --")
+    introduction.append(f"## {version} Release Highlights")
     introduction.append(RELEASE_HIGHLIGHTS)
 
 release_introduction = "\n\n".join(introduction)
