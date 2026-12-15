@@ -149,104 +149,6 @@ jobs:
 
           echo "Version confirmed: $VERSION"
 
-        # use sed to extract from change log and wrap in code fences for release notes
-        # must have blank line between version numbers in change log
-        # Extract changelog for this version and wrap long lines
-      - name: Extract changes from ChangeLog.txt for only this version
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # -- Extract changelog for this version
-          # Must have a blank line between version entries
-          awk -v version="$VERSION" '
-            !found && index($0, version) {
-              found = 1
-              printing = 1
-            }
-            printing {
-              if (found && printed && /^[[:space:]]*$/) exit
-              print
-              printed = 1
-            }
-            END {
-              if (!found) exit 1
-            }
-          ' doc/ChangeLog.txt > changes_raw.txt
-
-          if [[ ! -s changes_raw.txt ]]; then
-            echo "::error::No changelog entry found for $VERSION"
-            exit 1
-          fi
-
-          # -- Wrap changelog lines to specified width
-          # Preserve indentation and align continuation lines
-          # with the text following bullet markers
-          python3 - changes_raw.txt changes_wrapped.txt 88 <<'PY'
-          import sys
-          import textwrap
-
-          input_file = sys.argv[1]
-          output_file = sys.argv[2]
-          width = int(sys.argv[3])
-
-          with open(input_file, encoding="utf-8") as src, \
-               open(output_file, "w", encoding="utf-8") as dst:
-
-              for line in src:
-                  line = line.rstrip("\r\n")
-
-                  # Preserve blank lines
-                  if not line.strip():
-                      dst.write("\n")
-                      continue
-
-                  # Extract existing indentation
-                  indent = line[:len(line) - len(line.lstrip())]
-                  content = line[len(indent):]
-
-                  # Align wrapped text after bullet marker
-                  if content.startswith("- "):
-                      subsequent = indent + "  "
-                  else:
-                      subsequent = indent
-
-                  # Wrap without splitting words or identifiers
-                  wrapped = textwrap.fill(
-                      content,
-                      width=width,
-                      initial_indent=indent,
-                      subsequent_indent=subsequent,
-                      break_long_words=False,
-                      break_on_hyphens=False,
-                      replace_whitespace=False,
-                      drop_whitespace=True,
-                  )
-
-                  dst.write(wrapped + "\n")
-
-          PY
-
-          {
-            echo "<details>"
-            echo "<summary><strong>Changes</strong></summary>"
-            echo ""
-            cat changes_wrapped.txt
-            echo ""
-            echo "</details>"
-          } > changes.txt
-          # -- Initial collapsible release assets section
-          {
-            echo ""
-            echo "<!-- GLE-ASSETS-START -->"
-            echo "<details>"
-            echo "<summary><strong>Release Assets</strong></summary>"
-            echo ""
-            echo "Release packages are being built."
-            echo ""
-            echo "</details>"
-            echo "<!-- GLE-ASSETS-END -->"
-          } >> changes.txt
 
       - name: Display release information
         run: |
@@ -386,6 +288,17 @@ jobs:
           tag: v${{ env.VERSION }}
           overwrite: true
           release_id: ${{ steps.release.outputs.id }}
+
+      - name: Upload Release Highlights
+        if: ${{ !inputs.test_mode && inputs.release_gle }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ${{ github.workspace }}/docs/highlights-v${{ env.VERSION }}.md
+          tag: v${{ env.VERSION }}
+          overwrite: true
+          release_id: ${{ steps.release.outputs.id }}
+
 
       - name: Generate release summary
         shell: bash

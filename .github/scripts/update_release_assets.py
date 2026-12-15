@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 from datetime import datetime, timezone
-
+import textwrap
 
 # ============================================================
 # PLATFORM PREFERENCES
@@ -166,6 +166,88 @@ def matches(filename, config):
 
     return True
 
+# ============================================================
+# EXTRACT VERSION-SPECIFIC CHANGELOG
+#
+# Entries in ChangeLog.txt must be separated by blank lines.
+# Wrap lines to 88 characters, preserving indentation.
+# ============================================================
+
+def extract_changelog(filename, version, width=88):
+
+    path = Path(filename)
+
+    if not path.is_file():
+        raise FileNotFoundError(f"Changelog not found: {path}")
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+
+    selected = []
+    found = False
+
+    for line in lines:
+
+        if not found:
+            if version not in line:
+                continue
+            found = True
+
+        elif not line.strip():
+            break
+
+        selected.append(line)
+
+    if not found:
+        raise RuntimeError(
+            f"No changelog entry found for {version}"
+        )
+
+    wrapped_lines = []
+
+    for line in selected:
+
+        if not line.strip():
+            wrapped_lines.append("")
+            continue
+
+        indent = line[:len(line) - len(line.lstrip())]
+        content = line[len(indent):]
+
+        if content.startswith("- "):
+            subsequent = indent + "  "
+        else:
+            subsequent = indent
+
+        wrapped = textwrap.fill(
+            content,
+            width=width,
+            initial_indent=indent,
+            subsequent_indent=subsequent,
+            break_long_words=False,
+            break_on_hyphens=False,
+            replace_whitespace=False,
+            drop_whitespace=True,
+        )
+
+        wrapped_lines.append(wrapped)
+
+    return "\n".join(wrapped_lines).strip()
+
+
+# ============================================================
+# GENERATE COLLAPSIBLE CHANGELOG
+# ============================================================
+
+def changelog_section(changelog):
+
+    return "\n".join([
+        "<details>",
+        "<summary><strong>Changes</strong></summary>",
+        "",
+        changelog,
+        "",
+        "</details>",
+    ])
 
 # ============================================================
 # LOAD RELEASE INFORMATION
@@ -176,6 +258,16 @@ with open("release.json", encoding="utf-8") as f:
 
 body = release.get("body") or ""
 assets = release.get("assets") or []
+
+# ============================================================
+# LOAD VERSION-SPECIFIC CHANGELOG
+# ============================================================
+
+CHANGELOG = extract_changelog(
+    "doc/ChangeLog.txt",
+    tag.removeprefix("v"),
+    width=88,
+)
 
 # ============================================================
 # RELEASE VERSION AND DATE
@@ -212,15 +304,42 @@ def collect_assets(config):
     return sorted(selected, key=lambda item: item[0].lower())
 
 
-platform_assets = {
-    platform: collect_assets(config)
-    for platform, config in PREFERENCES.items()
-}
+# ============================================================
+# UPDATE EXISTING RELEASE DESCRIPTION
+#
+# Preserve existing release notes.
+# Update introduction and assets independently.
+# ============================================================
 
-additional_assets = {
-    section: collect_assets(config)
-    for section, config in ADDITIONAL.items()
-}
+def replace_section(body, start, end, content, prepend=False):
+    """
+    Replace an existing marked section.
+
+    If the section does not exist, insert it at the beginning
+    or end of the release description.
+    """
+
+    section = f"{start}\n\n{content.strip()}\n\n{end}"
+
+    pattern = (
+        re.escape(start)
+        + r".*?"
+        + re.escape(end)
+    )
+
+    if re.search(pattern, body, flags=re.DOTALL):
+        return re.sub(
+            pattern,
+            lambda match: section,
+            body,
+            count=1,
+            flags=re.DOTALL,
+        )
+
+    if prepend:
+        return section + "\n\n" + body.lstrip()
+
+    return body.rstrip() + "\n\n" + section
 
 
 # ============================================================
@@ -270,6 +389,17 @@ def collapsible_section(title, groups, show_headings=False):
 
 
 
+platform_assets = {
+    platform: collect_assets(config)
+    for platform, config in PREFERENCES.items()
+}
+
+additional_assets = {
+    section: collect_assets(config)
+    for section, config in ADDITIONAL.items()
+}
+
+
 # ============================================================
 # GENERATE RELEASE INTRODUCTION
 # ============================================================
@@ -277,7 +407,8 @@ def collapsible_section(title, groups, show_headings=False):
 introduction = [
     f"## GLE {version}",
     f"**Release Date:** {release_date}",
-    GLE_TAG_LINE,
+    f"**{GLE_TAGLINE}**",
+#    GLE_DESCRIPTION,
 ]
 
 if RELEASE_HIGHLIGHTS:
@@ -286,12 +417,10 @@ if RELEASE_HIGHLIGHTS:
 release_introduction = "\n\n".join(introduction)
 
 # ============================================================
-# GENERATE RELEASE SECTIONS
+# GENERATE RELEASE ASSET SECTIONS
 # ============================================================
 
 sections = [
-    "<!-- GLE-ASSETS-START -->",
-
     collapsible_section(
         "Release Assets",
         platform_assets,
@@ -307,68 +436,30 @@ for title, packages in additional_assets.items():
         )
     )
 
-sections.append("<!-- GLE-ASSETS-END -->")
 
 # ============================================================
-# UPDATE EXISTING RELEASE DESCRIPTION
-#
-# Preserve existing release notes.
-# Update introduction and assets independently.
+# GENERATE COMPLETE RELEASE DESCRIPTION
 # ============================================================
 
-def replace_section(body, start, end, content, prepend=False):
-    """
-    Replace an existing marked section.
-
-    If the section does not exist, insert it at the beginning
-    or end of the release description.
-    """
-
-    section = f"{start}\n\n{content.strip()}\n\n{end}"
-
-    pattern = (
-        re.escape(start)
-        + r".*?"
-        + re.escape(end)
-    )
-
-    if re.search(pattern, body, flags=re.DOTALL):
-        return re.sub(
-            pattern,
-            lambda match: section,
-            body,
-            count=1,
-            flags=re.DOTALL,
-        )
-
-    if prepend:
-        return section + "\n\n" + body.lstrip()
-
-    return body.rstrip() + "\n\n" + section
-
-
-# ============================================================
-# UPDATE RELEASE INTRODUCTION
-# ============================================================
-
-body = replace_section(
-    body,
-    "<!-- GLE-INTRO-START -->",
-    "<!-- GLE-INTRO-END -->",
+release_sections = [
     release_introduction,
-    prepend=True,
-)
+    changelog_section(CHANGELOG),
+    *sections,
+]
+
+generated_content = "\n\n".join(release_sections)
 
 
 # ============================================================
-# UPDATE RELEASE ASSETS
+# UPDATE RELEASE DESCRIPTION
 # ============================================================
 
 body = replace_section(
     body,
-    "<!-- GLE-ASSETS-START -->",
-    "<!-- GLE-ASSETS-END -->",
-    "\n\n".join(sections[1:-1]),
+    "<!-- GLE-RELEASE-START -->",
+    "<!-- GLE-RELEASE-END -->",
+    generated_content,
+    prepend=True,
 )
 
 
@@ -381,7 +472,15 @@ Path("release-notes.md").write_text(
     encoding="utf-8",
 )
 
-print("Updated release description.")
+
+# ============================================================
+# PRINT SUMMARY
+# ============================================================
+
+print(f"Updated release description for {version}")
+print(f"Release date: {release_date}")
+print(f"Highlights: {highlights_file}")
+print("Changelog: doc/ChangeLog.txt")
 
 for platform, packages in platform_assets.items():
     print(f"{platform}: {len(packages)} packages")
