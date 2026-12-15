@@ -45,7 +45,7 @@ jobs:
 
           gh release view "$TAG" \
             --repo "$REPO" \
-            --json body,assets > release.json
+            --json tagName,publishedAt,body,assets > release.json
 
       # Generate updated release description
       - name: Generate release description

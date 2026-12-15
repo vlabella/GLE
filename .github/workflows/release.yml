@@ -291,13 +291,25 @@ jobs:
 
       - name: Upload Release Highlights
         if: ${{ !inputs.test_mode && inputs.release_gle }}
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: ${{ github.workspace }}/docs/highlights-v${{ env.VERSION }}.md
-          tag: v${{ env.VERSION }}
-          overwrite: true
-          release_id: ${{ steps.release.outputs.id }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+
+          HIGHLIGHTS="docs/highlights-v${VERSION}.md"
+
+          if [[ -f "$HIGHLIGHTS" ]]; then
+            echo "Uploading release highlights: $HIGHLIGHTS"
+
+            gh release upload "v${VERSION}" "$HIGHLIGHTS" \
+              --repo "$REPO" \
+              --clobber
+          else
+            echo "No release highlights found. Skipping upload."
+          fi
 
 
       - name: Generate release summary
