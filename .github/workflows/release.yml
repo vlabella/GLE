@@ -294,7 +294,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          HIGHLIGHTS="docs/highlights-v${VERSION}.md"
+          HIGHLIGHTS="doc/highlights-v${VERSION}.md"
 
           if [[ -f "$HIGHLIGHTS" ]]; then
             echo "Uploading release highlights: $HIGHLIGHTS"
@@ -361,7 +361,7 @@ jobs:
           name: release-notes-preview
           path: release-notes.md
           if-no-files-found: error
-        
+
       - name: Display URL for uploading
         if: ${{ !inputs.test_mode && inputs.release_gle }}
         run: echo ${{ steps.release.outputs.upload_url }}
