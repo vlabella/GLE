@@ -1,19 +1,23 @@
 
-<table>
+<table border="0" cellspacing="0" cellpadding="0">
   <tr>
-    <td width="110" valign="middle">
+    <td width="200" valign="middle">
       <img src="graphics/minimal/gle-icon-dark.svg" alt="GLE Logo" width="200">
     </td>
     <td valign="middle">
-      <h1>GLE - Graphics Layout Engine</h1>
+      <h1><bold>GLE - Graphics Layout Engine</bold></h1>
       <p>
         <sub>
-          Publication-quality scientific graphics through scripting.
+          <h3>Publication-quality scientific graphics through scripting.</h3>
         </sub>
       </p>
     </td>
   </tr>
 </table>
+
+
+
+<br clear="all">
 
 
 
