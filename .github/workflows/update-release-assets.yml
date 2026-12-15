@@ -3,7 +3,7 @@
 name: Update Release Assets
 
 run-name: >-
-  ${{ format('[RELEASE {0}] Update Release Assets', github.event.client_payload.tag) }}
+  ${{ format('[RELEASE {0}] Update Release Assets', github.event.client_payload.tag || inputs.tag) }}
 
 on:
   repository_dispatch:
@@ -50,6 +50,8 @@ jobs:
       # Generate updated release description
       - name: Generate release description
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
         run: |
           set -euo pipefail
 
