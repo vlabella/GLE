@@ -1,5 +1,3 @@
-## V4.4.0 Release Highlights 
-
 - **Cross-Platform Support:** Improved compatibility with Windows, Linux, and macOS, including Intel and ARM architectures.
 - **Dataset Functions:** Added `smooth()`, `normalize()`, `clip()`, `slice()`, `derivative()`, `integrate()`, and `integral()` for dataset manipulation and analysis.
 - **MATERIALIZE Command:** Enables immediate evaluation of `LET` data series for use with dataset functions, `ndata()`, and `datavalue()`.
