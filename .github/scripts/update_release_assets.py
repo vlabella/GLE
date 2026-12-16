@@ -571,13 +571,15 @@ introduction = [
 
 introduction = [
     GLE_BANNER,
-    f"**Release Report** &nbsp;|&nbsp; "
-    f"**Version:** {version} &nbsp;|&nbsp; "
-    f"**Date:** {release_date}",
+    f'<h3 align="center">'
+    f'Release Report &nbsp;|&nbsp; '
+    f'Version: {version} &nbsp;|&nbsp; '
+    f'{release_date}'
+    f'</h3>',
 ]
 
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"### Highlighted Changes")
+    introduction.append(f"#### Highlighted Changes")
     introduction.append(RELEASE_HIGHLIGHTS)
 
 release_introduction = "\n\n".join(introduction)
