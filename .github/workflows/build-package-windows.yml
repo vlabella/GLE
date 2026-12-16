@@ -102,6 +102,15 @@ jobs:
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}
 
+      - name: Upload build report to release
+        if: ${{ github.event_name == 'repository_dispatch' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ${{ env.PACKAGES_DIR }}/docs/*build-report*
+          tag: ${{ github.event.client_payload.tag }}
+          overwrite: true
+          release_id: ${{ github.event.client_payload.release_id }}
 
       - name: Notify GLE Release Assets Updater
         if: >-

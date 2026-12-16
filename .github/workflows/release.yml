@@ -305,70 +305,8 @@ jobs:
           else
             echo "No release highlights found. Skipping upload."
           fi
-
-      # ============================================================
-      # Generate initial release metadata
-      #
-      # The release does not exist yet, so create minimal metadata
-      # for the Python release-description generator.
-      # ============================================================
-
-      - name: Generate initial release metadata
-        if: ${{ inputs.test_mode || inputs.release_gle }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          jq -n \
-            --arg tag "$TAG" \
-            '{
-              tagName: $tag,
-              publishedAt: null,
-              body: "",
-              assets: []
-            }' > release.json
-
-
-      # ============================================================
-      # Generate initial release description
-      #
-      # Reads:
-      #   doc/ChangeLog.txt
-      #   docs/highlights-<tag>.md (optional)
-      #   release.json
-      #
-      # Produces:
-      #   release-notes.md
-      # ============================================================
-
-      - name: Generate initial release description
-        if: ${{ inputs.test_mode || inputs.release_gle }}
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ env.TAG }}
-        run: |
-          set -euo pipefail
-
-          python3 .github/scripts/update_release_assets.py
-
-          test -s release-notes.md
-
-
-      - name: Upload release notes preview
-        if: ${{ inputs.test_mode }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-notes-preview
-          path: release-notes.md
-          if-no-files-found: error
-
-      - name: Display URL for uploading
-        if: ${{ !inputs.test_mode && inputs.release_gle }}
-        run: echo ${{ steps.release.outputs.upload_url }}
-
       # Dispatch other repos to build and package
       # passing in the version number nad release upload
-
       #
       # -- Build GLE
       #
@@ -386,7 +324,6 @@ jobs:
               "release_id": ${{ steps.release_info.outputs.release_id }},
               "sign_binaries": ${{ inputs.sign_binaries }}
             }
-
       #
       # -- Build GLE Manual
       #
@@ -405,7 +342,6 @@ jobs:
               "release_id": ${{ steps.release_info.outputs.release_id }},
               "draft": ${{ steps.release_info.outputs.draft }}
             }
-
       #
       # -- Build GLE Library
       #
@@ -425,9 +361,9 @@ jobs:
               "draft": ${{ steps.release_info.outputs.draft }}
             }
 
-      # ============================================================
-      # Generate GitHub Actions summary
-      # ============================================================
+      #
+      # -- Generate GitHub Actions summary
+      #
 
       - name: Generate release summary
         if: always() && steps.version.outcome == 'success'
@@ -458,12 +394,6 @@ jobs:
             echo ""
             echo "**Release Manual:** $RELEASE_MANUAL"
             echo ""
-
-            if [[ -f release-notes.md ]]; then
-              echo "### Release Notes"
-              echo ""
-              cat release-notes.md
-            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
 
