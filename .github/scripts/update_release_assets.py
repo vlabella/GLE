@@ -48,7 +48,6 @@ BUILD_REPORTS = {
 # Read from docs/highlights-<tag>.txt
 # ============================================================
 tag = os.environ.get("RELEASE_TAG")
-
 if not tag:
     raise RuntimeError("RELEASE_TAG environment variable is not set")
 
@@ -430,9 +429,7 @@ def load_build_reports(assets, tag):
         ]
 
         if not matching:
-            raise RuntimeError(
-                f"No build report asset found for {platform}"
-            )
+            print(f"No build report asset found for {platform} - skipping")
 
         if len(matching) > 1:
             raise RuntimeError(
