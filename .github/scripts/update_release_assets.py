@@ -579,8 +579,7 @@ introduction = [
 ]
 
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"#### Highlighted Changes")
-    introduction.append(RELEASE_HIGHLIGHTS)
+    introduction.append( collapsible_section(f"Highlighted Changes",RELEASE_HIGHLIGHTS) )
 
 release_introduction = "\n\n".join(introduction)
 
@@ -589,18 +588,12 @@ release_introduction = "\n\n".join(introduction)
 # ============================================================
 
 sections = [
-    collapsible_assets_section(
-        "Release Assets",
-        platform_assets,
-        show_headings=True,
-    ),
+    collapsible_assets_section("Release Assets", platform_assets,show_headings=True,),
 ]
 
 for title, packages in additional_assets.items():
-
     sections.append(
-        collapsible_assets_section(
-            title,
+        collapsible_assets_section(title,
             {title: packages},
         )
     )
