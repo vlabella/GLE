@@ -108,6 +108,7 @@ jobs:
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: ${{ env.PACKAGES_DIR }}/docs/*-build-report.txt
+          file_glob: true
           tag: ${{ github.event.client_payload.tag }}
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}

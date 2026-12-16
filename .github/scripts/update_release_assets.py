@@ -43,6 +43,13 @@ GLE_ICON_STYLE="minimal"
 GLE_ICON_FILENAME="gle-icon-transparent.svg"
 
 
+BUILD_REPORTS = {
+    "Windows": "windows-x64-vs2026-static",
+    "macOS": "macos",
+    "Debian": "debian-13",
+}
+
+
 # ============================================================
 # RELEASE HIGHLIGHTS
 #
@@ -263,40 +270,6 @@ def changelog_section(changelog):
         "</details>",
     ])
 
-# ============================================================
-# LOAD RELEASE INFORMATION
-# ============================================================
-
-with open("release.json", encoding="utf-8") as f:
-    release = json.load(f)
-
-body = release.get("body") or ""
-assets = release.get("assets") or []
-
-# ============================================================
-# LOAD VERSION-SPECIFIC CHANGELOG
-# ============================================================
-
-CHANGELOG = extract_changelog(
-    "doc/ChangeLog.txt",
-    tag.removeprefix("v"),
-    width=88,
-)
-
-# ============================================================
-# RELEASE VERSION AND DATE
-# ============================================================
-
-version = release.get("tagName") or tag
-
-published_at = release.get("publishedAt")
-
-if published_at:
-    release_date = datetime.fromisoformat(
-        published_at.replace("Z", "+00:00")
-    ).strftime("%B %d, %Y")
-else:
-    release_date = "Not yet published"
 
 
 # ============================================================
@@ -399,6 +372,200 @@ def collapsible_section(title, groups, show_headings=False):
 
     return "\n".join(lines)
 
+
+# ============================================================
+# BUILD INFORMATION TABLE
+# ============================================================
+
+def build_information_table(reports):
+
+    platforms = list(BUILD_REPORTS)
+
+    def get_value(platform, section, key):
+
+        report = reports.get(platform, {})
+
+        return (
+            report.get(section, {})
+                  .get(key, "—")
+        )
+
+    def markdown_cell(value):
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
+    rows = []
+
+    rows.append(
+        "| Component | " + " | ".join(platforms) + " |"
+    )
+
+    rows.append(
+        "|---|" + "|".join(["---"] * len(platforms)) + "|"
+    )
+
+    def add_row(label, section, key):
+
+        values = [
+            markdown_cell(get_value(p, section, key))
+            for p in platforms
+        ]
+
+        rows.append(
+            f"| {label} | " + " | ".join(values) + " |"
+        )
+
+    # Platform information
+    add_row("Operating System", "Build Platform", "Operating System")
+    add_row("OS Version", "Build Platform", "OS Version")
+    add_row("Architecture", "Build Platform", "Target Architecture")
+    add_row("Compiler", "Build Platform", "Compiler")
+
+    # External libraries: union of all reported names
+    libraries = sorted({
+        name
+        for report in reports.values()
+        for name in report.get("External Libraries", {})
+    }, key=str.casefold)
+
+    for library in libraries:
+        add_row(library, "External Libraries", library)
+
+    return "\n".join(rows)
+
+
+# ============================================================
+# BUILD REPORT PREFERENCES
+# ============================================================
+
+
+
+def load_build_reports(directory, tag):
+
+    directory = Path(directory)
+
+    reports = {}
+
+    for platform, identifier in BUILD_REPORTS.items():
+
+        pattern = (
+            f"gle-graphics-{tag.removeprefix('v')}-"
+            f"*{identifier}*build-report.txt"
+        )
+
+        files = sorted(directory.glob(pattern))
+
+        if not files:
+            print(f"No build report found for {platform}")
+            continue
+
+        if len(files) > 1:
+            raise RuntimeError(
+                f"Multiple build reports found for {platform}: "
+                + ", ".join(str(p) for p in files)
+            )
+
+        text = files[0].read_text(encoding="utf-8-sig")
+
+        reports[platform] = parse_build_report(text)
+
+    return reports
+
+
+# ============================================================
+# BUILD REPORT PARSER
+# ============================================================
+
+def parse_build_report(text):
+    """
+    Parse a GLE build report.
+
+    Returns a JSON-serializable dictionary containing
+    report sections and their key/value pairs.
+    """
+
+    result = {}
+    section = "General"
+
+    result[section] = {}
+
+    for line in text.splitlines():
+
+        line = line.strip()
+
+        if not line:
+            continue
+
+        # Section headers
+        if line.startswith("#"):
+
+            header = line.lstrip("#").strip()
+
+            if header.startswith("--"):
+                section = header[2:].strip()
+                result.setdefault(section, {})
+
+            continue
+
+        # Key/value pairs
+        if ":" not in line:
+            continue
+
+        key, value = line.split(":", 1)
+
+        key = key.strip()
+        value = value.strip()
+
+        result.setdefault(section, {})[key] = value
+
+    return result
+# end of functions
+
+
+# ============================================================
+# LOAD RELEASE INFORMATION
+# ============================================================
+
+with open("release.json", encoding="utf-8") as f:
+    release = json.load(f)
+
+body = release.get("body") or ""
+assets = release.get("assets") or []
+
+# ============================================================
+# LOAD BUILD INFORMATION
+# ============================================================
+
+build_reports = load_build_reports(
+    "build-reports",
+    tag,
+)
+
+build_table = build_information_table(build_reports)
+
+# ============================================================
+# LOAD VERSION-SPECIFIC CHANGELOG
+# ============================================================
+
+CHANGELOG = extract_changelog(
+    "doc/ChangeLog.txt",
+    tag.removeprefix("v"),
+    width=88,
+)
+
+# ============================================================
+# RELEASE VERSION AND DATE
+# ============================================================
+
+version = release.get("tagName") or tag
+
+published_at = release.get("publishedAt")
+
+if published_at:
+    release_date = datetime.fromisoformat(
+        published_at.replace("Z", "+00:00")
+    ).strftime("%B %d, %Y")
+else:
+    release_date = "Not yet published"
 
 
 platform_assets = {
