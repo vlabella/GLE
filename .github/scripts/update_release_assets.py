@@ -430,10 +430,12 @@ def load_build_reports(assets, tag):
 
         if not matching:
             print(f"No build report asset found for {platform} - skipping")
+            continue
 
         if len(matching) > 1:
+            names = "\n".join(f"  {a['name']}" for a in matching)
             raise RuntimeError(
-                f"Multiple build reports found for {platform}"
+                f"Multiple build reports found for {platform}:\n{names}"
             )
 
         asset = matching[0]
