@@ -140,6 +140,16 @@ ADDITIONAL = {
 }
 
 
+def collapsible_section(title, content):
+    return "\n".join([
+        "<details>",
+        f"<summary><strong>{title}</strong></summary>",
+        "",
+        content.strip(),
+        "",
+        "</details>",
+    ])
+
 # ============================================================
 # MATCHING LOGIC
 # ============================================================
@@ -242,24 +252,6 @@ def extract_changelog(filename, version, width=88):
 
     return "\n".join(wrapped_lines).strip()
 
-
-# ============================================================
-# GENERATE COLLAPSIBLE CHANGELOG
-# ============================================================
-
-def changelog_section(changelog):
-
-    return "\n".join([
-        "<details>",
-        "<summary><strong>Complete List of Changes</strong></summary>",
-        "",
-        changelog,
-        "",
-        "</details>",
-    ])
-
-
-
 # ============================================================
 # COLLECT MATCHING ASSETS
 # ============================================================
@@ -328,16 +320,13 @@ def asset_link(name, url):
     return f"- [{label}](<{url}>)"
 
 
-def collapsible_section(title, groups, show_headings=False):
-    lines = [
-        "<details>",
-        f"<summary><strong>{title}</strong></summary>",
-        "",
-    ]
+def collapsible_assets_section(title, groups, show_headings=False):
 
+    lines = []
     count = 0
 
     for group, packages in groups.items():
+
         if not packages:
             continue
 
@@ -354,11 +343,10 @@ def collapsible_section(title, groups, show_headings=False):
 
     if count == 0:
         lines.append("Packages are being built.")
-        lines.append("")
 
-    lines.append("</details>")
+    content = "\n".join(lines)
 
-    return "\n".join(lines)
+    return collapsible_section(title, content)
 
 
 # ============================================================
@@ -592,7 +580,7 @@ release_introduction = "\n\n".join(introduction)
 # ============================================================
 
 sections = [
-    collapsible_section(
+    collapsible_assets_section(
         "Release Assets",
         platform_assets,
         show_headings=True,
@@ -600,8 +588,9 @@ sections = [
 ]
 
 for title, packages in additional_assets.items():
+
     sections.append(
-        collapsible_section(
+        collapsible_assets_section(
             title,
             {title: packages},
         )
@@ -613,8 +602,17 @@ for title, packages in additional_assets.items():
 
 release_sections = [
     release_introduction,
-    collapsible_section(f"Build Information {version}", build_table)
-    changelog_section(CHANGELOG),
+
+    collapsible_section(
+        f"Build Information {version}",
+        build_table,
+    ),
+
+    collapsible_section(
+        "Complete List of Changes",
+        CHANGELOG,
+    ),
+
     *sections,
 ]
 
