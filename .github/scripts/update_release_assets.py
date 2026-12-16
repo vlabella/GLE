@@ -60,6 +60,18 @@ GLE_BANNER = f"""\
 
 <br clear="all">
 """
+
+GLE_BANNER = f"""\
+<img src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
+     alt="GLE Logo" width="80" align="left" hspace="12">
+
+### GLE: {GLE_TAGLINE}
+
+**Version:** {version} &nbsp;&nbsp; | &nbsp;&nbsp; **Date:** {release_date}
+
+<br clear="all">
+"""
+
 highlights_file = Path("doc") / f"highlights-{tag}.md"
 
 if highlights_file.is_file():
@@ -570,7 +582,7 @@ introduction = [
 ]
 
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"## Release Highlights {version} ")
+    introduction.append(f"## Highlighted Changes {version} ")
     introduction.append(RELEASE_HIGHLIGHTS)
 
 release_introduction = "\n\n".join(introduction)
