@@ -52,13 +52,11 @@ tag = os.environ.get("RELEASE_TAG")
 if not tag:
     raise RuntimeError("RELEASE_TAG environment variable is not set")
 
-GLE_BANNER = f"""\
-<img src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
-     alt="GLE Logo" width="80" align="left" hspace="12">
-
+GLE_BANNER =
+f"""<img
+src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
+alt="GLE Logo" width="100" align="left" hspace="12">
 ### GLE: {GLE_TAGLINE}
-
-<br clear="all">
 """
 
 highlights_file = Path("doc") / f"highlights-{tag}.md"
@@ -581,7 +579,7 @@ introduction = [
 if RELEASE_HIGHLIGHTS:
     introduction.append( collapsible_section(f"Highlighted Changes",RELEASE_HIGHLIGHTS) )
 
-release_introduction = "\n\n".join(introduction)
+release_introduction = "\n".join(introduction)
 
 # ============================================================
 # GENERATE RELEASE ASSET SECTIONS
