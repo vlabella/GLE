@@ -2,7 +2,7 @@ import json
 import os
 import re
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime
 import textwrap
 
 # ============================================================
@@ -32,35 +32,24 @@ import textwrap
 # GLE DESCRIPTION AND TAGLINE
 # ============================================================
 
-GLE_TAGLINE = "Publication-quality scientific graphics through scripting."
-
-GLE_DESCRIPTION = """
-GLE provides a powerful scripting environment for creating
-publication-quality scientific graphs and illustrations.
-""".strip()
-
-GLE_ICON_STYLE="minimal"
-GLE_ICON_FILENAME="gle-icon-transparent.svg"
-
+GLE_ICON_STYLE    = "minimal"
+GLE_ICON_FILENAME = "gle-icon-transparent.svg"
+GLE_TAGLINE       = "Publication-quality scientific graphics through scripting."
 
 BUILD_REPORTS = {
     "Windows": "windows-x64-vs2026-static",
-    "macOS": "macos",
+    "macOS": "macos-arm64",
     "Debian": "debian-13",
 }
-
-
 # ============================================================
 # RELEASE HIGHLIGHTS
 #
 # Read from docs/highlights-<tag>.txt
 # ============================================================
-
 tag = os.environ.get("RELEASE_TAG")
 
 if not tag:
     raise RuntimeError("RELEASE_TAG environment variable is not set")
-
 
 GLE_BANNER = f"""\
 <img src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
@@ -70,8 +59,6 @@ GLE_BANNER = f"""\
 
 <br clear="all">
 """
-
-
 highlights_file = Path("doc") / f"highlights-{tag}.md"
 
 if highlights_file.is_file():
@@ -98,24 +85,24 @@ PREFERENCES = {
 
     "Debian": {
         "match": ("debian-13",),
-        "extensions": (".deb","tar.gz"),
+        "extensions": (".deb",".tar.gz"),
         "exclude": (),
     },
     "Ubuntu": {
         "match": ("ubuntu", "26.04"),
-        "extensions": (".deb","tar.gz"),
+        "extensions": (".deb",".tar.gz"),
         "exclude": (),
     },
 
     "openSUSE": {
         "match": ("opensuse", "leap"),
-        "extensions": (".rpm","tar.gz"),
+        "extensions": (".rpm",".tar.gz"),
         "exclude": (),
     },
 
     "Fedora": {
         "match": ("fedora","43"),
-        "extensions": (".rpm","tar.gz"),
+        "extensions": (".rpm",".tar.gz"),
         "exclude": (),
     },
 
@@ -437,8 +424,6 @@ def build_information_table(reports):
 # BUILD REPORT PREFERENCES
 # ============================================================
 
-
-
 def load_build_reports(directory, tag):
 
     directory = Path(directory)
@@ -520,7 +505,6 @@ def parse_build_report(text):
     return result
 # end of functions
 
-
 # ============================================================
 # LOAD RELEASE INFORMATION
 # ============================================================
@@ -535,11 +519,7 @@ assets = release.get("assets") or []
 # LOAD BUILD INFORMATION
 # ============================================================
 
-build_reports = load_build_reports(
-    "build-reports",
-    tag,
-)
-
+build_reports = load_build_reports(".",tag,)
 build_table = build_information_table(build_reports)
 
 # ============================================================
@@ -615,19 +595,18 @@ for title, packages in additional_assets.items():
         )
     )
 
-
 # ============================================================
 # GENERATE COMPLETE RELEASE DESCRIPTION
 # ============================================================
 
 release_sections = [
     release_introduction,
+    "## Build Information\n\n" + build_table,
     changelog_section(CHANGELOG),
     *sections,
 ]
 
 generated_content = "\n\n".join(release_sections)
-
 
 # ============================================================
 # UPDATE RELEASE DESCRIPTION
@@ -641,7 +620,6 @@ body = replace_section(
     prepend=True,
 )
 
-
 # ============================================================
 # WRITE RELEASE DESCRIPTION
 # ============================================================
@@ -650,7 +628,6 @@ Path("release-notes.md").write_text(
     body.rstrip() + "\n",
     encoding="utf-8",
 )
-
 
 # ============================================================
 # PRINT SUMMARY
