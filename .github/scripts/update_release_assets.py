@@ -40,7 +40,7 @@ GLE_TAGLINE       = "Publication-quality scientific graphics through scripting."
 BUILD_REPORTS = {
     "Windows": "windows-x64-vs2026-static",
     "macOS": "macos-arm64",
-    "Debian": "debian-13",
+    "Debian": "Debian": "debian-13-amd64",
 }
 # ============================================================
 # RELEASE HIGHLIGHTS
