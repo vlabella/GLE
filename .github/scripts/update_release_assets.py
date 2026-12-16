@@ -568,7 +568,7 @@ introduction = [
 
 introduction = [
     GLE_BANNER,
-    f'<h3 align="center">'
+    f'<h3>'
     f'Release Report &nbsp;|&nbsp; '
     f'Version: {version} &nbsp;|&nbsp; '
     f'{release_date}'
