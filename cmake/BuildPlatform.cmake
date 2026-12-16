@@ -156,6 +156,10 @@ endif()
 # -- Compiler
 set(GLE_BUILD_COMPILER "${CMAKE_CXX_COMPILER_ID}")
 set(GLE_BUILD_COMPILER_VER "${CMAKE_CXX_COMPILER_VERSION}")
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # better user facing name
+    set(GLE_BUILD_COMPILER "GCC")
+endif()
 
 # -- macOS deployment target
 set(GLE_BUILD_DEPLOYMENT_TARGET "")
