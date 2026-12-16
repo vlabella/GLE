@@ -54,7 +54,7 @@ if not tag:
 
 GLE_BANNER = f"""\
 <img src="https://raw.githubusercontent.com/vlabella/GLE/{tag}/graphics/{GLE_ICON_STYLE}/{GLE_ICON_FILENAME}"
-     alt="GLE Logo" width="125" align="left" hspace="5">
+     alt="GLE Logo" width="100" align="left" hspace="5">
 ### GLE: {GLE_TAGLINE}
 """
 
