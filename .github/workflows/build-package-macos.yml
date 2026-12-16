@@ -72,7 +72,7 @@ jobs:
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGES_DIRfile: ${{ env.PACKAGES_DIR }}/docs/*-build-report.txt
+          file: ${{ env.PACKAGES_DIR }}/docs/*-build-report.txt
           tag: ${{ github.event.client_payload.tag }}
           overwrite: true
           release_id: ${{ github.event.client_payload.release_id }}
