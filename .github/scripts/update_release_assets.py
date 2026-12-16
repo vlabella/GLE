@@ -569,8 +569,15 @@ introduction = [
     f"**Date:** {release_date} **Version:** {version}"
 ]
 
+introduction = [
+    GLE_BANNER,
+    f"**Release Report** &nbsp;|&nbsp; "
+    f"**Version:** {version} &nbsp;|&nbsp; "
+    f"**Date:** {release_date}",
+]
+
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"## Highlighted Changes")
+    introduction.append(f"### Highlighted Changes")
     introduction.append(RELEASE_HIGHLIGHTS)
 
 release_introduction = "\n\n".join(introduction)
@@ -602,7 +609,16 @@ for title, packages in additional_assets.items():
 
 release_sections = [
     release_introduction,
-    collapsible_section(        f"Build Information {version}",        build_table,    ),
+    collapsible_section(
+        f"Build Information {version}",
+        build_table + "\n\n" +
+        "<small><em>"
+        "Note: This table shows compiler and library versions for "
+        "selected, up-to-date operating systems. Builds for additional "
+        "operating systems, distributions, versions, and architectures "
+        "are listed below in the Release Assets section."
+        "</em></small>"
+    ),
     collapsible_section(        "Complete List of Changes",        CHANGELOG,    ),
     *sections,
 ]
