@@ -570,7 +570,7 @@ introduction = [
 ]
 
 if RELEASE_HIGHLIGHTS:
-    introduction.append(f"## {version} Release Highlights")
+    introduction.append(f"## Release Highlights {version} ")
     introduction.append(RELEASE_HIGHLIGHTS)
 
 release_introduction = "\n\n".join(introduction)
@@ -601,7 +601,7 @@ for title, packages in additional_assets.items():
 
 release_sections = [
     release_introduction,
-    "## Build Information\n\n" + build_table,
+    f"## Build Information {version} \n\n" + build_table,
     changelog_section(CHANGELOG),
     *sections,
 ]
