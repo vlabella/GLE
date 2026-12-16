@@ -403,7 +403,7 @@ def build_information_table(reports):
         )
 
     # Platform information
-    add_row("Operating System", "Build Platform", "Operating System")
+    # add_row("Operating System", "Build Platform", "Operating System")
     add_row("OS Version", "Build Platform", "OS Version")
     add_row("Architecture", "Build Platform", "Target Architecture")
     add_row("Compiler", "Build Platform", "Compiler")
@@ -613,7 +613,7 @@ for title, packages in additional_assets.items():
 
 release_sections = [
     release_introduction,
-    f"## Build Information {version} \n\n" + build_table,
+    collapsible_section(f"Build Information {version}", build_table)
     changelog_section(CHANGELOG),
     *sections,
 ]
