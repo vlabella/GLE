@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from datetime import datetime
 import textwrap
+from urllib.request import urlopen
 
 # ============================================================
 # PLATFORM PREFERENCES
@@ -419,42 +420,53 @@ def build_information_table(reports):
 
     return "\n".join(rows)
 
-
 # ============================================================
-# BUILD REPORT PREFERENCES
+# LOAD BUILD REPORTS FROM GITHUB RELEASE ASSETS
 # ============================================================
 
-def load_build_reports(directory, tag):
-
-    directory = Path(directory)
+def load_build_reports(assets, tag):
 
     reports = {}
 
+    version = tag.removeprefix("v")
+
     for platform, identifier in BUILD_REPORTS.items():
 
-        pattern = (
-            f"gle-graphics-{tag.removeprefix('v')}-"
-            f"*{identifier}*build-report.txt"
-        )
+        matching = [
+            asset for asset in assets
+            if (
+                asset["name"].startswith(
+                    f"gle-graphics-{version}-"
+                )
+                and identifier.lower() in asset["name"].lower()
+                and asset["name"].endswith("-build-report.txt")
+            )
+        ]
 
-        files = sorted(directory.glob(pattern))
-
-        if not files:
-            print(f"No build report found for {platform}")
-            continue
-
-        if len(files) > 1:
+        if not matching:
             raise RuntimeError(
-                f"Multiple build reports found for {platform}: "
-                + ", ".join(str(p) for p in files)
+                f"No build report asset found for {platform}"
             )
 
-        text = files[0].read_text(encoding="utf-8-sig")
+        if len(matching) > 1:
+            raise RuntimeError(
+                f"Multiple build reports found for {platform}"
+            )
+
+        asset = matching[0]
+
+        # GitHub CLI release JSON uses url for the
+        # browser download URL.
+        url = asset["url"]
+
+        print(f"Downloading {platform}: {asset['name']}")
+
+        with urlopen(url, timeout=30) as response:
+            text = response.read().decode("utf-8-sig")
 
         reports[platform] = parse_build_report(text)
 
     return reports
-
 
 # ============================================================
 # BUILD REPORT PARSER
@@ -519,7 +531,7 @@ assets = release.get("assets") or []
 # LOAD BUILD INFORMATION
 # ============================================================
 
-build_reports = load_build_reports(".",tag,)
+build_reports = load_build_reports(    assets,    tag,)
 build_table = build_information_table(build_reports)
 
 # ============================================================
