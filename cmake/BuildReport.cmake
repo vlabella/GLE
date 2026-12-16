@@ -23,22 +23,33 @@ endfunction()
 
 # -- Build report filename -- see BuildPlatform.cmake
 
+# -- User-facing OS name (macOS instead of Darwin)
+set(GLE_REPORT_OS "${GLE_BUILD_OS}")
+if(APPLE)
+    set(GLE_REPORT_OS "${GLE_BUILD_OS_NAME}")
+endif()
+
 # -- Report header
 set(BUILD_REPORT "#\n")
-string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${GLE_BUILD_OS} Build Report\n")
+string(APPEND BUILD_REPORT "# -- GLE gle-graphics ${GLE_REPORT_OS} Build Report\n")
 string(APPEND BUILD_REPORT "#\n")
 
 gle_report_field("GLE version" "${GLE_VERSION}")
 gle_report_field("Build Date" "${BUILD_DATE} (UTC)")
 
 # -- Build platform
-# -- Build platform
 string(APPEND BUILD_REPORT "#\n")
 string(APPEND BUILD_REPORT "# -- Build Platform\n")
 string(APPEND BUILD_REPORT "#\n")
 
-gle_report_field("Operating System" "${GLE_BUILD_OS}")
-gle_report_field("OS Version" "${GLE_BUILD_OS_VERSION}")
+gle_report_field("Operating System" "${GLE_REPORT_OS}")
+if(APPLE)
+    gle_report_field("OS Version" "${GLE_BUILD_MACOS_VERSION}")
+    gle_report_field("System Name" "${GLE_BUILD_OS}")
+    gle_report_field("Kernel Version" "${GLE_BUILD_KERNEL_VERSION}")
+else()
+    gle_report_field("OS Version" "${GLE_BUILD_OS_VERSION}")
+endif()
 
 if(WIN32)
     gle_report_field("Windows Edition" "${GLE_BUILD_OS_NAME}")

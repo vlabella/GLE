@@ -160,9 +160,30 @@ set(GLE_BUILD_COMPILER_VER "${CMAKE_CXX_COMPILER_VERSION}")
 # -- macOS deployment target
 set(GLE_BUILD_DEPLOYMENT_TARGET "")
 
+# -- macOS product version of the build host
+#    CMAKE_SYSTEM_VERSION is the Darwin kernel version (e.g. 24.6.0)
+set(GLE_BUILD_MACOS_VERSION "")
 if(APPLE)
+    set(GLE_BUILD_OS_NAME "macOS")
     set(GLE_BUILD_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    if(CMAKE_HOST_APPLE)
+        execute_process(
+            COMMAND sw_vers -productVersion
+            OUTPUT_VARIABLE GLE_BUILD_MACOS_VERSION
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE GLE_MACOS_QUERY_RESULT
+            ERROR_QUIET
+        )
+        if(NOT "${GLE_MACOS_QUERY_RESULT}" STREQUAL "0")
+            set(GLE_BUILD_MACOS_VERSION "")
+        endif()
+    endif()
+    if("${GLE_BUILD_MACOS_VERSION}" STREQUAL "")
+        set(GLE_BUILD_MACOS_VERSION "unknown")
+    endif()
+
 endif()
+
 
 # -- Linux distribution
 set(GLE_BUILD_DISTRO "")
@@ -314,6 +335,8 @@ if(WIN32)
 endif()
 
 if(APPLE)
+    message(STATUS "GLE macOS deployment target: ${GLE_BUILD_DEPLOYMENT_TARGET}")
+    message(STATUS "GLE macOS version: ${GLE_BUILD_MACOS_VERSION}")
     message(STATUS "GLE macOS deployment target: ${GLE_BUILD_DEPLOYMENT_TARGET}")
 endif()
 

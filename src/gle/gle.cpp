@@ -356,8 +356,16 @@ void do_show_info()
     //
     cout << h("Build") << endl;
     // -- Operating system
+#if defined(__APPLE__)
+    // macOS: product version first, Darwin details second
+    ap.print("OS", GLE_BUILD_OS_NAME);                // macOS
+    ap.print("OS Version", GLE_BUILD_MACOS_VERSION);  // e.g. 15.6
+    ap.print("System Name", GLE_BUILD_OS);            // Darwin
+    ap.print("Kernel Version", GLE_BUILD_OS_VERSION); // e.g. 24.6.0
+#else
     ap.print("OS", GLE_BUILD_OS);
     ap.print("OS Version", GLE_BUILD_OS_VERSION);
+#endif
     // -- Linux distribution
     ap.print("Distribution", GLE_BUILD_DISTRO,hide_empty);
     ap.print("Distribution Version", GLE_BUILD_DISTRO_VERSION,hide_empty);
